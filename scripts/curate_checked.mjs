@@ -15,7 +15,8 @@ function clean(p) {
   for (const vs of Object.values(byLine)) { const s = vs.join(','); if (/OK,.*BUG/.test(s)) return false; if (/BUG.*OK/.test(s)) window = true; }
   return window && rels.every(r => (p.runs?.[r]?.excerpt || '').length > 0);
 }
-const ls = (await pending()).filter(l => l.state === 'private' && P[l.issue] && clean(P[l.issue]));
+const only = (process.env.ISSUES || '').split(/[ ,]+/).filter(Boolean).map(Number);
+const ls = (await pending()).filter(l => l.state === 'private' && P[l.issue] && clean(P[l.issue]) && (!only.length || only.includes(+l.issue)));
 ls.sort((a, b) => Object.keys(P[b.issue].proven).length - Object.keys(P[a.issue].proven).length);
 const pick = ls.slice(0, max);
 for (const l of pick) {

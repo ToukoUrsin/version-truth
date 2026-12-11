@@ -5,7 +5,8 @@
   "up3/corpus/s0",
   "up3/corpus/s1",
   "up3/corpus/s2",
-  "up3/corpus/s3"
+  "up3/corpus/s3",
+  "up3/queue/q202612111822"
  ],
  "proofs": {
   "24819": {
@@ -45,6 +46,13 @@
      "batch": "up3/baseline",
      "script_sha": "540e7c57f49e"
     },
+    "2024.2.1.0": {
+     "verdict": "BUG",
+     "secs": 2,
+     "excerpt": "-- Repro for YugabyteDB issue #24819\n-- WARNING: relcache reference leak from query against table with expression-based index\nSET client_min_messages = WARNING;\nSET\nDROP TABLE IF EXISTS t CASCADE;\nDROP TABLE\nCREATE TABLE t (a int, b int);\nCREATE TABLE\nCREATE INDEX t_expr_idx ON t ((a % 10) ASC);\nCREATE INDEX\n-- Enable the new CBO which triggers the bug\nSET yb_enable_base_scans_cost_model = on;\nSET\n-- Reset client_min_messages to see WARNINGs\nSET client_min_messages = WARNING;\nSET\n-- This query should trigger the WARNING on buggy versions\nSELECT 'Running SELECT with expression index active:' AS test_step;\n                  test_step                   \n----------------------------------------------\n Running SELECT with expression index active:\n(1 row)\n\nSELECT * FROM t WHERE a % 10 = 0;\nysqlsh:/home/daytona/w/sql/24819-a1.sql:19: WARNING:  relcache reference leak: relation \"t_expr_idx\" not closed\n a | b \n---+---\n(0 rows)\n\n-- EXPLAIN also triggers it\nSELECT 'Running EXPLAIN with expression index active:' AS test_step;\n                   test_step                   \n-----------------------------------------------\n Running EXPLAIN with expression index active:\n(1 row)\n\nEXPLAIN SELECT * FROM t WHERE a % 10 = 0;\nysqlsh:/home/daytona/w/sql/24819-a1.sql:23: WARNING:  relcache reference leak: relation \"t_expr_idx\" not closed\n                      QUERY PLAN                      \n------------------------------------------------------\n Seq Scan on t  (cost=180.00..1100.97 rows=5 width=8)\n   Storage Filter: ((a % 10) = 0)\n(2 rows)\n\n-- If WARNING appeared above, it's BUG. If no WARNING, it's OK.\nSELECT 'Test complete: check output above for WARNING relcache reference leak' AS result;\n                                result                                 \n-----------------------------------------------------------------------\n Test complete: check output above for WARNING relcache reference leak\n(1 row)\n\nHARNESS_META release=2024.2.1.0 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
+     "script_sha": "540e7c57f49e"
+    },
     "2024.2.2.5": {
      "verdict": "BUG",
      "secs": 2,
@@ -61,9 +69,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 0,
-     "excerpt": "-- Repro for YugabyteDB issue #24819\n-- WARNING: relcache reference leak from query against table with expression-based index\nSET client_min_messages = WARNING;\nSET\nDROP TABLE IF EXISTS t CASCADE;\nDROP TABLE\nCREATE TABLE t (a int, b int);\nCREATE TABLE\nCREATE INDEX t_expr_idx ON t ((a % 10) ASC);\nCREATE INDEX\n-- Enable the new CBO which triggers the bug\nSET yb_enable_base_scans_cost_model = on;\nSET\n-- Reset client_min_messages to see WARNINGs\nSET client_min_messages = WARNING;\nSET\n-- This query should trigger the WARNING on buggy versions\nSELECT 'Running SELECT with expression index active:' AS test_step;\n                  test_step                   \n----------------------------------------------\n Running SELECT with expression index active:\n(1 row)\n\nSELECT * FROM t WHERE a % 10 = 0;\n a | b \n---+---\n(0 rows)\n\n-- EXPLAIN also triggers it\nSELECT 'Running EXPLAIN with expression index active:' AS test_step;\n                   test_step                   \n-----------------------------------------------\n Running EXPLAIN with expression index active:\n(1 row)\n\nEXPLAIN SELECT * FROM t WHERE a % 10 = 0;\n                              QUERY PLAN                              \n----------------------------------------------------------------------\n Index Scan using t_expr_idx on t  (cost=48.07..48.26 rows=5 width=8)\n   Index Cond: ((a % 10) = 0)\n(2 rows)\n\n-- If WARNING appeared above, it's BUG. If no WARNING, it's OK.\nSELECT 'Test complete: check output above for WARNING relcache reference leak' AS result;\n                                result                                 \n-----------------------------------------------------------------------\n Test complete: check output above for WARNING relcache reference leak\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=0 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline",
+     "secs": 1,
+     "excerpt": "-- Repro for YugabyteDB issue #24819\n-- WARNING: relcache reference leak from query against table with expression-based index\nSET client_min_messages = WARNING;\nSET\nDROP TABLE IF EXISTS t CASCADE;\nDROP TABLE\nCREATE TABLE t (a int, b int);\nCREATE TABLE\nCREATE INDEX t_expr_idx ON t ((a % 10) ASC);\nCREATE INDEX\n-- Enable the new CBO which triggers the bug\nSET yb_enable_base_scans_cost_model = on;\nSET\n-- Reset client_min_messages to see WARNINGs\nSET client_min_messages = WARNING;\nSET\n-- This query should trigger the WARNING on buggy versions\nSELECT 'Running SELECT with expression index active:' AS test_step;\n                  test_step                   \n----------------------------------------------\n Running SELECT with expression index active:\n(1 row)\n\nSELECT * FROM t WHERE a % 10 = 0;\n a | b \n---+---\n(0 rows)\n\n-- EXPLAIN also triggers it\nSELECT 'Running EXPLAIN with expression index active:' AS test_step;\n                   test_step                   \n-----------------------------------------------\n Running EXPLAIN with expression index active:\n(1 row)\n\nEXPLAIN SELECT * FROM t WHERE a % 10 = 0;\n                              QUERY PLAN                              \n----------------------------------------------------------------------\n Index Scan using t_expr_idx on t  (cost=48.07..48.26 rows=5 width=8)\n   Index Cond: ((a % 10) = 0)\n(2 rows)\n\n-- If WARNING appeared above, it's BUG. If no WARNING, it's OK.\nSELECT 'Test complete: check output above for WARNING relcache reference leak' AS result;\n                                result                                 \n-----------------------------------------------------------------------\n Test complete: check output above for WARNING relcache reference leak\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
      "script_sha": "540e7c57f49e"
     }
    },
@@ -92,6 +100,7 @@
    "proven": {
     "2024.1.5.0": "BUG",
     "2024.1.6.0": "OK",
+    "2024.2.1.0": "BUG",
     "2024.2.2.5": "BUG",
     "2024.2.3.0": "OK",
     "2026.1.3.2": "OK"
@@ -529,6 +538,13 @@
      "batch": "up3/baseline",
      "script_sha": "c54d6183c351"
     },
+    "2025.1.0.0": {
+     "verdict": "BUG",
+     "secs": 4,
+     "excerpt": "-- Force bitmap scan to exercise the bug code path\n-- Use pg_hint_plan-style hints to ensure BitmapOr plan is chosen\n-- Repro from last comment (float4 type triggers recheck, bug not fixed by other PRs)\nCREATE TABLE test (a float4, b INT, c INT);\nCREATE TABLE\nINSERT INTO test (a, b, c)\n  SELECT s::float4/10, s, s % 10 FROM generate_series(1,40) s;\nINSERT 0 40\nCREATE INDEX test_a ON test (a ASC);\nCREATE INDEX\nCREATE INDEX test_b_c ON test (b ASC) INCLUDE (c) WHERE c > 2;\nCREATE INDEX\n-- Ground truth with seq scan\nSET yb_enable_bitmapscan = off;\nSET\nSELECT count(*) AS seqscan_count FROM test WHERE a = 0.4 OR c > 5;\n seqscan_count \n---------------\n            16\n(1 row)\n\n-- Expected: 16 (a=0.4 means s=4, plus c>5: s=6,7,8,9,16,17,18,19,26,27,28,29,36,37,38,39 = 16 rows)\n-- Bitmap scan forced via SET\nSET yb_enable_bitmapscan = on;\nSET\n-- Force bitmap scan using hint\n/*+ BitmapScan(test) */ SELECT count(*) AS bitmap_count FROM test WHERE a = 0.4 OR c > 5;\n bitmap_count \n--------------\n           28\n(1 row)\n\n-- BUG if bitmap_count != 16\n-- Self-checking comparison\nSET yb_enable_bitmapscan = off;\nSET\nCREATE TEMP TABLE seq_res AS\n  SELECT count(*) AS cnt FROM test WHERE a = 0.4 OR c > 5;\nSELECT 1\nSET yb_enable_bitmapscan = on;\nSET\nCREATE TEMP TABLE bmp_res AS\n  SELECT /*+ BitmapScan(test) */ count(*) AS cnt FROM test WHERE a = 0.4 OR c > 5;\nSELECT 1\nSELECT\n  s.cnt AS seq_count,\n  b.cnt AS bitmap_count,\n  CASE WHEN s.cnt = b.cnt\n       THEN 'OK: bitmap matches seqscan'\n       ELSE 'BUG: bitmap result differs from seqscan (expected ' || s.cnt || ' got ' || b.cnt || ')'\n  END AS verdi\n... [3824 characters cut] ...\n) AS union_count FROM (\n    (SELECT id FROM a WHERE\n       ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n        OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n       AND (y BETWEEN 51 AND 74))\n    UNION ALL\n    (SELECT id FROM a WHERE\n       ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n        OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n       AND (NOT (y BETWEEN 51 AND 74)))\n  ) u) uc,\n  (SELECT count(*) AS not_between_count\n     FROM a\n    WHERE ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n           OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n      AND (NOT (y BETWEEN 51 AND 74))) nbc;\n      original_verdict      \n----------------------------\n OK: original issue correct\n(1 row)\n\nHARNESS_META release=2025.1.0.0 rc=0 secs=4 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
+     "script_sha": "91a4dd73334b"
+    },
     "2025.2.4.1": {
      "verdict": "BUG",
      "secs": 27,
@@ -559,10 +575,10 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 3,
-     "excerpt": "-- Setup from comment by qvad (smaller repro)\nCREATE TABLE t(id INT PRIMARY KEY, a INT, b INT, c INT);\nCREATE TABLE\nINSERT INTO t(id,a,b,c)\n  SELECT g, g % 50,\n         CASE WHEN g % 7 = 0 THEN NULL ELSE g % 40 END,\n         (g % 25) - 5\n  FROM generate_series(0,3999) g;\nINSERT 0 4000\nCREATE INDEX t_ab ON t(a, b);\nCREATE INDEX\nCREATE INDEX t_pc ON t(c) WHERE c > 0;\nCREATE INDEX\n-- Ground truth: seq scan\nSET yb_enable_bitmapscan = off;\nSET\nSELECT count(*) AS seqscan_count, coalesce(SUM(c),0) AS seqscan_sum\n  FROM t WHERE b IS NOT NULL OR c > 2;\n seqscan_count | seqscan_sum \n---------------+-------------\n          3817 |       28275\n(1 row)\n\n-- Expected: count=3817, sum=28275 (or whatever the seq scan gives)\n-- Bitmap scan\nSET yb_enable_bitmapscan = on;\nSET\nSELECT count(*) AS bitmap_count, coalesce(SUM(c),0) AS bitmap_sum\n  FROM t WHERE b IS NOT NULL OR c > 2;\n bitmap_count | bitmap_sum \n--------------+------------\n         3817 |      28275\n(1 row)\n\n-- BUG if bitmap_count != seqscan_count\n-- Self-checking: compare the two\nSET yb_enable_bitmapscan = off;\nSET\nCREATE TEMP TABLE seq_result AS\n  SELECT count(*) AS cnt, coalesce(SUM(c),0) AS sm\n  FROM t WHERE b IS NOT NULL OR c > 2;\nSELECT 1\nSET yb_enable_bitmapscan = on;\nSET\nCREATE TEMP TABLE bmp_result AS\n  SELECT count(*) AS cnt, coalesce(SUM(c),0) AS sm\n  FROM t WHERE b IS NOT NULL OR c > 2;\nSELECT 1\nSELECT\n  s.cnt AS seq_count,\n  b.cnt AS bitmap_count,\n  s.sm  AS seq_sum,\n  b.sm  AS bitmap_sum,\n  CASE WHEN s.cnt = b.cnt AND s.sm = b.sm\n       THEN 'OK: bitmap matches seqscan'\n       ELSE 'BUG: bitmap result differs from seqsc\n... [2708 characters cut] ...\nERE v <= 72))\n        OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n       AND (y BETWEEN 51 AND 74))\n    UNION ALL\n    (SELECT id FROM a WHERE\n       ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n        OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n       AND (NOT (y BETWEEN 51 AND 74)))\n  ) u) uc,\n  (SELECT count(*) AS not_between_count\n     FROM a\n    WHERE ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n           OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n      AND (NOT (y BETWEEN 51 AND 74))) nbc;\n      metamorphic_verdict      |   not_between_verdict   \n-------------------------------+-------------------------\n OK: metamorphic union correct | OK: NOT BETWEEN correct\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=3 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline",
-     "script_sha": "c54d6183c351"
+     "secs": 24,
+     "excerpt": "-- Force bitmap scan to exercise the bug code path\n-- Use pg_hint_plan-style hints to ensure BitmapOr plan is chosen\n-- Repro from last comment (float4 type triggers recheck, bug not fixed by other PRs)\nCREATE TABLE test (a float4, b INT, c INT);\nCREATE TABLE\nINSERT INTO test (a, b, c)\n  SELECT s::float4/10, s, s % 10 FROM generate_series(1,40) s;\nINSERT 0 40\nCREATE INDEX test_a ON test (a ASC);\nCREATE INDEX\nCREATE INDEX test_b_c ON test (b ASC) INCLUDE (c) WHERE c > 2;\nCREATE INDEX\n-- Ground truth with seq scan\nSET yb_enable_bitmapscan = off;\nSET\nSELECT count(*) AS seqscan_count FROM test WHERE a = 0.4 OR c > 5;\n seqscan_count \n---------------\n            16\n(1 row)\n\n-- Expected: 16 (a=0.4 means s=4, plus c>5: s=6,7,8,9,16,17,18,19,26,27,28,29,36,37,38,39 = 16 rows)\n-- Bitmap scan forced via SET\nSET yb_enable_bitmapscan = on;\nSET\n-- Force bitmap scan using hint\n/*+ BitmapScan(test) */ SELECT count(*) AS bitmap_count FROM test WHERE a = 0.4 OR c > 5;\n bitmap_count \n--------------\n           16\n(1 row)\n\n-- BUG if bitmap_count != 16\n-- Self-checking comparison\nSET yb_enable_bitmapscan = off;\nSET\nCREATE TEMP TABLE seq_res AS\n  SELECT count(*) AS cnt FROM test WHERE a = 0.4 OR c > 5;\nSELECT 1\nSET yb_enable_bitmapscan = on;\nSET\nCREATE TEMP TABLE bmp_res AS\n  SELECT /*+ BitmapScan(test) */ count(*) AS cnt FROM test WHERE a = 0.4 OR c > 5;\nSELECT 1\nSELECT\n  s.cnt AS seq_count,\n  b.cnt AS bitmap_count,\n  CASE WHEN s.cnt = b.cnt\n       THEN 'OK: bitmap matches seqscan'\n       ELSE 'BUG: bitmap result differs from seqscan (expected ' || s.cnt || ' got ' || b.cnt || ')'\n  END AS verdi\n... [3684 characters cut] ...\n AS union_count FROM (\n    (SELECT id FROM a WHERE\n       ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n        OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n       AND (y BETWEEN 51 AND 74))\n    UNION ALL\n    (SELECT id FROM a WHERE\n       ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n        OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n       AND (NOT (y BETWEEN 51 AND 74)))\n  ) u) uc,\n  (SELECT count(*) AS not_between_count\n     FROM a\n    WHERE ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n           OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n      AND (NOT (y BETWEEN 51 AND 74))) nbc;\n      original_verdict      \n----------------------------\n OK: original issue correct\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=24 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
+     "script_sha": "91a4dd73334b"
     }
    },
    "release_notes": [
@@ -600,6 +616,7 @@
    "proven": {
     "2024.2.10.0": "OK",
     "2024.2.11.0": "OK",
+    "2025.1.0.0": "BUG",
     "2025.2.4.1": "BUG",
     "2025.2.5.1": "OK",
     "2026.1.0.1": "BUG",
@@ -3425,6 +3442,13 @@
      "batch": "up3/baseline/hybrid",
      "script_sha": "54dd8b8f1782"
     },
+    "2025.2.2.1": {
+     "verdict": "BUG",
+     "secs": 5,
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: error: connection to server was lost\nHARNESS_META release=2025.2.2.1 rc=2 secs=5 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
+     "script_sha": "54dd8b8f1782"
+    },
     "2025.2.4.1": {
      "verdict": "BUG",
      "secs": 24,
@@ -3457,7 +3481,7 @@
      "verdict": "OK",
      "secs": 2,
      "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nINSERT 0 2\n-- If we reach here without a crash, check the row count\nSELECT\n  CASE WHEN count(*) = 2 THEN 'OK: 2 rows inserted successfully, no crash'\n       ELSE 'UNEXPECTED: row count = ' || count(*)::text\n  END AS result\nFROM public.sigsegv_repro_a;\n                   result                   \n--------------------------------------------\n OK: 2 rows inserted successfully, no crash\n(1 row)\n\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
+     "batch": "up3/queue/q202612111822",
      "script_sha": "54dd8b8f1782"
     }
    },
@@ -3496,6 +3520,7 @@
    "proven": {
     "2024.2.10.0": "BUG",
     "2024.2.11.0": "OK",
+    "2025.2.2.1": "BUG",
     "2025.2.4.1": "BUG",
     "2025.2.5.1": "OK",
     "2026.1.0.1": "BUG",
@@ -4016,6 +4041,13 @@
    "ran_as_intended": true,
    "batch": "up3/baseline/hybrid",
    "runs": {
+    "2.20.2.1": {
+     "verdict": "BUG",
+     "secs": 3,
+     "excerpt": "SET client_min_messages = warning;\nSET\nDROP TABLE IF EXISTS t1;\nDROP TABLE\nRESET client_min_messages;\nRESET\nCREATE TABLE t1 (\n    col_char_10_key character(10),\n    col_int_key integer,\n    pk integer NOT NULL,\n    CONSTRAINT t1_pkey PRIMARY KEY(pk ASC)\n);\nCREATE TABLE\nCOPY t1 (col_char_10_key, col_int_key, pk) FROM stdin;\nCOPY 210\nCREATE INDEX t1_col_int_key_col_char_10_key_idx ON t1 USING lsm (col_int_key ASC, col_char_10_key ASC);\nCREATE INDEX\n-- Count with Index Scan (seqscan disabled)\n\\echo '=== Index Scan count ==='\n=== Index Scan count ===\n/*+ Set(enable_seqscan OFF) */\nSELECT COUNT(*) AS index_scan_count\nFROM t1\nWHERE (col_int_key, col_char_10_key) >= (9, 'k');\n index_scan_count \n------------------\n               78\n(1 row)\n\n-- Count with Seq Scan (indexscan disabled)\n\\echo '=== Seq Scan count ==='\n=== Seq Scan count ===\n/*+ Set(enable_indexscan OFF) Set(enable_bitmapscan OFF) */\nSELECT COUNT(*) AS seqscan_count\nFROM t1\nWHERE (col_int_key, col_char_10_key) >= (9, 'k');\n seqscan_count \n---------------\n            62\n(1 row)\n\n-- Self-check: compare counts - if different, BUG\n\\echo '=== Comparison (BUG if counts differ, OK if same) ==='\n=== Comparison (BUG if counts differ, OK if same) ===\nSELECT\n    idx.c AS index_scan_count,\n    seq.c AS seqscan_count,\n    CASE WHEN idx.c = seq.c THEN 'OK: counts match' ELSE 'BUG: counts differ' END AS verdict\nFROM\n    (/*+ Set(enable_seqscan OFF) */ SELECT COUNT(*) AS c FROM t1 WHERE (col_int_key, col_char_10_key) >= (9, 'k')) idx,\n    (/*+ Set(enable_indexscan OFF) Set(enable_bitmapscan OFF) */ SELECT COUNT(*) AS c FROM t1 WHERE (col_int_key, col_char_10_key) >= (9, 'k')) seq;\n index_scan_count | seqscan_count |     verdict      \n------------------+---------------+------------------\n               78 |            78 | OK: counts match\n(1 row)\n\nHARNESS_META release=2.20.2.1 rc=0 secs=3 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
+     "script_sha": "34cf20e9d84a"
+    },
     "2.20.4.1": {
      "verdict": "BUG",
      "secs": 3,
@@ -4046,9 +4078,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 13,
-     "excerpt": "SET client_min_messages = warning;\nSET\nDROP TABLE IF EXISTS t1;\nDROP TABLE\nRESET client_min_messages;\nRESET\nCREATE TABLE t1 (\n    col_char_10_key character(10),\n    col_int_key integer,\n    pk integer NOT NULL,\n    CONSTRAINT t1_pkey PRIMARY KEY(pk ASC)\n);\nCREATE TABLE\nCOPY t1 (col_char_10_key, col_int_key, pk) FROM stdin;\nCOPY 210\nCREATE INDEX t1_col_int_key_col_char_10_key_idx ON t1 USING lsm (col_int_key ASC, col_char_10_key ASC);\nCREATE INDEX\n-- Count with Index Scan (seqscan disabled)\n\\echo '=== Index Scan count ==='\n=== Index Scan count ===\n/*+ Set(enable_seqscan OFF) */\nSELECT COUNT(*) AS index_scan_count\nFROM t1\nWHERE (col_int_key, col_char_10_key) >= (9, 'k');\n index_scan_count \n------------------\n               62\n(1 row)\n\n-- Count with Seq Scan (indexscan disabled)\n\\echo '=== Seq Scan count ==='\n=== Seq Scan count ===\n/*+ Set(enable_indexscan OFF) Set(enable_bitmapscan OFF) */\nSELECT COUNT(*) AS seqscan_count\nFROM t1\nWHERE (col_int_key, col_char_10_key) >= (9, 'k');\n seqscan_count \n---------------\n            62\n(1 row)\n\n-- Self-check: compare counts - if different, BUG\n\\echo '=== Comparison (BUG if counts differ, OK if same) ==='\n=== Comparison (BUG if counts differ, OK if same) ===\nSELECT\n    idx.c AS index_scan_count,\n    seq.c AS seqscan_count,\n    CASE WHEN idx.c = seq.c THEN 'OK: counts match' ELSE 'BUG: counts differ' END AS verdict\nFROM\n    (/*+ Set(enable_seqscan OFF) */ SELECT COUNT(*) AS c FROM t1 WHERE (col_int_key, col_char_10_key) >= (9, 'k')) idx,\n    (/*+ Set(enable_indexscan OFF) Set(enable_bitmapscan OFF) */ SELECT COUNT(*) AS c FROM t1 WHERE (col_int_key, col_char_10_key) >= (9, 'k')) seq;\n index_scan_count | seqscan_count |     verdict      \n------------------+---------------+------------------\n               62 |            62 | OK: counts match\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=13 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
+     "secs": 21,
+     "excerpt": "SET client_min_messages = warning;\nSET\nDROP TABLE IF EXISTS t1;\nDROP TABLE\nRESET client_min_messages;\nRESET\nCREATE TABLE t1 (\n    col_char_10_key character(10),\n    col_int_key integer,\n    pk integer NOT NULL,\n    CONSTRAINT t1_pkey PRIMARY KEY(pk ASC)\n);\nCREATE TABLE\nCOPY t1 (col_char_10_key, col_int_key, pk) FROM stdin;\nCOPY 210\nCREATE INDEX t1_col_int_key_col_char_10_key_idx ON t1 USING lsm (col_int_key ASC, col_char_10_key ASC);\nCREATE INDEX\n-- Count with Index Scan (seqscan disabled)\n\\echo '=== Index Scan count ==='\n=== Index Scan count ===\n/*+ Set(enable_seqscan OFF) */\nSELECT COUNT(*) AS index_scan_count\nFROM t1\nWHERE (col_int_key, col_char_10_key) >= (9, 'k');\n index_scan_count \n------------------\n               62\n(1 row)\n\n-- Count with Seq Scan (indexscan disabled)\n\\echo '=== Seq Scan count ==='\n=== Seq Scan count ===\n/*+ Set(enable_indexscan OFF) Set(enable_bitmapscan OFF) */\nSELECT COUNT(*) AS seqscan_count\nFROM t1\nWHERE (col_int_key, col_char_10_key) >= (9, 'k');\n seqscan_count \n---------------\n            62\n(1 row)\n\n-- Self-check: compare counts - if different, BUG\n\\echo '=== Comparison (BUG if counts differ, OK if same) ==='\n=== Comparison (BUG if counts differ, OK if same) ===\nSELECT\n    idx.c AS index_scan_count,\n    seq.c AS seqscan_count,\n    CASE WHEN idx.c = seq.c THEN 'OK: counts match' ELSE 'BUG: counts differ' END AS verdict\nFROM\n    (/*+ Set(enable_seqscan OFF) */ SELECT COUNT(*) AS c FROM t1 WHERE (col_int_key, col_char_10_key) >= (9, 'k')) idx,\n    (/*+ Set(enable_indexscan OFF) Set(enable_bitmapscan OFF) */ SELECT COUNT(*) AS c FROM t1 WHERE (col_int_key, col_char_10_key) >= (9, 'k')) seq;\n index_scan_count | seqscan_count |     verdict      \n------------------+---------------+------------------\n               62 |            62 | OK: counts match\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=21 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
      "script_sha": "34cf20e9d84a"
     }
    },
@@ -4075,6 +4107,7 @@
     }
    ],
    "proven": {
+    "2.20.2.1": "BUG",
     "2.20.4.1": "BUG",
     "2.20.5.0": "OK",
     "2024.1.0.0": "BUG",
@@ -4213,6 +4246,13 @@
    "ran_as_intended": false,
    "batch": "up3/baseline/hybrid",
    "runs": {
+    "2.18.5.0": {
+     "verdict": "UNCLEAR",
+     "secs": 0,
+     "excerpt": "-- Test for issue #18507: yb_catalog_version() function missing due to migration skip\n-- The bug: on clusters upgraded from 2.4.x, V1-V4 migrations were skipped,\n-- causing yb_catalog_version() to be missing\n-- Check 1: Does yb_catalog_version() function exist?\nSELECT CASE WHEN COUNT(*) > 0 THEN 'OK: yb_catalog_version function exists'\n            ELSE 'BUG: yb_catalog_version function missing'\n       END AS function_check\nFROM pg_proc WHERE proname = 'yb_catalog_version';\n             function_check             \n----------------------------------------\n OK: yb_catalog_version function exists\n(1 row)\n\n-- Check 2: Try to actually call yb_catalog_version()\nSELECT yb_catalog_version() IS NOT NULL AS yb_catalog_version_callable;\n yb_catalog_version_callable \n-----------------------------\n t\n(1 row)\n\n-- Check 3: Does pg_yb_catalog_version table exist and have rows?\nSELECT CASE WHEN COUNT(*) > 0 THEN 'OK: pg_yb_catalog_version has rows'\n            ELSE 'WARN: pg_yb_catalog_version is empty'\n       END AS catalog_version_table_check\nFROM pg_yb_catalog_version;\n    catalog_version_table_check     \n------------------------------------\n OK: pg_yb_catalog_version has rows\n(1 row)\n\n-- Check 4: Check pg_yb_migration for presence of early migration entries (V1-V4)\n-- These should exist if migrations ran properly\nSELECT CASE \n  WHEN EXISTS (SELECT 1 FROM pg_catalog.pg_class WHERE relname = 'pg_yb_migration') THEN\n    'pg_yb_migration table exists'\n  ELSE\n    'pg_yb_migration table does not exist (older release)'\nEND AS migration_table_exists;\n    migration_table_exists    \n--------------\n... [1357 characters cut] ...\nts | jsonb_path_query_exists | yb_catalog_version_exists \n--------------------------------+----------------------+---------------------------+-------------------------+---------------------------\n t                              | f                    | t                         | t                       | t\n(1 row)\n\n-- Final summary\nSELECT \n  CASE WHEN COUNT(*) > 0 THEN 'OK: yb_catalog_version() is registered in pg_proc'\n       ELSE 'BUG: yb_catalog_version() is NOT registered in pg_proc'\n  END AS final_verdict\nFROM pg_proc WHERE proname = 'yb_catalog_version';\n                   final_verdict                   \n---------------------------------------------------\n OK: yb_catalog_version() is registered in pg_proc\n(1 row)\n\nHARNESS_META release=2.18.5.0 rc=0 secs=0 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
+     "script_sha": "a267e79392cb"
+    },
     "2.20.1.3": {
      "verdict": "UNCLEAR",
      "secs": 0,
@@ -4229,10 +4269,10 @@
     },
     "2026.1.3.2": {
      "verdict": "UNCLEAR",
-     "secs": 2,
-     "excerpt": "-- Test for issue #18507: yb_catalog_version() function may not exist after upgrade\n-- Check 1: Does yb_catalog_version() exist in pg_proc?\nSELECT\n  CASE WHEN COUNT(*) > 0 THEN 'OK: yb_catalog_version exists in pg_proc'\n       ELSE 'BUG: yb_catalog_version MISSING from pg_proc'\n  END AS check_pg_proc\nFROM pg_catalog.pg_proc\nWHERE proname = 'yb_catalog_version';\n              check_pg_proc               \n------------------------------------------\n OK: yb_catalog_version exists in pg_proc\n(1 row)\n\n-- Check 2: Can we actually call yb_catalog_version()?\nDO $$\nDECLARE\n  v bigint;\nBEGIN\n  BEGIN\n    SELECT pg_catalog.yb_catalog_version() INTO v;\n    RAISE NOTICE 'OK: yb_catalog_version() returned %', v;\n  EXCEPTION WHEN undefined_function THEN\n    RAISE NOTICE 'BUG: yb_catalog_version() does not exist - undefined_function error';\n  WHEN OTHERS THEN\n    RAISE NOTICE 'BUG: yb_catalog_version() error: %', SQLERRM;\n  END;\nEND $$;\nysqlsh:/home/daytona/w/sql/18507-a1.sql:23: NOTICE:  OK: yb_catalog_version() returned 2\nDO\n-- Check 3: pg_yb_catalog_version table exists and has rows\nSELECT\n  CASE WHEN COUNT(*) > 0 THEN 'OK: pg_yb_catalog_version has rows'\n       ELSE 'INFO: pg_yb_catalog_version is empty or missing'\n  END AS check_catalog_version_table\nFROM pg_catalog.pg_class\nWHERE relname = 'pg_yb_catalog_version'\n  AND relnamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'pg_catalog');\n    check_catalog_version_table     \n------------------------------------\n OK: pg_yb_catalog_version has rows\n(1 row)\n\n-- Check 4: Show pg_yb_migration entries to see if V1 migration was applied\n\n... [414 characters cut] ...\n/home/daytona/w/sql/18507-a1.sql:47: NOTICE:  pg_yb_migration table exists (migration tracking is active)\nDO\n-- Check 5: Direct call to yb_catalog_version() - this is the key test\nSELECT\n  CASE\n    WHEN EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'yb_catalog_version')\n    THEN 'OK: function yb_catalog_version() is registered'\n    ELSE 'BUG: function yb_catalog_version() does NOT exist'\n  END AS final_verdict;\n                  final_verdict                  \n-------------------------------------------------\n OK: function yb_catalog_version() is registered\n(1 row)\n\n-- Try the actual call\nSELECT yb_catalog_version() AS catalog_version_value;\n catalog_version_value \n-----------------------\n                     2\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
-     "script_sha": "05141dc391c0"
+     "secs": 1,
+     "excerpt": "-- Test for issue #18507: yb_catalog_version() function missing due to migration skip\n-- The bug: on clusters upgraded from 2.4.x, V1-V4 migrations were skipped,\n-- causing yb_catalog_version() to be missing\n-- Check 1: Does yb_catalog_version() function exist?\nSELECT CASE WHEN COUNT(*) > 0 THEN 'OK: yb_catalog_version function exists'\n            ELSE 'BUG: yb_catalog_version function missing'\n       END AS function_check\nFROM pg_proc WHERE proname = 'yb_catalog_version';\n             function_check             \n----------------------------------------\n OK: yb_catalog_version function exists\n(1 row)\n\n-- Check 2: Try to actually call yb_catalog_version()\nSELECT yb_catalog_version() IS NOT NULL AS yb_catalog_version_callable;\n yb_catalog_version_callable \n-----------------------------\n t\n(1 row)\n\n-- Check 3: Does pg_yb_catalog_version table exist and have rows?\nSELECT CASE WHEN COUNT(*) > 0 THEN 'OK: pg_yb_catalog_version has rows'\n            ELSE 'WARN: pg_yb_catalog_version is empty'\n       END AS catalog_version_table_check\nFROM pg_yb_catalog_version;\n    catalog_version_table_check     \n------------------------------------\n OK: pg_yb_catalog_version has rows\n(1 row)\n\n-- Check 4: Check pg_yb_migration for presence of early migration entries (V1-V4)\n-- These should exist if migrations ran properly\nSELECT CASE \n  WHEN EXISTS (SELECT 1 FROM pg_catalog.pg_class WHERE relname = 'pg_yb_migration') THEN\n    'pg_yb_migration table exists'\n  ELSE\n    'pg_yb_migration table does not exist (older release)'\nEND AS migration_table_exists;\n    migration_table_exists    \n--------------\n... [1359 characters cut] ...\n | jsonb_path_query_exists | yb_catalog_version_exists \n--------------------------------+----------------------+---------------------------+-------------------------+---------------------------\n t                              | f                    | t                         | t                       | t\n(1 row)\n\n-- Final summary\nSELECT \n  CASE WHEN COUNT(*) > 0 THEN 'OK: yb_catalog_version() is registered in pg_proc'\n       ELSE 'BUG: yb_catalog_version() is NOT registered in pg_proc'\n  END AS final_verdict\nFROM pg_proc WHERE proname = 'yb_catalog_version';\n                   final_verdict                   \n---------------------------------------------------\n OK: yb_catalog_version() is registered in pg_proc\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
+     "script_sha": "a267e79392cb"
     }
    },
    "release_notes": [
@@ -4493,6 +4533,13 @@
    "ran_as_intended": true,
    "batch": "up3/baseline/hybrid",
    "runs": {
+    "2.20.7.0": {
+     "verdict": "BUG",
+     "secs": 150,
+     "excerpt": "-- Repro for YugabyteDB issue #24824\n-- Key is not tablet tombstone error on tables with rows >= 100000\n-- upon select query with ORDER BY DESC\n\\set ON_ERROR_STOP 0\nDROP TABLE IF EXISTS customer_accounts;\nysqlsh:/home/daytona/w/sql/24824-a1.sql:7: NOTICE:  table \"customer_accounts\" does not exist, skipping\nDROP TABLE\nCREATE TABLE customer_accounts (\n    account_id bigint,\n    customer_id bigint,\n    account_balance bigint,\n    account_number bigint,\n    account_type varchar(20),\n    currency varchar(5),\n    status varchar(10),\n    country varchar(20),\n    created_at bigint,\n    updated_at bigint,\n    PRIMARY KEY(customer_id ASC, account_id ASC)\n);\nCREATE TABLE\nINSERT INTO customer_accounts (account_id, customer_id, account_balance, account_number,\n                               account_type, currency, status, country, created_at, updated_at)\nSELECT\n    i,\n    i,\n    i * 1000,\n    i * 100000::bigint,\n    CASE WHEN i % 2 = 0 THEN 'Savings' ELSE 'Checking' END,\n    CASE WHEN i % 3 = 0 THEN 'USD' ELSE 'EUR' END,\n    CASE WHEN i % 5 = 0 THEN 'Active' ELSE 'Inactive' END,\n    'Country_' || (i % 10),\n    i * 10000::bigint,\n    (i * 10000 + 1000)::bigint\nFROM generate_series(1, 100000) AS i;\nINSERT 0 100000\nSELECT COUNT(*) AS row_count FROM customer_accounts;\n row_count \n-----------\n    100000\n(1 row)\n\n-- This query should trigger the bug (no LIMIT)\n-- BUG: ERROR: Key ... is not table tombstone key.\n-- OK: returns results without error\n\\echo 'Running query that triggers bug (no LIMIT):'\nRunning query that triggers bug (no LIMIT):\nSELECT COUNT(*) FROM (\n    SELECT account_id FROM customer_accounts\n    WHERE account_id > 1 ORDER BY customer_id DESC\n) sub;\nHARNESS_META release=2.20.7.0 rc=124 secs=150 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
+     "script_sha": "c25c85d980c7"
+    },
     "2.20.8.1": {
      "verdict": "BUG",
      "secs": 150,
@@ -4537,9 +4584,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 2,
-     "excerpt": "-- Repro for YugabyteDB issue #24824\n-- Key is not tablet tombstone error on tables with rows >= 100000\n-- upon select query with ORDER BY DESC\n\\set ON_ERROR_STOP 0\nDROP TABLE IF EXISTS customer_accounts;\nysqlsh:/home/daytona/w/sql/24824-a1.sql:7: NOTICE:  table \"customer_accounts\" does not exist, skipping\nDROP TABLE\nCREATE TABLE customer_accounts (\n    account_id bigint,\n    customer_id bigint,\n    account_balance bigint,\n    account_number bigint,\n    account_type varchar(20),\n    currency varchar(5),\n    status varchar(10),\n    country varchar(20),\n    created_at bigint,\n    updated_at bigint,\n    PRIMARY KEY(customer_id ASC, account_id ASC)\n);\nCREATE TABLE\nINSERT INTO customer_accounts (account_id, customer_id, account_balance, account_number,\n                               account_type, currency, status, country, created_at, updated_at)\nSELECT\n    i,\n    i,\n    i * 1000,\n    i * 100000::bigint,\n    CASE WHEN i % 2 = 0 THEN 'Savings' ELSE 'Checking' END,\n    CASE WHEN i % 3 = 0 THEN 'USD' ELSE 'EUR' END,\n    CASE WHEN i % 5 = 0 THEN 'Active' ELSE 'Inactive' END,\n    'Country_' || (i % 10),\n    i * 10000::bigint,\n    (i * 10000 + 1000)::bigint\nFROM generate_series(1, 100000) AS i;\nINSERT 0 100000\nSELECT COUNT(*) AS row_count FROM customer_accounts;\n row_count \n-----------\n    100000\n(1 row)\n\n-- This query should trigger the bug (no LIMIT)\n-- BUG: ERROR: Key ... is not table tombstone key.\n-- OK: returns results without error\n\\echo 'Running query that triggers bug (no LIMIT):'\nRunning query that triggers bug (no LIMIT):\nSELECT COUNT(*) FROM (\n    SELECT account_id FROM cu\n... [255 characters cut] ...\nG'\nIf error appeared above: RESULT=BUG\n-- Also try EXPLAIN ANALYZE as in issue\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF)\n    SELECT account_id FROM customer_accounts\n    WHERE account_id > 1 ORDER BY customer_id DESC;\n                                            QUERY PLAN                                             \n---------------------------------------------------------------------------------------------------\n Index Scan Backward using customer_accounts_pkey on customer_accounts (actual rows=99999 loops=1)\n   Index Cond: (account_id > 1)\n Planning Time: 0.071 ms\n Execution Time: 190.167 ms\n Peak Memory Usage: 64 kB\n(5 rows)\n\n\\echo 'Script completed'\nScript completed\nDROP TABLE IF EXISTS customer_accounts;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
+     "secs": 6,
+     "excerpt": "-- Repro for YugabyteDB issue #24824\n-- Key is not tablet tombstone error on tables with rows >= 100000\n-- upon select query with ORDER BY DESC\n\\set ON_ERROR_STOP 0\nDROP TABLE IF EXISTS customer_accounts;\nysqlsh:/home/daytona/w/sql/24824-a1.sql:7: NOTICE:  table \"customer_accounts\" does not exist, skipping\nDROP TABLE\nCREATE TABLE customer_accounts (\n    account_id bigint,\n    customer_id bigint,\n    account_balance bigint,\n    account_number bigint,\n    account_type varchar(20),\n    currency varchar(5),\n    status varchar(10),\n    country varchar(20),\n    created_at bigint,\n    updated_at bigint,\n    PRIMARY KEY(customer_id ASC, account_id ASC)\n);\nCREATE TABLE\nINSERT INTO customer_accounts (account_id, customer_id, account_balance, account_number,\n                               account_type, currency, status, country, created_at, updated_at)\nSELECT\n    i,\n    i,\n    i * 1000,\n    i * 100000::bigint,\n    CASE WHEN i % 2 = 0 THEN 'Savings' ELSE 'Checking' END,\n    CASE WHEN i % 3 = 0 THEN 'USD' ELSE 'EUR' END,\n    CASE WHEN i % 5 = 0 THEN 'Active' ELSE 'Inactive' END,\n    'Country_' || (i % 10),\n    i * 10000::bigint,\n    (i * 10000 + 1000)::bigint\nFROM generate_series(1, 100000) AS i;\nINSERT 0 100000\nSELECT COUNT(*) AS row_count FROM customer_accounts;\n row_count \n-----------\n    100000\n(1 row)\n\n-- This query should trigger the bug (no LIMIT)\n-- BUG: ERROR: Key ... is not table tombstone key.\n-- OK: returns results without error\n\\echo 'Running query that triggers bug (no LIMIT):'\nRunning query that triggers bug (no LIMIT):\nSELECT COUNT(*) FROM (\n    SELECT account_id FROM cu\n... [255 characters cut] ...\nG'\nIf error appeared above: RESULT=BUG\n-- Also try EXPLAIN ANALYZE as in issue\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF)\n    SELECT account_id FROM customer_accounts\n    WHERE account_id > 1 ORDER BY customer_id DESC;\n                                            QUERY PLAN                                             \n---------------------------------------------------------------------------------------------------\n Index Scan Backward using customer_accounts_pkey on customer_accounts (actual rows=99999 loops=1)\n   Index Cond: (account_id > 1)\n Planning Time: 0.060 ms\n Execution Time: 198.976 ms\n Peak Memory Usage: 64 kB\n(5 rows)\n\n\\echo 'Script completed'\nScript completed\nDROP TABLE IF EXISTS customer_accounts;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=6 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
      "script_sha": "c25c85d980c7"
     }
    },
@@ -4576,6 +4623,7 @@
     }
    ],
    "proven": {
+    "2.20.7.0": "BUG",
     "2.20.8.1": "BUG",
     "2.20.9.0": "BUG",
     "2024.1.3.1": "BUG",
@@ -5047,6 +5095,13 @@
    "ran_as_intended": true,
    "batch": "up3/baseline/hybrid",
    "runs": {
+    "2.14.10.0": {
+     "verdict": "BUG",
+     "secs": 1,
+     "excerpt": "-- Test: Boolean conditions considered for index predicates\n-- Issue #26266: BOOL_LSM_FAM_OID not recognized as boolean opfamily\nDROP TABLE IF EXISTS tbl CASCADE;\nysqlsh:/home/daytona/w/sql/26266-a1.sql:4: NOTICE:  table \"tbl\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbl (b BOOLEAN, PRIMARY KEY(b ASC));\nCREATE TABLE\nINSERT INTO tbl VALUES (true), (false);\nINSERT 0 2\n-- Main test: should use Index Scan, not Seq Scan\nEXPLAIN SELECT b FROM tbl WHERE b;\n                       QUERY PLAN                       \n--------------------------------------------------------\n Seq Scan on tbl  (cost=0.00..100.00 rows=1000 width=1)\n   Filter: b\n(2 rows)\n\n-- Self-check: extract plan type\nDO $$\nDECLARE\n  plan_text text;\n  uses_index boolean;\nBEGIN\n  SELECT string_agg(\"QUERY PLAN\", E'\\n') INTO plan_text\n  FROM (SELECT unnest(string_to_array(pg_catalog.pg_get_expr(\n    NULL, NULL), '|')) AS \"QUERY PLAN\") sub;\nEND;\n$$;\nDO\n-- Check via EXPLAIN output captured in a table\nCREATE TEMP TABLE explain_output (line text);\nCREATE TABLE\nINSERT INTO explain_output\n  SELECT unnest(string_to_array(\n    (SELECT string_agg(\"QUERY PLAN\", E'\\n') FROM explain(SELECT b FROM tbl WHERE b)), E'\\n'));\nysqlsh:/home/daytona/w/sql/26266-a1.sql:27: ERROR:  syntax error at or near \"SELECT\"\nLINE 3: ...LECT string_agg(\"QUERY PLAN\", E'\\n') FROM explain(SELECT b F...\n                                                             ^\n-- Actually let's do it properly with a function\nDROP TABLE IF EXISTS explain_output;\nDROP TABLE\nCREATE TEMP TABLE explain_output (line text);\nCREATE TABLE\n-- Use \\copy trick won't work, use a\n... [3095 characters cut] ...\nsqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE:         Filter: (NOT a)\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE:   ->  Seq Scan on boolpart_t\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE:         Filter: (NOT a)\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE:   ->  Seq Scan on boolpart_default\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE:         Filter: (NOT a)\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION RESULT: BUG - 3  partitions scanned (pruning broken, expected 1)\nDO\nDROP TABLE IF EXISTS tbl CASCADE;\nDROP TABLE\nDROP TABLE IF EXISTS boolpart CASCADE;\nDROP TABLE\nHARNESS_META release=2.14.10.0 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
+     "script_sha": "82ea2bc76785"
+    },
     "2.20.9.0": {
      "verdict": "BUG",
      "secs": 1,
@@ -5091,9 +5146,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 2,
-     "excerpt": "-- Test: Boolean conditions considered for index predicates\n-- Issue #26266: BOOL_LSM_FAM_OID not recognized as boolean opfamily\nDROP TABLE IF EXISTS tbl CASCADE;\nysqlsh:/home/daytona/w/sql/26266-a1.sql:4: NOTICE:  table \"tbl\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbl (b BOOLEAN, PRIMARY KEY(b ASC));\nCREATE TABLE\nINSERT INTO tbl VALUES (true), (false);\nINSERT 0 2\n-- Main test: should use Index Scan, not Seq Scan\nEXPLAIN SELECT b FROM tbl WHERE b;\n                               QUERY PLAN                               \n------------------------------------------------------------------------\n Index Scan using tbl_pkey on tbl  (cost=21.00..21.10 rows=500 width=1)\n   Index Cond: (b = true)\n(2 rows)\n\n-- Self-check: extract plan type\nDO $$\nDECLARE\n  plan_text text;\n  uses_index boolean;\nBEGIN\n  SELECT string_agg(\"QUERY PLAN\", E'\\n') INTO plan_text\n  FROM (SELECT unnest(string_to_array(pg_catalog.pg_get_expr(\n    NULL, NULL), '|')) AS \"QUERY PLAN\") sub;\nEND;\n$$;\nDO\n-- Check via EXPLAIN output captured in a table\nCREATE TEMP TABLE explain_output (line text);\nCREATE TABLE\nINSERT INTO explain_output\n  SELECT unnest(string_to_array(\n    (SELECT string_agg(\"QUERY PLAN\", E'\\n') FROM explain(SELECT b FROM tbl WHERE b)), E'\\n'));\nysqlsh:/home/daytona/w/sql/26266-a1.sql:27: ERROR:  syntax error at or near \"SELECT\"\nLINE 3: ...LECT string_agg(\"QUERY PLAN\", E'\\n') FROM explain(SELECT b F...\n                                                             ^\n-- Actually let's do it properly with a function\nDROP TABLE IF EXISTS explain_output;\nDROP TABLE\nCREATE TEMP TABLE explain_output (\n... [2553 characters cut] ...\nULT: OK - Only 1 partition scanned (pruning works)';\n  ELSIF partition_count > 1 THEN\n    RAISE NOTICE 'PARTITION RESULT: BUG - %  partitions scanned (pruning broken, expected 1)', partition_count;\n  ELSE\n    RAISE NOTICE 'PARTITION RESULT: UNCLEAR - partition_count=%', partition_count;\n  END IF;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE: Seq Scan on boolpart_f boolpart_1\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE:   Storage Filter: (NOT a)\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION RESULT: OK - Only 1 partition scanned (pruning works)\nDO\nDROP TABLE IF EXISTS tbl CASCADE;\nDROP TABLE\nDROP TABLE IF EXISTS boolpart CASCADE;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
+     "secs": 1,
+     "excerpt": "-- Test: Boolean conditions considered for index predicates\n-- Issue #26266: BOOL_LSM_FAM_OID not recognized as boolean opfamily\nDROP TABLE IF EXISTS tbl CASCADE;\nysqlsh:/home/daytona/w/sql/26266-a1.sql:4: NOTICE:  table \"tbl\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbl (b BOOLEAN, PRIMARY KEY(b ASC));\nCREATE TABLE\nINSERT INTO tbl VALUES (true), (false);\nINSERT 0 2\n-- Main test: should use Index Scan, not Seq Scan\nEXPLAIN SELECT b FROM tbl WHERE b;\n                               QUERY PLAN                               \n------------------------------------------------------------------------\n Index Scan using tbl_pkey on tbl  (cost=21.00..21.10 rows=500 width=1)\n   Index Cond: (b = true)\n(2 rows)\n\n-- Self-check: extract plan type\nDO $$\nDECLARE\n  plan_text text;\n  uses_index boolean;\nBEGIN\n  SELECT string_agg(\"QUERY PLAN\", E'\\n') INTO plan_text\n  FROM (SELECT unnest(string_to_array(pg_catalog.pg_get_expr(\n    NULL, NULL), '|')) AS \"QUERY PLAN\") sub;\nEND;\n$$;\nDO\n-- Check via EXPLAIN output captured in a table\nCREATE TEMP TABLE explain_output (line text);\nCREATE TABLE\nINSERT INTO explain_output\n  SELECT unnest(string_to_array(\n    (SELECT string_agg(\"QUERY PLAN\", E'\\n') FROM explain(SELECT b FROM tbl WHERE b)), E'\\n'));\nysqlsh:/home/daytona/w/sql/26266-a1.sql:27: ERROR:  syntax error at or near \"SELECT\"\nLINE 3: ...LECT string_agg(\"QUERY PLAN\", E'\\n') FROM explain(SELECT b F...\n                                                             ^\n-- Actually let's do it properly with a function\nDROP TABLE IF EXISTS explain_output;\nDROP TABLE\nCREATE TEMP TABLE explain_output (\n... [2553 characters cut] ...\nULT: OK - Only 1 partition scanned (pruning works)';\n  ELSIF partition_count > 1 THEN\n    RAISE NOTICE 'PARTITION RESULT: BUG - %  partitions scanned (pruning broken, expected 1)', partition_count;\n  ELSE\n    RAISE NOTICE 'PARTITION RESULT: UNCLEAR - partition_count=%', partition_count;\n  END IF;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE: Seq Scan on boolpart_f boolpart_1\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE:   Storage Filter: (NOT a)\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION RESULT: OK - Only 1 partition scanned (pruning works)\nDO\nDROP TABLE IF EXISTS tbl CASCADE;\nDROP TABLE\nDROP TABLE IF EXISTS boolpart CASCADE;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612111822",
      "script_sha": "82ea2bc76785"
     }
    },
@@ -5130,6 +5185,7 @@
     }
    ],
    "proven": {
+    "2.14.10.0": "BUG",
     "2.20.9.0": "BUG",
     "2.20.10.0": "OK",
     "2024.1.5.0": "BUG",

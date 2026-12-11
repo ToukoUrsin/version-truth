@@ -8,7 +8,7 @@ Proofs are Meko Learnings. The prover agent writes each one as private memory, w
 
 Does it work: a test written down before it ran, on 102 (issue, release) questions from 30 real yugabyte-db issues, scored against Yugabyte's own release notes (labels this build did not make). Version Truth 68.6%, the same model reading the same thread 49.0%: +19.6 points, 95% CI 9.8 to 29.4. Proven answers were 87.3% right and covered 53.9% of questions; unproven ones 46.8%, which is why they are flagged. With and without Meko on the proven questions: 87.3% from the Learnings with 0 model tokens, 50.9% without.
 
-So far: 275 real issues run, 682 proven (issue, release) pairs from 1144 runs on 81 releases.
+So far: 275 real issues run, 688 proven (issue, release) pairs from 1151 runs on 86 releases.
 
 Meko parts used: conversations (one per ask, shown as the decision trace), private memory, Learnings with human promotion, Collective Memory and the knowledge base, artifacts, token tracking, memory and knowledge search for pasted reports, and the datapack's AMP Postgres (YugabyteDB YSQL) for the Learning ledger, asks, prover queue and agent events.
 

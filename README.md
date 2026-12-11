@@ -2,7 +2,7 @@
 
 **Is this yugabyte-db bug in my release? Proven, or flagged.**
 
-Live: https://version-truth-yb.fly.dev · Film: coming · Every number below comes from [public/numbers.json](public/numbers.json) (commit cdc8686).
+Live: https://version-truth-yb.fly.dev · Film: coming · Every number below comes from [public/numbers.json](public/numbers.json) (commit f2ccdf1).
 
 You give a yugabyte-db issue (number, link, or a pasted bug report) and the release you run. Version Truth answers one of two ways:
 
@@ -22,7 +22,7 @@ A test written down before it was run ([eval/prereg-hybrid.md](eval/prereg-hybri
 - Proven answers: 87.3% right on 55 questions (53.9% of all). The plain model got 50.9% on those same questions.
 - Unproven answers (flagged, model fallback): 46.8% on 47. That is why they are flagged.
 - With and without Meko, live ([eval/meko-with-without.json](eval/meko-with-without.json)): on the 55 proven questions, answers read back from the Meko Learnings were 87.3% right with 0 model tokens (median Meko read 930 ms). Without them, the model alone: 50.9%.
-- Corpus so far: 275 issues run, 174 with a proof, 682 proven (issue, release) pairs from 1144 runs on 81 releases.
+- Corpus so far: 275 issues run, 174 with a proof, 688 proven (issue, release) pairs from 1151 runs on 86 releases.
 
 Release notes are not perfect labels: a note can name the wrong release, and some bugs only show on a multi-node cluster, which a one-node run cannot reproduce. Those cases end UNPROVEN or as a wrong PROVEN answer and count against us above.
 

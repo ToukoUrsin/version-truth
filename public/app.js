@@ -94,7 +94,7 @@ function card(r) {
     left.push('<section class="block"><div class="model-answer"><span class="warn">A GUESS, NOT A RUN · THE MODEL READ THE THREAD</span><p><b>Model\'s guess: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p>' +
       '<p class="hint">' + (N?.unproven ? 'In our test, answers like this were right ' + Math.round(N.unproven.acc * 100) + '% of the time; proven ones ' + Math.round(N.proven.acc * 100) + '%.' : '') + '</p></div>' +
       (r.job ? '<div class="queued"><span class="dot"></span>Queued prover job <b class="mono">#' + esc(r.job) + '</b>: run ' + (n ? '#' + n : 'this report') + ' on ' + esc(r.release) + '. <a href="/team" data-nav>See the queue</a></div>' : '') +
-      (r.nearest && (r.nearest.below || r.nearest.above) ? '<p class="hint" style="margin-top:12px">Nearest proven runs on the ' + esc(lineOf(r.release)) + ' line: ' + [r.nearest.below && esc(r.nearest.below[0]) + ' ' + VWORD[r.nearest.below[1]], r.nearest.above && esc(r.nearest.above[0]) + ' ' + VWORD[r.nearest.above[1]]].filter(Boolean).join(', ') + '. Version Truth does not guess between them.</p>' : '') + '</section>');
+      (r.nearest && (r.nearest.below || r.nearest.above) ? '<p class="hint" style="margin-top:12px">Nearest proven runs on the ' + esc(lineOf(r.release)) + ' line: ' + [r.nearest.below && esc(r.nearest.below[0]) + ' ' + VWORD[r.nearest.below[1]], r.nearest.above && esc(r.nearest.above[0]) + ' ' + VWORD[r.nearest.above[1]]].filter(Boolean).join(', ') + '. No run on ' + esc(r.release) + ' yet' + (r.job ? '; one is queued' : '') + '. Until then, only the guess above.</p>' : '') + '</section>');
   }
   const right = how;
   if (r.learning) {
@@ -183,6 +183,7 @@ async function loadTeam() {
   const [col, q] = await Promise.all([api('/api/collective').catch(e => ({ error: e.message })), api('/api/queue').catch(e => ({ error: e.message }))]);
   if (!proofsCache) proofsCache = await api('/api/proofs').catch(() => null);
   const byIss = new Map((proofsCache?.proofs || []).map(p => [String(p.issue), p]));
+  if (!col.error) { const nw = new Map(); for (const l of col.learnings) { const k = String(l.issue), o = nw.get(k); if (!o || String(l.promoted_at) > String(o.promoted_at)) nw.set(k, l); } col.learnings = [...nw.values()].sort((a, b) => String(b.promoted_at).localeCompare(String(a.promoted_at))); }
   $('#teamList').innerHTML = col.error ? '<p class="err">' + esc(col.error) + '</p>' : !col.learnings.length ? '<p class="empty">No Learning has been promoted yet. <a href="/curator" data-nav>Promote one</a>.</p>' :
     '<p class="waiting"><b>' + col.learnings.length + '</b> proven bugs every agent can read</p><div class="trows">' +
     col.learnings.map(l => { const p = byIss.get(String(l.issue));

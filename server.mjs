@@ -29,7 +29,7 @@ http.createServer(async (req, res) => {
         }
         return send(res, 200, await inflight.get(key));
       }
-      if (u.pathname === '/api/releases') return send(res, 200, { releases: X.pr.RELEASES.map(r => r.v), run: [...new Set(Object.values(X.pr.proofs).flatMap(p => Object.keys(p.runs)))] });
+      if (u.pathname === '/api/releases') return send(res, 200, { releases: [...new Set(X.pr.RELEASES.map(r => r.v))], run: [...new Set(Object.values(X.pr.proofs).flatMap(p => Object.keys(p.runs)))] });
       const pm = u.pathname.match(/^\/api\/proof\/(\d+)$/);
       if (pm) { const p = X.pr.get(+pm[1]); if (!p) return send(res, 404, { error: 'No runs for #' + pm[1] + ' yet.' }); return send(res, 200, { ...p, strip: X.strip(p), windows: X.pr.windows(p), release_notes: undefined }); }
       if (u.pathname === '/api/curator' && req.method === 'GET') return send(res, 200, { learnings: await X.pending() });
