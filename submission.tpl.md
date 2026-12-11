@@ -4,7 +4,7 @@ Version Truth: give it a yugabyte-db issue (number, link or a pasted report) and
 
 Live: https://version-truth-yb.fly.dev
 
-PROVEN means an agent ran a script built from the reporter's own SQL (plus a self-check) on that exact YugabyteDB release build (the public tarball) and a judge read the output. You see the run log, the script, and a release strip of every build it ran on, with the fix window ("fixed on the 2024.2 line between 2024.2.2.5 and 2024.2.3.0"). Anything not run yet is UNPROVEN: the model's guess, clearly flagged, plus a prover job queued for that release.
+PROVEN means an agent ran a script built from the reporter's own SQL (plus a self-check) on that exact YugabyteDB release build (the public tarball) and a judge read the output. You see the run log, the script, and a release strip of every build it ran on, with the fix window ("fixed on the 2024.2 line between 2024.2.2.5 and 2024.2.3.0"). Anything not run yet is UNPROVEN: the model's guess, clearly flagged, plus a prover job queued for that release. If the guess goes against a proven run on the same release line (bug gone on an earlier patch, or still there on a later one), the runs win and the page says so.
 
 Proofs are Meko Learnings. The prover agent writes each one as private memory, with the script and run logs as artifacts. A curator approves it on the curator page (memory_promote, signed with their name) and it enters Collective Memory; a rejected one is never answered as proven. The team agent, a second agent that sees only Collective Memory, answers "is #24819 in 2024.2.2.5?" without a model call (try it on the Team page), and says it will not guess when no approved Learning covers the question. Every PROVEN answer is read back from the Learning's own text.
 

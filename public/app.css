@@ -269,6 +269,7 @@ table.q td.mono{font-family:var(--mono)}
 .fixes{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .fix{font-size:14.5px;background:var(--bg);border:1px solid var(--rule);border-radius:999px;padding:5px 12px}
 .fix .fl{color:var(--ink-3)}
+.fixes>.fl{align-self:center;font-size:14.5px;color:var(--ink-3);margin-right:2px}
 .fix b{font-family:var(--mono);font-weight:600;color:var(--ok)}
 .issue-line{margin:14px 0 0;font-size:14px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .issue-line a{color:var(--ink-3);text-decoration:none;border-bottom:1px solid var(--rule)}
@@ -303,7 +304,8 @@ table.q td.mono{font-family:var(--mono)}
   .mrow.g .mob{display:block;grid-column:1/-1}
 }
 
-.trows{display:grid;gap:10px;margin-top:8px}
+.trows{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:8px}
+.trow{min-width:0}
 .trow{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:14px 18px}
 .trow .ttl{display:block;font-weight:650;font-size:15px;text-decoration:none;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trow .ttl:hover{text-decoration:underline}

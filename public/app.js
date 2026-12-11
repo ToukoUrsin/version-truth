@@ -65,7 +65,7 @@ function stripHtml(strip, ask, small, big) {
   return '<div class="strip' + (big ? ' big' : '') + '">' + lines.map(([l, a]) => '<div class="line">' + '<span class="lname">' + esc(l) + '</span>' + '<div class="cells">' + a.map(s =>
     '<span class="cell ' + (s.verdict === 'GAP' ? 'gap' : s.verdict) + (s.release === ask ? ' ask' : '') + '" style="--i:' + (k++) + '" title="' + esc(s.release + ': ' + (s.verdict === 'GAP' ? 'never run, your release' : VWORD[s.verdict] || s.verdict) + (s.secs != null ? ' (' + s.secs + ' s run)' : '')) + '">' + (small ? '' : esc(s.release.slice(s.line.length + 1))) + '</span>').join('') + '</div></div>').join('') + '</div>';
 }
-function fixChips(w) { return w && w.length ? '<div class="fixes">' + w.map(x => '<span class="fix"><span class="fl">' + esc(x.line) + ' line</span> bug gone in <b>' + esc(x.first_ok) + '</b></span>').join('') + '</div>' : ''; }
+function fixChips(w) { return w && w.length ? '<div class="fixes"><span class="fl">Bug gone in</span>' + w.map(x => '<span class="fix" title="first fixed release on the ' + esc(x.line) + ' line"><b>' + esc(x.first_ok) + '</b></span>').join('') + '</div>' : ''; }
 function windowsHtml(w) { return (w || []).map(x => '<div class="window">Fixed on the <b>' + esc(x.line) + '</b> line between <b>' + esc(x.last_bug) + '</b> (bug shows) and <b>' + esc(x.first_ok) + '</b> (bug gone).</div>').join(''); }
 
 function card(r) {
@@ -90,10 +90,10 @@ function card(r) {
   const how = [];
   if (r.outcome === 'PROVEN') {
     how.push('<section class="block"><p class="eyebrow">The run on ' + esc(r.release) + (r.run.secs != null ? ' · ' + r.run.secs + ' s' : '') + '</p><pre class="log">' + logHtml(r.run.excerpt, r.verdict) + '</pre>' +
-      (r.judge_read ? '<p class="hint judge-read"><b>What the judge read in the runs:</b> ' + esc(r.judge_read) + '</p>' : '') +
+      (r.judge_read ? '<p class="hint judge-read"><b>What the judge read in the runs:</b> ' + esc(r.judge_read) + '</p>' : '') + (r.script_note ? '<p class="hint judge-read">' + esc(r.script_note) + '</p>' : '') +
       (r.script ? '<details class="script"><summary>The SQL the prover built from the issue thread</summary><pre class="log">' + esc(r.script) + '</pre></details>' : '') + '</section>');
   } else {
-    left.push('<section class="block"><div class="model-answer"><span class="warn">A GUESS, NOT A RUN · THE MODEL READ THE THREAD</span><p><b>Model\'s guess: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p>' +
+    left.push('<section class="block"><div class="model-answer">' + (r.model_guess ? '<span class="warn">A LEAN FROM NEARBY RUNS, NOT A RUN ON THIS BUILD</span><p><b>Lean: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p><p class="hint">The model read the thread and guessed ' + esc(r.model_guess.answer) + ': ' + esc(r.model_guess.why) + '</p>' : '<span class="warn">A GUESS, NOT A RUN · THE MODEL READ THE THREAD</span><p><b>Model\'s guess: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p>') +
       '<p class="hint">' + (N?.unproven ? 'In our test, answers like this were right ' + Math.round(N.unproven.acc * 100) + '% of the time; proven ones ' + Math.round(N.proven.acc * 100) + '%.' : '') + '</p></div>' +
       (r.job ? '<div class="queued"><span class="dot"></span>Queued prover job <b class="mono">#' + esc(r.job) + '</b>: run ' + (n ? '#' + n : 'this report') + ' on ' + esc(r.release) + '. <a href="/team" data-nav>See the queue</a></div>' : '') +
       (r.nearest && (r.nearest.below || r.nearest.above) ? '<p class="hint" style="margin-top:12px">Nearest proven runs on the ' + esc(lineOf(r.release)) + ' line: ' + [r.nearest.below && esc(r.nearest.below[0]) + ' ' + VWORD[r.nearest.below[1]], r.nearest.above && esc(r.nearest.above[0]) + ' ' + VWORD[r.nearest.above[1]]].filter(Boolean).join(', ') + '. No run on ' + esc(r.release) + ' yet' + (r.job ? '; one is queued' : '') + '. Until then, only the guess above.</p>' : '') +
