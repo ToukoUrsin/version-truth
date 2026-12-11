@@ -61,8 +61,9 @@ function stripHtml(strip, ask, small) {
   for (const s of strip) { if (!byLine.has(s.line)) byLine.set(s.line, []); byLine.get(s.line).push(s); }
   if (ask && !strip.some(s => s.release === ask)) { const l = lineOf(ask); if (!byLine.has(l)) byLine.set(l, []); byLine.get(l).push({ release: ask, line: l, verdict: 'GAP' }); byLine.get(l).sort((a, b) => cmpV(a.release, b.release)); }
   const lines = [...byLine.entries()].sort((a, b) => cmpV(a[0] + '.0.0', b[0] + '.0.0'));
+  let k = 0;
   return '<div class="strip">' + lines.map(([l, a]) => '<div class="line">' + (small ? '' : '<span class="lname">' + esc(l) + '</span>') + '<div class="cells">' + a.map(s =>
-    '<span class="cell ' + (s.verdict === 'GAP' ? 'gap' : s.verdict) + (s.release === ask ? ' ask' : '') + '" title="' + esc(s.release + ': ' + (s.verdict === 'GAP' ? 'never run, your release' : VWORD[s.verdict] || s.verdict) + (s.secs != null ? ' (' + s.secs + ' s run)' : '')) + '">' + (small ? '' : esc(s.release.split('.').slice(2).join('.'))) + '</span>').join('') + '</div></div>').join('') + '</div>';
+    '<span class="cell ' + (s.verdict === 'GAP' ? 'gap' : s.verdict) + (s.release === ask ? ' ask' : '') + '" style="--i:' + (k++) + '" title="' + esc(s.release + ': ' + (s.verdict === 'GAP' ? 'never run, your release' : VWORD[s.verdict] || s.verdict) + (s.secs != null ? ' (' + s.secs + ' s run)' : '')) + '">' + (small ? '' : esc(s.release.split('.').slice(2).join('.'))) + '</span>').join('') + '</div></div>').join('') + '</div>';
 }
 function windowsHtml(w) { return (w || []).map(x => '<div class="window">Fixed on the <b>' + esc(x.line) + '</b> line between <b>' + esc(x.last_bug) + '</b> (bug shows) and <b>' + esc(x.first_ok) + '</b> (bug gone).</div>').join(''); }
 
