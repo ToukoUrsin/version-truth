@@ -146,15 +146,17 @@ async function loadIssue(n) {
 // ---------- curator ----------
 async function loadCurator() {
   $('#curatorList').innerHTML = '<div class="spinner"><i></i>Loading Learnings...</div>';
-  const { learnings } = await api('/api/curator');
+  const [{ learnings }] = await Promise.all([api('/api/curator'), proofsCache ? null : api('/api/proofs').then(x => proofsCache = x).catch(() => null)]);
+  const byIss = new Map((proofsCache?.proofs || []).map(p => [String(p.issue), p]));
   const pend = learnings.filter(l => l.state === 'private');
   setPending(pend.length);
   const ord = { private: 0, promoted: 1, rejected: 2 }; learnings.sort((a, b) => (ord[a.state] ?? 3) - (ord[b.state] ?? 3));
   const SHOW = 5; const shown = curatorAll ? learnings : learnings.slice(0, SHOW);
   const short = t => String(t || '').replace(/^yugabyte-db #\d+ "[\s\S]*?": (?=verdicts)/, '').replace(/^verdicts proven by running the reporter's SQL on real YugabyteDB release builds\. /, '').replace(/\s*Scope:[^]*$/, '');
   $('#curatorList').innerHTML = (pend.length ? '<p class="waiting"><b>' + pend.length + '</b> waiting for a curator</p>' : '<p class="empty">Nothing waiting. Every Learning has been decided.</p>') + shown.map(l => {
+    const p = byIss.get(String(l.issue));
     const zone = l.state === 'promoted' ? '<span class="zone promoted">in Collective Memory</span>' : l.state === 'rejected' ? '<span class="zone rejected">rejected</span>' : '<span class="zone private">private</span>';
-    return '<div class="lcard" data-id="' + l.memory_id + '"><div><div class="ltitle">' + zone + ' <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + ' ' + esc(l.title || '') + '</a></div><div class="ltext">' + esc(short(l.text)) + '</div><div class="meta">memory ' + l.memory_id.slice(0, 8) + ' · written by prover ' + ago(l.written_at) + (l.supersedes ? ' · supersedes ' + l.supersedes.slice(0, 8) : '') + (l.decided_at ? ' · ' + l.state + ' ' + ago(l.decided_at) + ' by ' + esc(l.decided_by) : '') + (l.note ? ' · note: ' + esc(l.note) : '') + '</div></div>' +
+    return '<div class="lcard" data-id="' + l.memory_id + '"><div><div class="ltitle">' + zone + ' <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + ' ' + esc(l.title || '') + '</a></div>' + (p ? '<div class="tstrip">' + stripHtml(p.strip, null, true) + fixChips(p.windows) + '</div>' : '<div class="ltext">' + esc(short(l.text)) + '</div>') + '<div class="meta">memory ' + l.memory_id.slice(0, 8) + ' · written by prover ' + ago(l.written_at) + (l.supersedes ? ' · supersedes ' + l.supersedes.slice(0, 8) : '') + (l.decided_at ? ' · ' + l.state + ' ' + ago(l.decided_at) + ' by ' + esc(l.decided_by) : '') + (l.note ? ' · note: ' + esc(l.note) : '') + '</div></div>' +
       (l.state === 'private' ? '<div class="acts"><a class="hint" href="/issue/' + l.issue + '" data-nav>read the runs</a><button class="approve" data-act="approve">Approve for the team</button><button class="reject" data-act="reject">Reject</button></div>' : '<div></div>') + '</div>';
   }).join('') + (learnings.length > shown.length ? '<button class="ghost more" id="moreLearnings">Show ' + (learnings.length - shown.length) + ' more</button>' : '');
 }
@@ -176,8 +178,14 @@ function setPending(n) { const p = $('#pendingCount'); p.hidden = !n; p.textCont
 async function loadTeam() {
   $('#teamList').innerHTML = '<div class="spinner"><i></i>Reading Collective Memory from Meko...</div>';
   const [col, q] = await Promise.all([api('/api/collective').catch(e => ({ error: e.message })), api('/api/queue').catch(e => ({ error: e.message }))]);
+  if (!proofsCache) proofsCache = await api('/api/proofs').catch(() => null);
+  const byIss = new Map((proofsCache?.proofs || []).map(p => [String(p.issue), p]));
   $('#teamList').innerHTML = col.error ? '<p class="err">' + esc(col.error) + '</p>' : !col.learnings.length ? '<p class="empty">No Learning has been promoted yet. <a href="/curator" data-nav>Promote one</a>.</p>' :
-    col.learnings.map(l => '<div class="lcard"><div><div class="ltitle"><span class="zone promoted">Collective Memory</span> <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + '</a></div><div class="ltext">' + esc(l.text) + '</div><div class="meta">memory ' + l.id.slice(0, 8) + ' · written by ' + esc(l.agent) + ' · promoted ' + ago(l.promoted_at) + '</div></div><div></div></div>').join('');
+    '<p class="waiting"><b>' + col.learnings.length + '</b> proven bugs every agent can read</p><div class="trows">' +
+    col.learnings.map(l => { const p = byIss.get(String(l.issue));
+      return '<div class="trow"><a class="ttl" href="/issue/' + l.issue + '" data-nav><span class="mono">#' + l.issue + '</span> ' + esc(p?.title || '') + '</a>' +
+        (p ? '<div class="tstrip">' + stripHtml(p.strip, null, true) + fixChips(p.windows) + '</div>' : '<div class="ltext">' + esc(l.text) + '</div>') +
+        '<div class="meta">memory ' + l.id.slice(0, 8) + ' · written by ' + esc(l.agent) + ' · promoted ' + ago(l.promoted_at) + '</div></div>'; }).join('') + '</div>';
   $('#queueList').innerHTML = q.error ? '<p class="err">' + esc(q.error) + '</p>' : !(q.jobs = q.jobs.filter(j => j.state !== 'dropped')).length ? '<p class="empty">Queue is empty.</p>' :
     '<div class="qwrap"><table class="q"><thead><tr><th>Job</th><th>Queued</th><th>Issue</th><th>Release</th><th>State</th></tr></thead><tbody>' + q.jobs.map(j => '<tr><td class="mono">#' + j.id + '</td><td>' + ago(j.at) + '</td><td>' + (j.issue ? '<a href="/issue/' + j.issue + '" data-nav>#' + j.issue + '</a>' : esc(j.text || 'pasted report')) + '</td><td class="mono">' + esc(j.release) + '</td><td>' + esc(j.state) + (j.done_at ? ' ' + ago(j.done_at) : '') + '</td></tr>').join('') + '</tbody></table></div>';
 }

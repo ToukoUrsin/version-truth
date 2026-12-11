@@ -302,3 +302,15 @@ table.q td.mono{font-family:var(--mono)}
   .mrow.g .gc{display:none}
   .mrow.g .mob{display:block;grid-column:1/-1}
 }
+
+.trows{display:grid;gap:10px;margin-top:8px}
+.trow{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:14px 18px}
+.trow .ttl{display:block;font-weight:650;font-size:15px;text-decoration:none;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .ttl:hover{text-decoration:underline}
+.trow .tstrip{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.trow .tstrip .fixes{margin:0}
+.trow .meta{font-size:12.5px;color:var(--ink-3);margin-top:8px;font-family:var(--mono)}
+@media (max-width:600px){.trow .ttl{white-space:normal}}
+.lcard .tstrip{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.lcard .tstrip .fixes{margin:0}
+.lcard .ltitle a{color:var(--ink)}
