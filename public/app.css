@@ -28,7 +28,7 @@ nav.tabs a:hover{background:#2B2820;color:#fff}
 nav.tabs a[aria-current=page]{background:#F4F1EA;color:var(--ink);font-weight:600}
 .pill{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--unp);color:#fff;font-size:12px;font-weight:700;text-align:center;margin-left:4px}
 h1,h2,h3{font-stretch:76%;font-weight:760;line-height:1.05;letter-spacing:-.01em;margin:0}
-h1{font-size:clamp(30px,3.6vw,44px);text-wrap:balance}
+h1{font-size:clamp(34px,4.8vw,64px);text-wrap:balance;letter-spacing:-.02em}
 h1 em{font-style:normal;color:var(--bug)}
 h2{font-size:clamp(26px,3.2vw,38px);margin:36px 0 10px;text-wrap:balance}
 h3{font-size:19px;margin:0 0 8px}
@@ -72,7 +72,10 @@ details.paste summary{cursor:pointer;color:var(--ink-2);font-size:14px}
 .card-main{padding:20px 24px 22px}
 .prov{margin:18px 0 0;font-size:14px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 details.how{margin-top:16px;border-top:1px solid var(--rule);padding-top:4px}
-details.how > summary{cursor:pointer;font-weight:650;font-size:14.5px;color:var(--ink);padding:10px 0;min-height:44px;display:flex;align-items:center}
+details.how > summary{cursor:pointer;font-weight:650;font-size:14.5px;color:var(--ink);padding:10px 0;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+details.how > summary::-webkit-details-marker{display:none}
+details.how > summary::before{content:'+';display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1px solid var(--rule-2);border-radius:50%;font-weight:600;line-height:1}
+details.how[open] > summary::before{content:'\2212'}
 details.how .how-body{padding-top:6px}
 .card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;overflow:hidden;animation:rise .35s ease-out}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -147,6 +150,8 @@ ol.trace li.err .what{color:var(--bug)}
 .mrow .n{font-family:var(--mono);font-size:13px;color:var(--ink-2)}
 .mrow .t{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mrow .cells .cell{width:16px;height:20px;font-size:0;padding:0;border-radius:2px}
+.mrow .line .lname{font-size:10px;line-height:1}
+.mrow .line{gap:2px}
 details.fold{margin-top:14px} details.fold summary{cursor:pointer;color:var(--ink-2);font-size:14.5px;padding:10px 8px;min-height:44px}
 .mrow .cells{flex-wrap:wrap}
 .mrow .cells .sep{width:6px}
@@ -221,6 +226,7 @@ table.q td.mono{font-family:var(--mono)}
   .scope{display:none}
 }
 @media (max-width:600px){
+  .speed b{display:inline;font-size:18px;margin-right:6px}
   .examples{display:none}
   .stamp{display:inline-block;width:auto;justify-self:start;font-size:18px}
   .card-head{gap:12px;padding:18px}
