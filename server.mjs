@@ -1,95 +1,82 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-// heavy modules load after the server is listening, so a cold start shows the page fast
-let T = null; const lib = () => (T ||= Promise.all([import('./lib/triage.mjs'), import('./lib/db.mjs')]).then(([t, d]) => ({ ...t, q: d.q })));
+let L = null; const lib = () => (L ||= Promise.all([import('./lib/vt.mjs'), import('./lib/curator.mjs'), import('./lib/proofs.mjs'), import('./lib/collective.mjs'), import('./lib/store.mjs')])
+  .then(([vt, cur, pr, col, st]) => ({ ...vt, ...cur, pr, col, q: st.q })));
 const PORT = process.env.PORT || 8080;
 const PUB = path.join(import.meta.dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.mp4': 'video/mp4', '.webp': 'image/webp' };
-const examples = JSON.parse(fs.readFileSync(path.join(PUB, 'examples.json'), 'utf8'));
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.mp4': 'video/mp4', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8' };
 const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
 const body = req => new Promise((ok, bad) => { let s = ''; req.on('data', c => { s += c; if (s.length > 100000) req.destroy(); }); req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch { bad(Object.assign(new Error('Body must be JSON.'), { user: true })); } }); });
-const inflight = new Map();
-// Meko's Self-learning tab, read live (selflearning_status does not run a search); cached for 10 minutes
-let learnCache = null, learnConv = null;
-async function learning() {
-  if (learnCache && Date.now() - learnCache.at < 600e3) return learnCache.v;
-  const { call, DATAPACK } = await import('./lib/meko.mjs');
-  learnConv ||= (await call('conversation_create', { agent_id: 'monitor', datapack_id: DATAPACK, title: 'desk: read Self-learning status' })).id;
-  const r = await call('selflearning_status', { datapack_id: DATAPACK, conversation_id: learnConv });
-  if (!r.quality) throw new Error('selflearning_status: ' + JSON.stringify(r).slice(0, 200));
-  const todo = (r.todos || []).filter(t => t.state === 'todo').map(t => ({ id: t.id, title: t.title, searches: t.searches }));
-  learnCache = { at: Date.now(), v: { quality: r.quality, window: r.window, todo, read_at: new Date().toISOString() } };
-  return learnCache.v;
-}
 const hits = new Map();
-function limited(ip) { const now = Date.now(); const a = (hits.get(ip) || []).filter(t => now - t < 3600e3); a.push(now); hits.set(ip, a); return a.length > 30; }
+function limited(key, max) { const now = Date.now(); const a = (hits.get(key) || []).filter(t => now - t < 3600e3); a.push(now); hits.set(key, a); return a.length > max; }
+const ipOf = req => req.headers['fly-client-ip'] || req.socket.remoteAddress;
+const inflight = new Map();
 
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   try {
-    const { triage, review, fetchIssue, getTicket, q } = u.pathname.startsWith('/api/') ? await lib() : {};
-    if (u.pathname === '/api/triage' && req.method === 'POST') {
-      const b = await body(req);
-      let input;
-      const ex = b.example && examples.find(e => e.id === b.example);
-      if (ex) {
-        // recorded run of a real historical issue, replayed exactly as the desk answered it
-        return send(res, 200, { ...ex.result, ticket: ex.ticket ?? null, cached: true, example: true });
-      }
-      const ref = String(b.ref || '').trim();
-      const num = ref.match(/^#?(\d{1,6})$/) || ref.match(/github\.com\/yugabyte\/yugabyte-db\/issues\/(\d+)/);
-      if (num) { input = { ...(await fetchIssue(+num[1])), source: 'github' }; if (input.filed < '2025-04-01') return send(res, 400, { error: '#' + input.n + ' was filed on ' + input.filed.slice(0, 10) + ', before team memory starts (issues filed since 2025-04-01), so there is nothing earlier to compare it with. Try a newer issue.' }); }
-      else if (ref) return send(res, 400, { error: 'That is not a yugabyte-db issue number or link. Paste the title and description below instead.' });
-      else {
-        const title = String(b.title || '').trim(), text = String(b.body || '').trim();
-        if (title.length < 8) return send(res, 400, { error: 'Give the issue a title of at least a few words.' });
-        input = { title, body: text, source: 'paste' };
-      }
-      const ip = req.headers['fly-client-ip'] || req.socket.remoteAddress;
-      const key = JSON.stringify(input);
-      if (!inflight.has(key)) {
-        if (limited(ip)) return send(res, 429, { error: 'Thirty triages an hour per visitor. Try again later.' });
-        inflight.set(key, triage(input, { force: !!b.force }).finally(() => setTimeout(() => inflight.delete(key), 1000)));
-      }
-      return send(res, 200, await inflight.get(key));
-    }
-    if (u.pathname === '/api/review' && req.method === 'POST') {
-      const b = await body(req);
-      if (!['confirm', 'reject', 'link', 'undo'].includes(b.action)) return send(res, 400, { error: 'action must be confirm, reject, link or undo' });
-      const ip = req.headers['fly-client-ip'] || req.socket.remoteAddress;
-      if (limited('r' + ip)) return send(res, 429, { error: 'Too many reviews from you this hour.' });
-      return send(res, 200, await review(+b.ticket, b.action, { issue: b.issue }));
-    }
-    const tm = u.pathname.match(/^\/api\/ticket\/(\d+)$/);
-    if (tm) return send(res, 200, await getTicket(+tm[1]));
-    if (u.pathname === '/api/activity') {
-      const t = await q("select id, created_at, case when issue_number is not null then title end as title, issue_number, verdict, match_number, review, reviewed_at from tickets where source not like 'example%' and source not like 'experiment%' order by id desc limit 12");
-      const c = await q("select count(*) filter (where review='confirmed')::int confirmed, count(*)::int tickets from tickets where source not like 'example%' and source not like 'experiment%'");
-      return send(res, 200, { recent: t.rows, ...c.rows[0] });
-    }
-    if (u.pathname === '/api/learning') return send(res, 200, await learning());
     if (u.pathname === '/healthz') return send(res, 200, { ok: true });
+    if (u.pathname.startsWith('/api/')) {
+      const X = await lib();
+      X.pr.sync(X.q);
+      if (u.pathname === '/api/ask' && req.method === 'POST') {
+        const b = await body(req);
+        const key = JSON.stringify([b.ref || '', b.text || '', b.release || '']);
+        if (!inflight.has(key)) {
+          if (limited('a' + ipOf(req), 40)) return send(res, 429, { error: 'Forty questions an hour per visitor. Try again later.' });
+          inflight.set(key, X.ask({ ref: b.ref, text: b.text, release: b.release }).finally(() => setTimeout(() => inflight.delete(key), 1000)));
+        }
+        return send(res, 200, await inflight.get(key));
+      }
+      if (u.pathname === '/api/releases') return send(res, 200, { releases: X.pr.RELEASES.map(r => r.v), run: [...new Set(Object.values(X.pr.proofs).flatMap(p => Object.keys(p.runs)))] });
+      const pm = u.pathname.match(/^\/api\/proof\/(\d+)$/);
+      if (pm) { const p = X.pr.get(+pm[1]); if (!p) return send(res, 404, { error: 'No runs for #' + pm[1] + ' yet.' }); return send(res, 200, { ...p, strip: X.strip(p), windows: X.pr.windows(p), release_notes: undefined }); }
+      if (u.pathname === '/api/curator' && req.method === 'GET') return send(res, 200, { learnings: await X.pending() });
+      if (u.pathname === '/api/curator' && req.method === 'POST') {
+        const b = await body(req);
+        if (!['approve', 'reject'].includes(b.action)) return send(res, 400, { error: 'action must be approve or reject' });
+        if (!/^[0-9a-f-]{36}$/.test(String(b.memory_id))) return send(res, 400, { error: 'memory_id must be a UUID' });
+        if (limited('c' + ipOf(req), 30)) return send(res, 429, { error: 'Too many decisions from you this hour.' });
+        return send(res, 200, await X.decide(b.memory_id, b.action, b.note));
+      }
+      if (u.pathname === '/api/collective') {
+        const all = await X.col.collective(X.DP, '');
+        return send(res, 200, { learnings: all.filter(m => /^yugabyte-db #/.test(m.text)).map(m => ({ id: m.id, text: m.text, agent: m.agent, created_at: m.created_at, promoted_at: m.promoted_at, ...X.col.parseLearning(m.text) })) });
+      }
+      if (u.pathname === '/api/queue') return send(res, 200, { jobs: (await X.q("select id, at, issue, release, state, done_at, result, case when issue is null then left(text, 140) end as text from vt_queue order by id desc limit 50")).rows });
+      if (u.pathname === '/api/activity') {
+        const [asks, events] = await Promise.all([X.recentAsks(15), X.q("select at, agent, action, issue, memory_id from vt_events order by id desc limit 15").then(r => r.rows)]);
+        return send(res, 200, { asks, events });
+      }
+      if (u.pathname === '/api/proofs') {
+        const learn = new Map((await X.q('select issue, state from vt_learnings where superseded_by is null')).rows.map(r => [r.issue, r.state]));
+        return send(res, 200, { stats: X.pr.stats, proofs: Object.values(X.pr.proofs).map(p => ({ issue: p.issue, title: p.title, strip: X.strip(p), windows: X.pr.windows(p), learning: learn.get(p.issue) || null })) });
+      }
+      if (u.pathname === '/api/stats') return send(res, 200, X.pr.stats);
+      return send(res, 404, { error: 'not found' });
+    }
     if (u.pathname === '/video' || u.pathname === '/video.mp4') {
-      const f = path.join(PUB, 'film.mp4'), size = fs.statSync(f).size;
-      const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
-      const head = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=86400' };
+      const f = path.join(PUB, 'film.mp4'); if (!fs.existsSync(f)) return send(res, 404, { error: 'no film yet' });
+      const size = fs.statSync(f).size, m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+      const head = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=3600' };
       if (m && (m[1] || m[2])) {
         let start = m[1] ? +m[1] : size - +m[2], end = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
         if (start >= size || start > end) { res.writeHead(416, { 'content-range': 'bytes */' + size }); return res.end(); }
         res.writeHead(206, { ...head, 'content-range': 'bytes ' + start + '-' + end + '/' + size, 'content-length': end - start + 1 });
         return fs.createReadStream(f, { start, end }).pipe(res);
       }
-      res.writeHead(200, { ...head, 'content-length': size });
-      return fs.createReadStream(f).pipe(res);
+      res.writeHead(200, { ...head, 'content-length': size }); return fs.createReadStream(f).pipe(res);
     }
-    let p = path.normalize(path.join(PUB, u.pathname === '/' ? 'index.html' : u.pathname));
-    if (!p.startsWith(PUB) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) p = path.join(PUB, 'index.html');
-    res.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream', 'cache-control': /\.(html|json|js|css)$/.test(p) ? 'no-cache' : 'public, max-age=86400' });
-    fs.createReadStream(p).pipe(res);
+    let p = decodeURIComponent(u.pathname);
+    if (p === '/' || p === '/curator' || p === '/team' || p === '/proofs' || /^\/issue\/\d+$/.test(p)) p = '/index.html';
+    const f = path.join(PUB, path.normalize(p));
+    if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': p === '/index.html' ? 'no-cache' : 'public, max-age=300' });
+    fs.createReadStream(f).pipe(res);
   } catch (e) {
-    if (e.user) return send(res, e.quota ? 503 : 400, { error: e.message });
+    if (e.user) return send(res, e.code || 400, { error: e.message });
     console.error(e);
-    send(res, 502, { error: 'Something upstream failed (' + String(e.message).slice(0, 120) + '). Try again in a minute.' });
+    send(res, 500, { error: 'Something broke on our side: ' + String(e.message).slice(0, 300) });
   }
-}).listen(PORT, () => { console.log('listening', PORT); setTimeout(() => lib().catch(e => console.error('preload', e)), 50); });
+}).listen(PORT, () => console.log('listening on', PORT));

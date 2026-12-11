@@ -1,0 +1,3 @@
+import { ask } from '../lib/vt.mjs'; import { pool } from '../lib/db.mjs';
+for (const a of JSON.parse(process.argv[2])) { try { const r = await ask(a); console.log(JSON.stringify({ outcome: r.outcome, verdict: r.verdict, why: r.why, rel: r.release, learning: r.learning && { state: r.learning.state, from: r.learning.from }, job: r.job, nearest: r.nearest, matched: r.matched, trace: r.trace, ms: r.ms, tokens: r.tokens })); } catch (e) { console.log('ERR', e.message); } }
+await pool.end();

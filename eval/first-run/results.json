@@ -1,0 +1,2622 @@
+{
+ "primary": {
+  "method": {
+   "n_pairs": 142,
+   "n_issues": 45,
+   "correct": 61,
+   "accuracy": 0.4295774647887324,
+   "answered": 67,
+   "coverage": 0.47183098591549294,
+   "accuracy_on_answered": 0.9104477611940298,
+   "accuracy_present": 0.4084507042253521,
+   "n_present": 71,
+   "accuracy_absent": 0.4507042253521127,
+   "n_absent": 71,
+   "answers": {
+    "present": 31,
+    "absent": 36,
+    "unknown": 75
+   }
+  },
+  "baseline": {
+   "n_pairs": 142,
+   "n_issues": 45,
+   "correct": 72,
+   "accuracy": 0.5070422535211268,
+   "answered": 142,
+   "coverage": 1.0,
+   "accuracy_on_answered": 0.5070422535211268,
+   "accuracy_present": 0.352112676056338,
+   "n_present": 71,
+   "accuracy_absent": 0.6619718309859155,
+   "n_absent": 71,
+   "answers": {
+    "present": 49,
+    "absent": 93,
+    "unknown": 0
+   }
+  },
+  "paired": {
+   "diff": -0.07746478873239436,
+   "ci95": [
+    -0.2246376811594203,
+    0.07462686567164178
+   ],
+   "resamples": 10000,
+   "cluster": "issue",
+   "seed": 20261211,
+   "excludes_zero": false
+  }
+ },
+ "secondary_reproducible_only": {
+  "note": "SECONDARY: only issues where the method run showed the bug (BUG verdict) on at least one release it ran (tested or reference) in its final attempt",
+  "method": {
+   "n_pairs": 62,
+   "n_issues": 19,
+   "correct": 57,
+   "accuracy": 0.9193548387096774,
+   "answered": 60,
+   "coverage": 0.967741935483871,
+   "accuracy_on_answered": 0.95,
+   "accuracy_present": 0.9354838709677419,
+   "n_present": 31,
+   "accuracy_absent": 0.9032258064516129,
+   "n_absent": 31,
+   "answers": {
+    "present": 31,
+    "absent": 29,
+    "unknown": 2
+   }
+  },
+  "baseline": {
+   "n_pairs": 62,
+   "n_issues": 19,
+   "correct": 32,
+   "accuracy": 0.5161290322580645,
+   "answered": 62,
+   "coverage": 1.0,
+   "accuracy_on_answered": 0.5161290322580645,
+   "accuracy_present": 0.45161290322580644,
+   "n_present": 31,
+   "accuracy_absent": 0.5806451612903226,
+   "n_absent": 31,
+   "answers": {
+    "present": 27,
+    "absent": 35,
+    "unknown": 0
+   }
+  },
+  "paired": {
+   "diff": 0.4032258064516129,
+   "ci95": [
+    0.3103448275862069,
+    0.4857142857142857
+   ],
+   "resamples": 10000,
+   "cluster": "issue",
+   "seed": 20261211,
+   "excludes_zero": true
+  },
+  "excluded_issues": [
+   23708,
+   24021,
+   25701,
+   26163,
+   27149,
+   27248,
+   27543,
+   27942,
+   28781,
+   28960,
+   29041,
+   29351,
+   29414,
+   29424,
+   29589,
+   30204,
+   30220,
+   30287,
+   30607,
+   30703,
+   30738,
+   31698,
+   32477,
+   33665,
+   33746,
+   34315
+  ]
+ },
+ "present_labelled_but_method_absent": [
+  {
+   "issue": 29424,
+   "release": "2025.2.0.1",
+   "bug_shown_on": [],
+   "bug_on_later_release": false,
+   "why": "All three releases correctly show count=1 for notes='V2' inside the transaction, meaning the trigger used the updated V2 function body. The bug (trigger using stale V1 body) does not reproduce on any of the tested releases including 2025.2.0.1 and 2025.2.1.0.",
+   "kind": "bug not reproduced on any release (not evidence either way)"
+  },
+  {
+   "issue": 30287,
+   "release": "2025.2.7.0",
+   "bug_shown_on": [],
+   "bug_on_later_release": false,
+   "why": "None of the tested releases show the original bug (wrong 'index is missing some rows' error); all either block the call with 'permission denied' or return successfully - both are valid fixes. The script ran as intended.",
+   "kind": "bug not reproduced on any release (not evidence either way)"
+  },
+  {
+   "issue": 30287,
+   "release": "2026.1.2.0",
+   "bug_shown_on": [],
+   "bug_on_later_release": false,
+   "why": "None of the tested releases show the original bug (wrong 'index is missing some rows' error); all either block the call with 'permission denied' or return successfully - both are valid fixes. The script ran as intended.",
+   "kind": "bug not reproduced on any release (not evidence either way)"
+  },
+  {
+   "issue": 32134,
+   "release": "2024.2.10.0",
+   "bug_shown_on": [
+    "2025.2.4.1",
+    "2026.1.0.1"
+   ],
+   "bug_on_later_release": true,
+   "why": "The metamorphic verdict and NOT BETWEEN verdict clearly show BUG on 2025.2.4.1 and 2026.1.0.1 (bitmap returns extra row y=60 via partial index recheck failure), and OK on all other releases including the reference 2026.1.3.2.",
+   "kind": "likely label noise: script reproduces the bug on a later release but not on this \"present\" release"
+  }
+ ],
+ "label_noise_candidates": [
+  {
+   "issue": 32134,
+   "release": "2024.2.10.0",
+   "bug_shown_on": [
+    "2025.2.4.1",
+    "2026.1.0.1"
+   ],
+   "bug_on_later_release": true,
+   "why": "The metamorphic verdict and NOT BETWEEN verdict clearly show BUG on 2025.2.4.1 and 2026.1.0.1 (bitmap returns extra row y=60 via partial index recheck failure), and OK on all other releases including the reference 2026.1.3.2.",
+   "kind": "likely label noise: script reproduces the bug on a later release but not on this \"present\" release"
+  }
+ ],
+ "llm_calls": {
+  "method": 114,
+  "method_http_errors": 0,
+  "baseline": 142
+ },
+ "rows": [
+  {
+   "issue": 21892,
+   "release": "2024.1.0.0",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.1.0.0": "BUG",
+    "2024.1.1.0": "BUG"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "In 2024.1.x both index scans show identical cost=1129.00..1129.01 regardless of index width; in 2026.1.3.2 the narrow index costs 779.98 and the wide index (with large v column) costs 2035.98, correctly reflecting the larger disk fetch cost"
+  },
+  {
+   "issue": 21892,
+   "release": "2024.1.1.0",
+   "label": "absent",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.1.0.0": "BUG",
+    "2024.1.1.0": "BUG"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "In 2024.1.x both index scans show identical cost=1129.00..1129.01 regardless of index width; in 2026.1.3.2 the narrow index costs 779.98 and the wide index (with large v column) costs 2035.98, correctly reflecting the larger disk fetch cost"
+  },
+  {
+   "issue": 22800,
+   "release": "2024.1.0.0",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.1.0.0": "BUG",
+    "2024.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2024.1.0.0 shows ERROR: not an integer type even without nestloop=off (broader bug), verdict BUG confirmed by self-check output. 2024.1.1.0 and reference both insert 12 rows successfully with enable_nestloop=off, verdict OK."
+  },
+  {
+   "issue": 22800,
+   "release": "2024.1.1.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.1.0.0": "BUG",
+    "2024.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2024.1.0.0 shows ERROR: not an integer type even without nestloop=off (broader bug), verdict BUG confirmed by self-check output. 2024.1.1.0 and reference both insert 12 rows successfully with enable_nestloop=off, verdict OK."
+  },
+  {
+   "issue": 22832,
+   "release": "2.20.4.1",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2.20.4.1": "BUG",
+    "2.20.5.0": "OK",
+    "2024.1.0.0": "BUG",
+    "2024.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2.20.4.1 and 2024.1.0.0 show 'ERROR: cache lookup failed for type 0' on the trigger query; 2.20.5.0, 2024.1.1.0, and 2026.1.3.2 return correct results (2 rows) without error."
+  },
+  {
+   "issue": 22832,
+   "release": "2.20.5.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2.20.4.1": "BUG",
+    "2.20.5.0": "OK",
+    "2024.1.0.0": "BUG",
+    "2024.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2.20.4.1 and 2024.1.0.0 show 'ERROR: cache lookup failed for type 0' on the trigger query; 2.20.5.0, 2024.1.1.0, and 2026.1.3.2 return correct results (2 rows) without error."
+  },
+  {
+   "issue": 22832,
+   "release": "2024.1.0.0",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2.20.4.1": "BUG",
+    "2.20.5.0": "OK",
+    "2024.1.0.0": "BUG",
+    "2024.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2.20.4.1 and 2024.1.0.0 show 'ERROR: cache lookup failed for type 0' on the trigger query; 2.20.5.0, 2024.1.1.0, and 2026.1.3.2 return correct results (2 rows) without error."
+  },
+  {
+   "issue": 22832,
+   "release": "2024.1.1.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2.20.4.1": "BUG",
+    "2.20.5.0": "OK",
+    "2024.1.0.0": "BUG",
+    "2024.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2.20.4.1 and 2024.1.0.0 show 'ERROR: cache lookup failed for type 0' on the trigger query; 2.20.5.0, 2024.1.1.0, and 2026.1.3.2 return correct results (2 rows) without error."
+  },
+  {
+   "issue": 23708,
+   "release": "2024.1.2.0",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.1.2.0": "UNCLEAR",
+    "2024.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "The bug only triggers with tserver flag report_ysql_ddl_txn_status_to_master=false which cannot be set via SQL; all runs completed normally with default flags so the bug condition was never exercised"
+  },
+  {
+   "issue": 23708,
+   "release": "2024.1.3.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.1.2.0": "UNCLEAR",
+    "2024.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "The bug only triggers with tserver flag report_ysql_ddl_txn_status_to_master=false which cannot be set via SQL; all runs completed normally with default flags so the bug condition was never exercised"
+  },
+  {
+   "issue": 24021,
+   "release": "2024.1.2.0",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.1.2.0": "NA",
+    "2024.1.3.0": "NA"
+   },
+   "ref": "NA",
+   "attempts": 1,
+   "why": "The bug requires a non-leader master node which only occurs in multi-node clusters; single-node RF1 always has the master as leader so UINT64_MAX catalog version cannot be triggered. All releases show identical NA behaviour."
+  },
+  {
+   "issue": 24021,
+   "release": "2024.1.3.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.1.2.0": "NA",
+    "2024.1.3.0": "NA"
+   },
+   "ref": "NA",
+   "attempts": 1,
+   "why": "The bug requires a non-leader master node which only occurs in multi-node clusters; single-node RF1 always has the master as leader so UINT64_MAX catalog version cannot be triggered. All releases show identical NA behaviour."
+  },
+  {
+   "issue": 24819,
+   "release": "2024.1.5.0",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.1.5.0": "BUG",
+    "2024.1.6.0": "OK",
+    "2024.2.2.5": "BUG",
+    "2024.2.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The WARNING relcache reference leak appears on 2024.1.5.0 and 2024.2.2.5 but not on 2024.1.6.0, 2024.2.3.0, or 2026.1.3.2, matching the fix versions stated in the issue (fixed in 2024.1.6.0 and 2024.2.3.0)."
+  },
+  {
+   "issue": 24819,
+   "release": "2024.1.6.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.1.5.0": "BUG",
+    "2024.1.6.0": "OK",
+    "2024.2.2.5": "BUG",
+    "2024.2.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The WARNING relcache reference leak appears on 2024.1.5.0 and 2024.2.2.5 but not on 2024.1.6.0, 2024.2.3.0, or 2026.1.3.2, matching the fix versions stated in the issue (fixed in 2024.1.6.0 and 2024.2.3.0)."
+  },
+  {
+   "issue": 24819,
+   "release": "2024.2.2.5",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.1.5.0": "BUG",
+    "2024.1.6.0": "OK",
+    "2024.2.2.5": "BUG",
+    "2024.2.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The WARNING relcache reference leak appears on 2024.1.5.0 and 2024.2.2.5 but not on 2024.1.6.0, 2024.2.3.0, or 2026.1.3.2, matching the fix versions stated in the issue (fixed in 2024.1.6.0 and 2024.2.3.0)."
+  },
+  {
+   "issue": 24819,
+   "release": "2024.2.3.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.1.5.0": "BUG",
+    "2024.1.6.0": "OK",
+    "2024.2.2.5": "BUG",
+    "2024.2.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The WARNING relcache reference leak appears on 2024.1.5.0 and 2024.2.2.5 but not on 2024.1.6.0, 2024.2.3.0, or 2026.1.3.2, matching the fix versions stated in the issue (fixed in 2024.1.6.0 and 2024.2.3.0)."
+  },
+  {
+   "issue": 25521,
+   "release": "2.20.10.0",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2.20.10.0": "BUG",
+    "2.20.11.0": "OK",
+    "2024.2.2.5": "BUG",
+    "2024.2.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The script ran perfectly: 2.20.10.0 and 2024.2.2.5 show the bug (b remains 'a' and even the 'a' key gets corrupted to a wrong integer), while 2.20.11.0, 2024.2.3.0 and the reference correctly update b to 'b'."
+  },
+  {
+   "issue": 25521,
+   "release": "2.20.11.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2.20.10.0": "BUG",
+    "2.20.11.0": "OK",
+    "2024.2.2.5": "BUG",
+    "2024.2.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The script ran perfectly: 2.20.10.0 and 2024.2.2.5 show the bug (b remains 'a' and even the 'a' key gets corrupted to a wrong integer), while 2.20.11.0, 2024.2.3.0 and the reference correctly update b to 'b'."
+  },
+  {
+   "issue": 25521,
+   "release": "2024.2.2.5",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2.20.10.0": "BUG",
+    "2.20.11.0": "OK",
+    "2024.2.2.5": "BUG",
+    "2024.2.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The script ran perfectly: 2.20.10.0 and 2024.2.2.5 show the bug (b remains 'a' and even the 'a' key gets corrupted to a wrong integer), while 2.20.11.0, 2024.2.3.0 and the reference correctly update b to 'b'."
+  },
+  {
+   "issue": 25521,
+   "release": "2024.2.3.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2.20.10.0": "BUG",
+    "2.20.11.0": "OK",
+    "2024.2.2.5": "BUG",
+    "2024.2.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The script ran perfectly: 2.20.10.0 and 2024.2.2.5 show the bug (b remains 'a' and even the 'a' key gets corrupted to a wrong integer), while 2.20.11.0, 2024.2.3.0 and the reference correctly update b to 'b'."
+  },
+  {
+   "issue": 25559,
+   "release": "2024.1.4.0",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.1.4.0": "BUG",
+    "2024.1.5.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2024.1.4.0 returns rows in wrong order (3,2,1,103,102,101 instead of 103,102,101,3,2,1) for ORDER BY r DESC with IN clause across split tablets; 2024.1.5.0 and 2026.1.3.2 return correct order."
+  },
+  {
+   "issue": 25559,
+   "release": "2024.1.5.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.1.4.0": "BUG",
+    "2024.1.5.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2024.1.4.0 returns rows in wrong order (3,2,1,103,102,101 instead of 103,102,101,3,2,1) for ORDER BY r DESC with IN clause across split tablets; 2024.1.5.0 and 2026.1.3.2 return correct order."
+  },
+  {
+   "issue": 25701,
+   "release": "2024.1.5.0",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.1.5.0": "UNCLEAR",
+    "2024.1.6.0": "UNCLEAR",
+    "2024.2.2.5": "UNCLEAR",
+    "2024.2.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "The bug is in the ysql_dumpall tool binary (C code), not in SQL server behavior; all releases including the reference show identical output because SQL functions quote_ident/quote_literal behave consistently everywhere - no SQL-only test can distinguish buggy from fixed releases"
+  },
+  {
+   "issue": 25701,
+   "release": "2024.1.6.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.1.5.0": "UNCLEAR",
+    "2024.1.6.0": "UNCLEAR",
+    "2024.2.2.5": "UNCLEAR",
+    "2024.2.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "The bug is in the ysql_dumpall tool binary (C code), not in SQL server behavior; all releases including the reference show identical output because SQL functions quote_ident/quote_literal behave consistently everywhere - no SQL-only test can distinguish buggy from fixed releases"
+  },
+  {
+   "issue": 25701,
+   "release": "2024.2.2.5",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.1.5.0": "UNCLEAR",
+    "2024.1.6.0": "UNCLEAR",
+    "2024.2.2.5": "UNCLEAR",
+    "2024.2.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "The bug is in the ysql_dumpall tool binary (C code), not in SQL server behavior; all releases including the reference show identical output because SQL functions quote_ident/quote_literal behave consistently everywhere - no SQL-only test can distinguish buggy from fixed releases"
+  },
+  {
+   "issue": 25701,
+   "release": "2024.2.3.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.1.5.0": "UNCLEAR",
+    "2024.1.6.0": "UNCLEAR",
+    "2024.2.2.5": "UNCLEAR",
+    "2024.2.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "The bug is in the ysql_dumpall tool binary (C code), not in SQL server behavior; all releases including the reference show identical output because SQL functions quote_ident/quote_literal behave consistently everywhere - no SQL-only test can distinguish buggy from fixed releases"
+  },
+  {
+   "issue": 26163,
+   "release": "2024.2.8.0",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.8.0": "UNCLEAR",
+    "2024.2.9.0": "UNCLEAR",
+    "2025.1.1.2": "UNCLEAR",
+    "2025.1.2.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "TEST3 on all releases under test failed with 'catalog version not found' error (not FK enforcement) making the result ambiguous; on the reference release SET LOCAL yb_read_time inside BEGIN is rejected outright - the single-session yb_read_time approach cannot reproduce this inherently concurrent bug"
+  },
+  {
+   "issue": 26163,
+   "release": "2024.2.9.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.8.0": "UNCLEAR",
+    "2024.2.9.0": "UNCLEAR",
+    "2025.1.1.2": "UNCLEAR",
+    "2025.1.2.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "TEST3 on all releases under test failed with 'catalog version not found' error (not FK enforcement) making the result ambiguous; on the reference release SET LOCAL yb_read_time inside BEGIN is rejected outright - the single-session yb_read_time approach cannot reproduce this inherently concurrent bug"
+  },
+  {
+   "issue": 26163,
+   "release": "2025.1.1.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.8.0": "UNCLEAR",
+    "2024.2.9.0": "UNCLEAR",
+    "2025.1.1.2": "UNCLEAR",
+    "2025.1.2.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "TEST3 on all releases under test failed with 'catalog version not found' error (not FK enforcement) making the result ambiguous; on the reference release SET LOCAL yb_read_time inside BEGIN is rejected outright - the single-session yb_read_time approach cannot reproduce this inherently concurrent bug"
+  },
+  {
+   "issue": 26163,
+   "release": "2025.1.2.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.8.0": "UNCLEAR",
+    "2024.2.9.0": "UNCLEAR",
+    "2025.1.1.2": "UNCLEAR",
+    "2025.1.2.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "TEST3 on all releases under test failed with 'catalog version not found' error (not FK enforcement) making the result ambiguous; on the reference release SET LOCAL yb_read_time inside BEGIN is rejected outright - the single-session yb_read_time approach cannot reproduce this inherently concurrent bug"
+  },
+  {
+   "issue": 26358,
+   "release": "2024.2.2.5",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.2.5": "BUG",
+    "2024.2.3.0": "BUG"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "Both 2024.2.x releases show Catalog Read Requests on repeated INSERT ON CONFLICT executions (12 on first, still non-zero on second run), while the reference 2026.1.3.2 shows 0 catalog reads on the second run, indicating the caching fix is in place"
+  },
+  {
+   "issue": 26358,
+   "release": "2024.2.3.0",
+   "label": "absent",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.2.5": "BUG",
+    "2024.2.3.0": "BUG"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "Both 2024.2.x releases show Catalog Read Requests on repeated INSERT ON CONFLICT executions (12 on first, still non-zero on second run), while the reference 2026.1.3.2 shows 0 catalog reads on the second run, indicating the caching fix is in place"
+  },
+  {
+   "issue": 27149,
+   "release": "2024.2.5.1",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.5.1": "UNCLEAR",
+    "2024.2.6.0": "UNCLEAR",
+    "2025.1.1.2": "UNCLEAR",
+    "2025.1.2.0": "UNCLEAR"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The crash is an assertion failure that only triggers in debug/fastdebug builds; release tarballs don't have assertions enabled, so the bug is invisible in release builds - all releases pass identically and cannot be distinguished from fixed releases"
+  },
+  {
+   "issue": 27149,
+   "release": "2024.2.6.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.5.1": "UNCLEAR",
+    "2024.2.6.0": "UNCLEAR",
+    "2025.1.1.2": "UNCLEAR",
+    "2025.1.2.0": "UNCLEAR"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The crash is an assertion failure that only triggers in debug/fastdebug builds; release tarballs don't have assertions enabled, so the bug is invisible in release builds - all releases pass identically and cannot be distinguished from fixed releases"
+  },
+  {
+   "issue": 27149,
+   "release": "2025.1.1.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.5.1": "UNCLEAR",
+    "2024.2.6.0": "UNCLEAR",
+    "2025.1.1.2": "UNCLEAR",
+    "2025.1.2.0": "UNCLEAR"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The crash is an assertion failure that only triggers in debug/fastdebug builds; release tarballs don't have assertions enabled, so the bug is invisible in release builds - all releases pass identically and cannot be distinguished from fixed releases"
+  },
+  {
+   "issue": 27149,
+   "release": "2025.1.2.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.5.1": "UNCLEAR",
+    "2024.2.6.0": "UNCLEAR",
+    "2025.1.1.2": "UNCLEAR",
+    "2025.1.2.0": "UNCLEAR"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The crash is an assertion failure that only triggers in debug/fastdebug builds; release tarballs don't have assertions enabled, so the bug is invisible in release builds - all releases pass identically and cannot be distinguished from fixed releases"
+  },
+  {
+   "issue": 27248,
+   "release": "2024.2.3.3",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.3.3": "UNCLEAR",
+    "2024.2.4.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "pg_logical_slot_get_changes with yboutput plugin fails with proto_version=0 error on all releases; the actual bug (crash loop in CDC server when processing UPDATE 0 on colocated DB) is in an external connector component and cannot be reproduced via SQL alone - the script cannot exercise the reported code path"
+  },
+  {
+   "issue": 27248,
+   "release": "2024.2.4.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.3.3": "UNCLEAR",
+    "2024.2.4.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "pg_logical_slot_get_changes with yboutput plugin fails with proto_version=0 error on all releases; the actual bug (crash loop in CDC server when processing UPDATE 0 on colocated DB) is in an external connector component and cannot be reproduced via SQL alone - the script cannot exercise the reported code path"
+  },
+  {
+   "issue": 27260,
+   "release": "2025.1.0.1",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.1.0.1": "BUG",
+    "2025.1.1.1": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "In 2025.1.0.1 the raw data shows wait_event_codes like 16777217-16777220 duplicated between YCQLQuery and YSQLQuery classes (bug confirmed); in 2025.1.1.1 and 2026.1.3.2 each class has its own distinct code range with no overlaps visible"
+  },
+  {
+   "issue": 27260,
+   "release": "2025.1.1.1",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.1.0.1": "BUG",
+    "2025.1.1.1": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "In 2025.1.0.1 the raw data shows wait_event_codes like 16777217-16777220 duplicated between YCQLQuery and YSQLQuery classes (bug confirmed); in 2025.1.1.1 and 2026.1.3.2 each class has its own distinct code range with no overlaps visible"
+  },
+  {
+   "issue": 27543,
+   "release": "2024.2.3.1",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.3.1": "NA",
+    "2024.2.3.2": "NA"
+   },
+   "ref": "NA",
+   "attempts": 2,
+   "why": "The bug requires tserver flag ysql_minimal_catalog_caches_preload=true which cannot be set via SET GUC in a session; the harness uses default flags only, so the bug condition cannot be triggered and all releases show OK trivially."
+  },
+  {
+   "issue": 27543,
+   "release": "2024.2.3.2",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.3.1": "NA",
+    "2024.2.3.2": "NA"
+   },
+   "ref": "NA",
+   "attempts": 2,
+   "why": "The bug requires tserver flag ysql_minimal_catalog_caches_preload=true which cannot be set via SET GUC in a session; the harness uses default flags only, so the bug condition cannot be triggered and all releases show OK trivially."
+  },
+  {
+   "issue": 27942,
+   "release": "2025.1.0.1",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2025.1.0.1": "UNCLEAR",
+    "2025.1.1.1": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The CDC intent-finding bug is a server-side CDC stream processing issue that cannot be observed from a single SQL session - all DML succeeds identically on all releases, making it impossible to distinguish BUG from OK without CDC infrastructure"
+  },
+  {
+   "issue": 27942,
+   "release": "2025.1.1.1",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2025.1.0.1": "UNCLEAR",
+    "2025.1.1.1": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The CDC intent-finding bug is a server-side CDC stream processing issue that cannot be observed from a single SQL session - all DML succeeds identically on all releases, making it impossible to distinguish BUG from OK without CDC infrastructure"
+  },
+  {
+   "issue": 27945,
+   "release": "2024.2.4.2",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.4.2": "BUG",
+    "2024.2.5.0": "OK",
+    "2025.1.0.1": "BUG",
+    "2025.1.1.1": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "In 2024.2.4.2 and 2025.1.0.1, user1 connecting to the yugabyte database after ALTER ROLE sees log_planner_stats=off instead of on (BUG line printed), indicating pg_db_role_setting cache propagation failure; 2024.2.5.0 and 2025.1.1.1 show all OK matching the reference."
+  },
+  {
+   "issue": 27945,
+   "release": "2024.2.5.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.4.2": "BUG",
+    "2024.2.5.0": "OK",
+    "2025.1.0.1": "BUG",
+    "2025.1.1.1": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "In 2024.2.4.2 and 2025.1.0.1, user1 connecting to the yugabyte database after ALTER ROLE sees log_planner_stats=off instead of on (BUG line printed), indicating pg_db_role_setting cache propagation failure; 2024.2.5.0 and 2025.1.1.1 show all OK matching the reference."
+  },
+  {
+   "issue": 27945,
+   "release": "2025.1.0.1",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.4.2": "BUG",
+    "2024.2.5.0": "OK",
+    "2025.1.0.1": "BUG",
+    "2025.1.1.1": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "In 2024.2.4.2 and 2025.1.0.1, user1 connecting to the yugabyte database after ALTER ROLE sees log_planner_stats=off instead of on (BUG line printed), indicating pg_db_role_setting cache propagation failure; 2024.2.5.0 and 2025.1.1.1 show all OK matching the reference."
+  },
+  {
+   "issue": 27945,
+   "release": "2025.1.1.1",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.4.2": "BUG",
+    "2024.2.5.0": "OK",
+    "2025.1.0.1": "BUG",
+    "2025.1.1.1": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "In 2024.2.4.2 and 2025.1.0.1, user1 connecting to the yugabyte database after ALTER ROLE sees log_planner_stats=off instead of on (BUG line printed), indicating pg_db_role_setting cache propagation failure; 2024.2.5.0 and 2025.1.1.1 show all OK matching the reference."
+  },
+  {
+   "issue": 28781,
+   "release": "2024.2.7.3",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "UNCLEAR",
+    "2024.2.8.0": "UNCLEAR",
+    "2025.1.2.2": "UNCLEAR",
+    "2025.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "The bug only manifests after backup/restore (ysql_dump/restore cycle), which cannot be performed in the SQL-only single-session harness; all releases show OK because freshly-created indexes are always consistent - the corruption occurs during restore with tablespaces and colocation gflag, neither of which can be tested here"
+  },
+  {
+   "issue": 28781,
+   "release": "2024.2.8.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "UNCLEAR",
+    "2024.2.8.0": "UNCLEAR",
+    "2025.1.2.2": "UNCLEAR",
+    "2025.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "The bug only manifests after backup/restore (ysql_dump/restore cycle), which cannot be performed in the SQL-only single-session harness; all releases show OK because freshly-created indexes are always consistent - the corruption occurs during restore with tablespaces and colocation gflag, neither of which can be tested here"
+  },
+  {
+   "issue": 28781,
+   "release": "2025.1.2.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "UNCLEAR",
+    "2024.2.8.0": "UNCLEAR",
+    "2025.1.2.2": "UNCLEAR",
+    "2025.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "The bug only manifests after backup/restore (ysql_dump/restore cycle), which cannot be performed in the SQL-only single-session harness; all releases show OK because freshly-created indexes are always consistent - the corruption occurs during restore with tablespaces and colocation gflag, neither of which can be tested here"
+  },
+  {
+   "issue": 28781,
+   "release": "2025.1.3.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "UNCLEAR",
+    "2024.2.8.0": "UNCLEAR",
+    "2025.1.2.2": "UNCLEAR",
+    "2025.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "The bug only manifests after backup/restore (ysql_dump/restore cycle), which cannot be performed in the SQL-only single-session harness; all releases show OK because freshly-created indexes are always consistent - the corruption occurs during restore with tablespaces and colocation gflag, neither of which can be tested here"
+  },
+  {
+   "issue": 28960,
+   "release": "2024.2.6.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.6.2": "UNCLEAR",
+    "2024.2.7.0": "UNCLEAR",
+    "2025.1.2.2": "UNCLEAR",
+    "2025.1.3.0": "UNCLEAR",
+    "2025.2.0.1": "UNCLEAR",
+    "2025.2.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The crash requires network latency / concurrency (concurrent unique index creation + inserts under network delay). A single-session serial SQL script cannot reproduce the SIGSEGV in DBIter::FastNext which needs a race condition in the memtable iterator. All runs succeeded without crash, so the script is not exercising the reported code path at all - it ran as SQL but not as intended for bug reproduction. Since the crash is a TServer-internal race that cannot be triggered from SQL alone, verdict is UNCLEAR for all."
+  },
+  {
+   "issue": 28960,
+   "release": "2024.2.7.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.6.2": "UNCLEAR",
+    "2024.2.7.0": "UNCLEAR",
+    "2025.1.2.2": "UNCLEAR",
+    "2025.1.3.0": "UNCLEAR",
+    "2025.2.0.1": "UNCLEAR",
+    "2025.2.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The crash requires network latency / concurrency (concurrent unique index creation + inserts under network delay). A single-session serial SQL script cannot reproduce the SIGSEGV in DBIter::FastNext which needs a race condition in the memtable iterator. All runs succeeded without crash, so the script is not exercising the reported code path at all - it ran as SQL but not as intended for bug reproduction. Since the crash is a TServer-internal race that cannot be triggered from SQL alone, verdict is UNCLEAR for all."
+  },
+  {
+   "issue": 28960,
+   "release": "2025.1.2.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.6.2": "UNCLEAR",
+    "2024.2.7.0": "UNCLEAR",
+    "2025.1.2.2": "UNCLEAR",
+    "2025.1.3.0": "UNCLEAR",
+    "2025.2.0.1": "UNCLEAR",
+    "2025.2.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The crash requires network latency / concurrency (concurrent unique index creation + inserts under network delay). A single-session serial SQL script cannot reproduce the SIGSEGV in DBIter::FastNext which needs a race condition in the memtable iterator. All runs succeeded without crash, so the script is not exercising the reported code path at all - it ran as SQL but not as intended for bug reproduction. Since the crash is a TServer-internal race that cannot be triggered from SQL alone, verdict is UNCLEAR for all."
+  },
+  {
+   "issue": 28960,
+   "release": "2025.1.3.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.6.2": "UNCLEAR",
+    "2024.2.7.0": "UNCLEAR",
+    "2025.1.2.2": "UNCLEAR",
+    "2025.1.3.0": "UNCLEAR",
+    "2025.2.0.1": "UNCLEAR",
+    "2025.2.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The crash requires network latency / concurrency (concurrent unique index creation + inserts under network delay). A single-session serial SQL script cannot reproduce the SIGSEGV in DBIter::FastNext which needs a race condition in the memtable iterator. All runs succeeded without crash, so the script is not exercising the reported code path at all - it ran as SQL but not as intended for bug reproduction. Since the crash is a TServer-internal race that cannot be triggered from SQL alone, verdict is UNCLEAR for all."
+  },
+  {
+   "issue": 28960,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.6.2": "UNCLEAR",
+    "2024.2.7.0": "UNCLEAR",
+    "2025.1.2.2": "UNCLEAR",
+    "2025.1.3.0": "UNCLEAR",
+    "2025.2.0.1": "UNCLEAR",
+    "2025.2.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The crash requires network latency / concurrency (concurrent unique index creation + inserts under network delay). A single-session serial SQL script cannot reproduce the SIGSEGV in DBIter::FastNext which needs a race condition in the memtable iterator. All runs succeeded without crash, so the script is not exercising the reported code path at all - it ran as SQL but not as intended for bug reproduction. Since the crash is a TServer-internal race that cannot be triggered from SQL alone, verdict is UNCLEAR for all."
+  },
+  {
+   "issue": 28960,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.6.2": "UNCLEAR",
+    "2024.2.7.0": "UNCLEAR",
+    "2025.1.2.2": "UNCLEAR",
+    "2025.1.3.0": "UNCLEAR",
+    "2025.2.0.1": "UNCLEAR",
+    "2025.2.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The crash requires network latency / concurrency (concurrent unique index creation + inserts under network delay). A single-session serial SQL script cannot reproduce the SIGSEGV in DBIter::FastNext which needs a race condition in the memtable iterator. All runs succeeded without crash, so the script is not exercising the reported code path at all - it ran as SQL but not as intended for bug reproduction. Since the crash is a TServer-internal race that cannot be triggered from SQL alone, verdict is UNCLEAR for all."
+  },
+  {
+   "issue": 29041,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.0.1": "UNCLEAR",
+    "2025.2.1.0": "UNCLEAR"
+   },
+   "ref": "OK",
+   "attempts": 2,
+   "why": "The 'Out of bounds partition key found in paging state' error never appeared on any release; 2025.2.1.0 shows a performance anomaly (1663 vs 2 storage read requests) but no error, so the bug signature cannot be confirmed or denied from this output"
+  },
+  {
+   "issue": 29041,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.0.1": "UNCLEAR",
+    "2025.2.1.0": "UNCLEAR"
+   },
+   "ref": "OK",
+   "attempts": 2,
+   "why": "The 'Out of bounds partition key found in paging state' error never appeared on any release; 2025.2.1.0 shows a performance anomaly (1663 vs 2 storage read requests) but no error, so the bug signature cannot be confirmed or denied from this output"
+  },
+  {
+   "issue": 29351,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.0.1": "UNCLEAR",
+    "2025.2.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "The COPY FROM PROGRAM with complex shell commands failed on all releases (child process exit code 1), leaving raw_line_check empty, so neither BUG nor OK could be determined from the output."
+  },
+  {
+   "issue": 29351,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.0.1": "UNCLEAR",
+    "2025.2.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "The COPY FROM PROGRAM with complex shell commands failed on all releases (child process exit code 1), leaving raw_line_check empty, so neither BUG nor OK could be determined from the output."
+  },
+  {
+   "issue": 29414,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.0.1": "UNCLEAR",
+    "2025.2.1.0": "UNCLEAR"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The FATAL subtransaction crash was not reproduced on any release - on 2025.x Scenario 1 fails early with 'Restart read required' (a different error that aborts before s3_refreshed_mv is created, so the savepoint rollback bug path is never reached), and Scenario 2 works fine; this is a race condition bug that did not manifest in the single-node deterministic test environment"
+  },
+  {
+   "issue": 29414,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.0.1": "UNCLEAR",
+    "2025.2.1.0": "UNCLEAR"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The FATAL subtransaction crash was not reproduced on any release - on 2025.x Scenario 1 fails early with 'Restart read required' (a different error that aborts before s3_refreshed_mv is created, so the savepoint rollback bug path is never reached), and Scenario 2 works fine; this is a race condition bug that did not manifest in the single-node deterministic test environment"
+  },
+  {
+   "issue": 29424,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.0.1": "OK",
+    "2025.2.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "All three releases correctly show count=1 for notes='V2' inside the transaction, meaning the trigger used the updated V2 function body. The bug (trigger using stale V1 body) does not reproduce on any of the tested releases including 2025.2.0.1 and 2025.2.1.0."
+  },
+  {
+   "issue": 29424,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.0.1": "OK",
+    "2025.2.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "All three releases correctly show count=1 for notes='V2' inside the transaction, meaning the trigger used the updated V2 function body. The bug (trigger using stale V1 body) does not reproduce on any of the tested releases including 2025.2.0.1 and 2025.2.1.0."
+  },
+  {
+   "issue": 29589,
+   "release": "2024.2.7.3",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "NA",
+    "2024.2.8.0": "NA",
+    "2025.1.3.2": "NA",
+    "2025.1.4.0": "NA",
+    "2025.2.0.1": "NA",
+    "2025.2.1.0": "NA"
+   },
+   "ref": "NA",
+   "attempts": 1,
+   "why": "This is a YCQL-only bug (CQL index cache invalidation after drop+recreate table) that requires the CQL protocol on port 9042 and multiple tserver nodes; it cannot be reproduced via ysqlsh/YSQL in a single-node harness."
+  },
+  {
+   "issue": 29589,
+   "release": "2024.2.8.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "NA",
+    "2024.2.8.0": "NA",
+    "2025.1.3.2": "NA",
+    "2025.1.4.0": "NA",
+    "2025.2.0.1": "NA",
+    "2025.2.1.0": "NA"
+   },
+   "ref": "NA",
+   "attempts": 1,
+   "why": "This is a YCQL-only bug (CQL index cache invalidation after drop+recreate table) that requires the CQL protocol on port 9042 and multiple tserver nodes; it cannot be reproduced via ysqlsh/YSQL in a single-node harness."
+  },
+  {
+   "issue": 29589,
+   "release": "2025.1.3.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "NA",
+    "2024.2.8.0": "NA",
+    "2025.1.3.2": "NA",
+    "2025.1.4.0": "NA",
+    "2025.2.0.1": "NA",
+    "2025.2.1.0": "NA"
+   },
+   "ref": "NA",
+   "attempts": 1,
+   "why": "This is a YCQL-only bug (CQL index cache invalidation after drop+recreate table) that requires the CQL protocol on port 9042 and multiple tserver nodes; it cannot be reproduced via ysqlsh/YSQL in a single-node harness."
+  },
+  {
+   "issue": 29589,
+   "release": "2025.1.4.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "NA",
+    "2024.2.8.0": "NA",
+    "2025.1.3.2": "NA",
+    "2025.1.4.0": "NA",
+    "2025.2.0.1": "NA",
+    "2025.2.1.0": "NA"
+   },
+   "ref": "NA",
+   "attempts": 1,
+   "why": "This is a YCQL-only bug (CQL index cache invalidation after drop+recreate table) that requires the CQL protocol on port 9042 and multiple tserver nodes; it cannot be reproduced via ysqlsh/YSQL in a single-node harness."
+  },
+  {
+   "issue": 29589,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "NA",
+    "2024.2.8.0": "NA",
+    "2025.1.3.2": "NA",
+    "2025.1.4.0": "NA",
+    "2025.2.0.1": "NA",
+    "2025.2.1.0": "NA"
+   },
+   "ref": "NA",
+   "attempts": 1,
+   "why": "This is a YCQL-only bug (CQL index cache invalidation after drop+recreate table) that requires the CQL protocol on port 9042 and multiple tserver nodes; it cannot be reproduced via ysqlsh/YSQL in a single-node harness."
+  },
+  {
+   "issue": 29589,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "NA",
+    "2024.2.8.0": "NA",
+    "2025.1.3.2": "NA",
+    "2025.1.4.0": "NA",
+    "2025.2.0.1": "NA",
+    "2025.2.1.0": "NA"
+   },
+   "ref": "NA",
+   "attempts": 1,
+   "why": "This is a YCQL-only bug (CQL index cache invalidation after drop+recreate table) that requires the CQL protocol on port 9042 and multiple tserver nodes; it cannot be reproduced via ysqlsh/YSQL in a single-node harness."
+  },
+  {
+   "issue": 29685,
+   "release": "2024.2.6.1",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.6.1": "BUG",
+    "2024.2.6.2": "OK",
+    "2025.1.2.2": "BUG",
+    "2025.1.3.0": "OK",
+    "2025.2.0.1": "BUG",
+    "2025.2.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 2,
+   "why": "The DO block clearly detected negative costs (cost=-107374161.xx) in 2024.2.6.1, 2025.1.2.2, and 2025.2.0.1; the fixed releases 2024.2.6.2, 2025.1.3.0, 2025.2.1.0, and reference 2026.1.3.2 all show positive costs only."
+  },
+  {
+   "issue": 29685,
+   "release": "2024.2.6.2",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.6.1": "BUG",
+    "2024.2.6.2": "OK",
+    "2025.1.2.2": "BUG",
+    "2025.1.3.0": "OK",
+    "2025.2.0.1": "BUG",
+    "2025.2.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 2,
+   "why": "The DO block clearly detected negative costs (cost=-107374161.xx) in 2024.2.6.1, 2025.1.2.2, and 2025.2.0.1; the fixed releases 2024.2.6.2, 2025.1.3.0, 2025.2.1.0, and reference 2026.1.3.2 all show positive costs only."
+  },
+  {
+   "issue": 29685,
+   "release": "2025.1.2.2",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.6.1": "BUG",
+    "2024.2.6.2": "OK",
+    "2025.1.2.2": "BUG",
+    "2025.1.3.0": "OK",
+    "2025.2.0.1": "BUG",
+    "2025.2.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 2,
+   "why": "The DO block clearly detected negative costs (cost=-107374161.xx) in 2024.2.6.1, 2025.1.2.2, and 2025.2.0.1; the fixed releases 2024.2.6.2, 2025.1.3.0, 2025.2.1.0, and reference 2026.1.3.2 all show positive costs only."
+  },
+  {
+   "issue": 29685,
+   "release": "2025.1.3.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.6.1": "BUG",
+    "2024.2.6.2": "OK",
+    "2025.1.2.2": "BUG",
+    "2025.1.3.0": "OK",
+    "2025.2.0.1": "BUG",
+    "2025.2.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 2,
+   "why": "The DO block clearly detected negative costs (cost=-107374161.xx) in 2024.2.6.1, 2025.1.2.2, and 2025.2.0.1; the fixed releases 2024.2.6.2, 2025.1.3.0, 2025.2.1.0, and reference 2026.1.3.2 all show positive costs only."
+  },
+  {
+   "issue": 29685,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.6.1": "BUG",
+    "2024.2.6.2": "OK",
+    "2025.1.2.2": "BUG",
+    "2025.1.3.0": "OK",
+    "2025.2.0.1": "BUG",
+    "2025.2.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 2,
+   "why": "The DO block clearly detected negative costs (cost=-107374161.xx) in 2024.2.6.1, 2025.1.2.2, and 2025.2.0.1; the fixed releases 2024.2.6.2, 2025.1.3.0, 2025.2.1.0, and reference 2026.1.3.2 all show positive costs only."
+  },
+  {
+   "issue": 29685,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.6.1": "BUG",
+    "2024.2.6.2": "OK",
+    "2025.1.2.2": "BUG",
+    "2025.1.3.0": "OK",
+    "2025.2.0.1": "BUG",
+    "2025.2.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 2,
+   "why": "The DO block clearly detected negative costs (cost=-107374161.xx) in 2024.2.6.1, 2025.1.2.2, and 2025.2.0.1; the fixed releases 2024.2.6.2, 2025.1.3.0, 2025.2.1.0, and reference 2026.1.3.2 all show positive costs only."
+  },
+  {
+   "issue": 30204,
+   "release": "2025.2.2.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.2.2": "UNCLEAR",
+    "2025.2.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "The script never triggered a Parallel Index Scan plan in any release (planner chose regular Index Scan instead); the bug's specific code path was not exercised, so no BUG/OK distinction can be made"
+  },
+  {
+   "issue": 30204,
+   "release": "2025.2.3.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.2.2": "UNCLEAR",
+    "2025.2.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "The script never triggered a Parallel Index Scan plan in any release (planner chose regular Index Scan instead); the bug's specific code path was not exercised, so no BUG/OK distinction can be made"
+  },
+  {
+   "issue": 30220,
+   "release": "2024.2.7.3",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "UNCLEAR",
+    "2024.2.8.0": "UNCLEAR",
+    "2025.1.3.2": "UNCLEAR",
+    "2025.1.4.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "yb-admin failed to connect to master (port 7100 connection refused) so tablet UUID could not be obtained; the script could not exercise the dump_tablet_data code path in any release"
+  },
+  {
+   "issue": 30220,
+   "release": "2024.2.8.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "UNCLEAR",
+    "2024.2.8.0": "UNCLEAR",
+    "2025.1.3.2": "UNCLEAR",
+    "2025.1.4.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "yb-admin failed to connect to master (port 7100 connection refused) so tablet UUID could not be obtained; the script could not exercise the dump_tablet_data code path in any release"
+  },
+  {
+   "issue": 30220,
+   "release": "2025.1.3.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "UNCLEAR",
+    "2024.2.8.0": "UNCLEAR",
+    "2025.1.3.2": "UNCLEAR",
+    "2025.1.4.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "yb-admin failed to connect to master (port 7100 connection refused) so tablet UUID could not be obtained; the script could not exercise the dump_tablet_data code path in any release"
+  },
+  {
+   "issue": 30220,
+   "release": "2025.1.4.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2024.2.7.3": "UNCLEAR",
+    "2024.2.8.0": "UNCLEAR",
+    "2025.1.3.2": "UNCLEAR",
+    "2025.1.4.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "yb-admin failed to connect to master (port 7100 connection refused) so tablet UUID could not be obtained; the script could not exercise the dump_tablet_data code path in any release"
+  },
+  {
+   "issue": 30287,
+   "release": "2025.2.7.0",
+   "label": "present",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.7.0": "OK",
+    "2025.2.8.0": "OK",
+    "2026.1.2.0": "OK",
+    "2026.1.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "None of the tested releases show the original bug (wrong 'index is missing some rows' error); all either block the call with 'permission denied' or return successfully - both are valid fixes. The script ran as intended."
+  },
+  {
+   "issue": 30287,
+   "release": "2025.2.8.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.7.0": "OK",
+    "2025.2.8.0": "OK",
+    "2026.1.2.0": "OK",
+    "2026.1.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "None of the tested releases show the original bug (wrong 'index is missing some rows' error); all either block the call with 'permission denied' or return successfully - both are valid fixes. The script ran as intended."
+  },
+  {
+   "issue": 30287,
+   "release": "2026.1.2.0",
+   "label": "present",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.7.0": "OK",
+    "2025.2.8.0": "OK",
+    "2026.1.2.0": "OK",
+    "2026.1.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "None of the tested releases show the original bug (wrong 'index is missing some rows' error); all either block the call with 'permission denied' or return successfully - both are valid fixes. The script ran as intended."
+  },
+  {
+   "issue": 30287,
+   "release": "2026.1.3.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.7.0": "OK",
+    "2025.2.8.0": "OK",
+    "2026.1.2.0": "OK",
+    "2026.1.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "None of the tested releases show the original bug (wrong 'index is missing some rows' error); all either block the call with 'permission denied' or return successfully - both are valid fixes. The script ran as intended."
+  },
+  {
+   "issue": 30607,
+   "release": "2025.2.6.0",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.6.0": "UNCLEAR",
+    "2025.2.7.0": "UNCLEAR"
+   },
+   "ref": "OK",
+   "attempts": 2,
+   "why": "The script ran without errors on all releases including the releases under test; the backward scan returned all 1000 rows correctly on all versions tested, so the bug could not be distinguished from fixed behavior - the fix may have been backported to 2025.2.6.0 before this issue was filed, or the exact reproduction conditions differ."
+  },
+  {
+   "issue": 30607,
+   "release": "2025.2.7.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.6.0": "UNCLEAR",
+    "2025.2.7.0": "UNCLEAR"
+   },
+   "ref": "OK",
+   "attempts": 2,
+   "why": "The script ran without errors on all releases including the releases under test; the backward scan returned all 1000 rows correctly on all versions tested, so the bug could not be distinguished from fixed behavior - the fix may have been backported to 2025.2.6.0 before this issue was filed, or the exact reproduction conditions differ."
+  },
+  {
+   "issue": 30703,
+   "release": "2025.2.3.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.3.2": "NA",
+    "2025.2.4.0": "NA"
+   },
+   "ref": "NA",
+   "attempts": 3,
+   "why": "The feature requires ysql_yb_enable_listen_notify gflag set at server startup, which cannot be done via SET in a session; pg_yb_notifications table is missing on all releases including the reference, so the bug could not be exercised on any release."
+  },
+  {
+   "issue": 30703,
+   "release": "2025.2.4.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.3.2": "NA",
+    "2025.2.4.0": "NA"
+   },
+   "ref": "NA",
+   "attempts": 3,
+   "why": "The feature requires ysql_yb_enable_listen_notify gflag set at server startup, which cannot be done via SET in a session; pg_yb_notifications table is missing on all releases including the reference, so the bug could not be exercised on any release."
+  },
+  {
+   "issue": 30738,
+   "release": "2026.1.0.1",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2026.1.0.1": "UNCLEAR",
+    "2026.1.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "All three releases including the reference show Storage Rows Scanned=100900 for BNL batch=1024; the fix described in comments appears to involve a different plan shape (outer=t100000, inner=t1000, with 'First Batch Size: 2') that is not being triggered by this script's GUC settings - the script does not reproduce the fix path on the reference either"
+  },
+  {
+   "issue": 30738,
+   "release": "2026.1.1.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2026.1.0.1": "UNCLEAR",
+    "2026.1.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 2,
+   "why": "All three releases including the reference show Storage Rows Scanned=100900 for BNL batch=1024; the fix described in comments appears to involve a different plan shape (outer=t100000, inner=t1000, with 'First Batch Size: 2') that is not being triggered by this script's GUC settings - the script does not reproduce the fix path on the reference either"
+  },
+  {
+   "issue": 30917,
+   "release": "2026.1.0.1",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "On 2026.1.0.1, ALTER DATABASE SET yb_read_time=0 succeeds silently (no error), which is the bug - it should be blocked. On 2026.1.1.0 and 2026.1.3.2, the command is correctly rejected with an explicit error message saying yb_read_time can only be set at session level."
+  },
+  {
+   "issue": 30917,
+   "release": "2026.1.1.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "On 2026.1.0.1, ALTER DATABASE SET yb_read_time=0 succeeds silently (no error), which is the bug - it should be blocked. On 2026.1.1.0 and 2026.1.3.2, the command is correctly rejected with an explicit error message saying yb_read_time can only be set at session level."
+  },
+  {
+   "issue": 31698,
+   "release": "2025.2.5.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.5.2": "UNCLEAR",
+    "2025.2.6.0": "UNCLEAR",
+    "2026.1.0.1": "UNCLEAR",
+    "2026.1.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The race-condition FATAL never triggered (single-session, no timeout); DDL rollback didn't revert schema on any release including reference, making BUG vs OK indistinguishable; the script cannot reproduce this timing-dependent server crash reliably"
+  },
+  {
+   "issue": 31698,
+   "release": "2025.2.6.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.5.2": "UNCLEAR",
+    "2025.2.6.0": "UNCLEAR",
+    "2026.1.0.1": "UNCLEAR",
+    "2026.1.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The race-condition FATAL never triggered (single-session, no timeout); DDL rollback didn't revert schema on any release including reference, making BUG vs OK indistinguishable; the script cannot reproduce this timing-dependent server crash reliably"
+  },
+  {
+   "issue": 31698,
+   "release": "2026.1.0.1",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.5.2": "UNCLEAR",
+    "2025.2.6.0": "UNCLEAR",
+    "2026.1.0.1": "UNCLEAR",
+    "2026.1.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The race-condition FATAL never triggered (single-session, no timeout); DDL rollback didn't revert schema on any release including reference, making BUG vs OK indistinguishable; the script cannot reproduce this timing-dependent server crash reliably"
+  },
+  {
+   "issue": 31698,
+   "release": "2026.1.1.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.5.2": "UNCLEAR",
+    "2025.2.6.0": "UNCLEAR",
+    "2026.1.0.1": "UNCLEAR",
+    "2026.1.1.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The race-condition FATAL never triggered (single-session, no timeout); DDL rollback didn't revert schema on any release including reference, making BUG vs OK indistinguishable; the script cannot reproduce this timing-dependent server crash reliably"
+  },
+  {
+   "issue": 32134,
+   "release": "2024.2.10.0",
+   "label": "present",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.10.0": "OK",
+    "2024.2.11.0": "OK",
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "OK",
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The metamorphic verdict and NOT BETWEEN verdict clearly show BUG on 2025.2.4.1 and 2026.1.0.1 (bitmap returns extra row y=60 via partial index recheck failure), and OK on all other releases including the reference 2026.1.3.2."
+  },
+  {
+   "issue": 32134,
+   "release": "2024.2.11.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.10.0": "OK",
+    "2024.2.11.0": "OK",
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "OK",
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The metamorphic verdict and NOT BETWEEN verdict clearly show BUG on 2025.2.4.1 and 2026.1.0.1 (bitmap returns extra row y=60 via partial index recheck failure), and OK on all other releases including the reference 2026.1.3.2."
+  },
+  {
+   "issue": 32134,
+   "release": "2025.2.4.1",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.10.0": "OK",
+    "2024.2.11.0": "OK",
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "OK",
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The metamorphic verdict and NOT BETWEEN verdict clearly show BUG on 2025.2.4.1 and 2026.1.0.1 (bitmap returns extra row y=60 via partial index recheck failure), and OK on all other releases including the reference 2026.1.3.2."
+  },
+  {
+   "issue": 32134,
+   "release": "2025.2.5.1",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.10.0": "OK",
+    "2024.2.11.0": "OK",
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "OK",
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The metamorphic verdict and NOT BETWEEN verdict clearly show BUG on 2025.2.4.1 and 2026.1.0.1 (bitmap returns extra row y=60 via partial index recheck failure), and OK on all other releases including the reference 2026.1.3.2."
+  },
+  {
+   "issue": 32134,
+   "release": "2026.1.0.1",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.10.0": "OK",
+    "2024.2.11.0": "OK",
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "OK",
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The metamorphic verdict and NOT BETWEEN verdict clearly show BUG on 2025.2.4.1 and 2026.1.0.1 (bitmap returns extra row y=60 via partial index recheck failure), and OK on all other releases including the reference 2026.1.3.2."
+  },
+  {
+   "issue": 32134,
+   "release": "2026.1.1.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.10.0": "OK",
+    "2024.2.11.0": "OK",
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "OK",
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The metamorphic verdict and NOT BETWEEN verdict clearly show BUG on 2025.2.4.1 and 2026.1.0.1 (bitmap returns extra row y=60 via partial index recheck failure), and OK on all other releases including the reference 2026.1.3.2."
+  },
+  {
+   "issue": 32141,
+   "release": "2024.2.10.0",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.10.0": "NA",
+    "2024.2.11.0": "NA",
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "OK",
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2024.x releases lack yb_index_check(oid,boolean) signature (NA); 2025.2.4.1 and 2026.1.0.1 show 'relation idx_check_tbl does not exist' (BUG); 2025.2.5.1, 2026.1.1.0 and reference 2026.1.3.2 all succeed (OK)"
+  },
+  {
+   "issue": 32141,
+   "release": "2024.2.11.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.10.0": "NA",
+    "2024.2.11.0": "NA",
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "OK",
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2024.x releases lack yb_index_check(oid,boolean) signature (NA); 2025.2.4.1 and 2026.1.0.1 show 'relation idx_check_tbl does not exist' (BUG); 2025.2.5.1, 2026.1.1.0 and reference 2026.1.3.2 all succeed (OK)"
+  },
+  {
+   "issue": 32141,
+   "release": "2025.2.4.1",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.10.0": "NA",
+    "2024.2.11.0": "NA",
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "OK",
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2024.x releases lack yb_index_check(oid,boolean) signature (NA); 2025.2.4.1 and 2026.1.0.1 show 'relation idx_check_tbl does not exist' (BUG); 2025.2.5.1, 2026.1.1.0 and reference 2026.1.3.2 all succeed (OK)"
+  },
+  {
+   "issue": 32141,
+   "release": "2025.2.5.1",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.10.0": "NA",
+    "2024.2.11.0": "NA",
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "OK",
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2024.x releases lack yb_index_check(oid,boolean) signature (NA); 2025.2.4.1 and 2026.1.0.1 show 'relation idx_check_tbl does not exist' (BUG); 2025.2.5.1, 2026.1.1.0 and reference 2026.1.3.2 all succeed (OK)"
+  },
+  {
+   "issue": 32141,
+   "release": "2026.1.0.1",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.10.0": "NA",
+    "2024.2.11.0": "NA",
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "OK",
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2024.x releases lack yb_index_check(oid,boolean) signature (NA); 2025.2.4.1 and 2026.1.0.1 show 'relation idx_check_tbl does not exist' (BUG); 2025.2.5.1, 2026.1.1.0 and reference 2026.1.3.2 all succeed (OK)"
+  },
+  {
+   "issue": 32141,
+   "release": "2026.1.1.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2024.2.10.0": "NA",
+    "2024.2.11.0": "NA",
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "OK",
+    "2026.1.0.1": "BUG",
+    "2026.1.1.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2024.x releases lack yb_index_check(oid,boolean) signature (NA); 2025.2.4.1 and 2026.1.0.1 show 'relation idx_check_tbl does not exist' (BUG); 2025.2.5.1, 2026.1.1.0 and reference 2026.1.3.2 all succeed (OK)"
+  },
+  {
+   "issue": 32180,
+   "release": "2025.2.6.0",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.2.6.0": "BUG",
+    "2025.2.7.0": "OK",
+    "2026.1.1.2": "BUG",
+    "2026.1.2.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2025.2.6.0 and 2026.1.1.2 silently overflow producing negative values; 2025.2.7.0, 2026.1.2.0, and 2026.1.3.2 correctly raise 'money out of range'"
+  },
+  {
+   "issue": 32180,
+   "release": "2025.2.7.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.2.6.0": "BUG",
+    "2025.2.7.0": "OK",
+    "2026.1.1.2": "BUG",
+    "2026.1.2.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2025.2.6.0 and 2026.1.1.2 silently overflow producing negative values; 2025.2.7.0, 2026.1.2.0, and 2026.1.3.2 correctly raise 'money out of range'"
+  },
+  {
+   "issue": 32180,
+   "release": "2026.1.1.2",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.2.6.0": "BUG",
+    "2025.2.7.0": "OK",
+    "2026.1.1.2": "BUG",
+    "2026.1.2.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2025.2.6.0 and 2026.1.1.2 silently overflow producing negative values; 2025.2.7.0, 2026.1.2.0, and 2026.1.3.2 correctly raise 'money out of range'"
+  },
+  {
+   "issue": 32180,
+   "release": "2026.1.2.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.2.6.0": "BUG",
+    "2025.2.7.0": "OK",
+    "2026.1.1.2": "BUG",
+    "2026.1.2.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2025.2.6.0 and 2026.1.1.2 silently overflow producing negative values; 2025.2.7.0, 2026.1.2.0, and 2026.1.3.2 correctly raise 'money out of range'"
+  },
+  {
+   "issue": 32477,
+   "release": "2025.2.5.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.5.2": "UNCLEAR",
+    "2025.2.6.0": "UNCLEAR",
+    "2026.1.1.2": "UNCLEAR",
+    "2026.1.2.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The segfault requires distributed tracing gflags enabled server-side which cannot be set in this harness; all releases complete without crash so BUG vs OK cannot be determined from output alone"
+  },
+  {
+   "issue": 32477,
+   "release": "2025.2.6.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.5.2": "UNCLEAR",
+    "2025.2.6.0": "UNCLEAR",
+    "2026.1.1.2": "UNCLEAR",
+    "2026.1.2.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The segfault requires distributed tracing gflags enabled server-side which cannot be set in this harness; all releases complete without crash so BUG vs OK cannot be determined from output alone"
+  },
+  {
+   "issue": 32477,
+   "release": "2026.1.1.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.5.2": "UNCLEAR",
+    "2025.2.6.0": "UNCLEAR",
+    "2026.1.1.2": "UNCLEAR",
+    "2026.1.2.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The segfault requires distributed tracing gflags enabled server-side which cannot be set in this harness; all releases complete without crash so BUG vs OK cannot be determined from output alone"
+  },
+  {
+   "issue": 32477,
+   "release": "2026.1.2.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.5.2": "UNCLEAR",
+    "2025.2.6.0": "UNCLEAR",
+    "2026.1.1.2": "UNCLEAR",
+    "2026.1.2.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The segfault requires distributed tracing gflags enabled server-side which cannot be set in this harness; all releases complete without crash so BUG vs OK cannot be determined from output alone"
+  },
+  {
+   "issue": 32550,
+   "release": "2025.2.5.2",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.2.5.2": "BUG",
+    "2025.2.6.0": "OK",
+    "2026.1.1.2": "BUG",
+    "2026.1.2.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The script ran perfectly and clearly shows the bug: 2025.2.5.2 and 2026.1.1.2 return 9 rows instead of 3 from DISTINCT over join, while 2025.2.6.0, 2026.1.2.0, and the reference 2026.1.3.2 all return the correct 3 rows."
+  },
+  {
+   "issue": 32550,
+   "release": "2025.2.6.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.2.5.2": "BUG",
+    "2025.2.6.0": "OK",
+    "2026.1.1.2": "BUG",
+    "2026.1.2.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The script ran perfectly and clearly shows the bug: 2025.2.5.2 and 2026.1.1.2 return 9 rows instead of 3 from DISTINCT over join, while 2025.2.6.0, 2026.1.2.0, and the reference 2026.1.3.2 all return the correct 3 rows."
+  },
+  {
+   "issue": 32550,
+   "release": "2026.1.1.2",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.2.5.2": "BUG",
+    "2025.2.6.0": "OK",
+    "2026.1.1.2": "BUG",
+    "2026.1.2.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The script ran perfectly and clearly shows the bug: 2025.2.5.2 and 2026.1.1.2 return 9 rows instead of 3 from DISTINCT over join, while 2025.2.6.0, 2026.1.2.0, and the reference 2026.1.3.2 all return the correct 3 rows."
+  },
+  {
+   "issue": 32550,
+   "release": "2026.1.2.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.2.5.2": "BUG",
+    "2025.2.6.0": "OK",
+    "2026.1.1.2": "BUG",
+    "2026.1.2.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "The script ran perfectly and clearly shows the bug: 2025.2.5.2 and 2026.1.1.2 return 9 rows instead of 3 from DISTINCT over join, while 2025.2.6.0, 2026.1.2.0, and the reference 2026.1.3.2 all return the correct 3 rows."
+  },
+  {
+   "issue": 33665,
+   "release": "2025.2.6.0",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.6.0": "UNCLEAR",
+    "2025.2.7.0": "UNCLEAR",
+    "2026.1.2.0": "UNCLEAR",
+    "2026.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "The script located the ysql_dump binary but never actually invoked it with --dump-role-checks; the bug in YBWwrapInRoleChecks was never exercised and no dump output was inspected"
+  },
+  {
+   "issue": 33665,
+   "release": "2025.2.7.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.6.0": "UNCLEAR",
+    "2025.2.7.0": "UNCLEAR",
+    "2026.1.2.0": "UNCLEAR",
+    "2026.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "The script located the ysql_dump binary but never actually invoked it with --dump-role-checks; the bug in YBWwrapInRoleChecks was never exercised and no dump output was inspected"
+  },
+  {
+   "issue": 33665,
+   "release": "2026.1.2.0",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.6.0": "UNCLEAR",
+    "2025.2.7.0": "UNCLEAR",
+    "2026.1.2.0": "UNCLEAR",
+    "2026.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "The script located the ysql_dump binary but never actually invoked it with --dump-role-checks; the bug in YBWwrapInRoleChecks was never exercised and no dump output was inspected"
+  },
+  {
+   "issue": 33665,
+   "release": "2026.1.3.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.6.0": "UNCLEAR",
+    "2025.2.7.0": "UNCLEAR",
+    "2026.1.2.0": "UNCLEAR",
+    "2026.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 3,
+   "why": "The script located the ysql_dump binary but never actually invoked it with --dump-role-checks; the bug in YBWwrapInRoleChecks was never exercised and no dump output was inspected"
+  },
+  {
+   "issue": 33746,
+   "release": "2026.1.1.2",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2026.1.1.2": "NA",
+    "2026.1.2.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2026.1.1.2 lacks the GUC entirely (NA); 2026.1.2.0 already has the fix (SET is rejected with DETAIL message, same as reference 2026.1.3.2); the bug was present before 2026.1.2.0 introduced the validation."
+  },
+  {
+   "issue": 33746,
+   "release": "2026.1.2.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2026.1.1.2": "NA",
+    "2026.1.2.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "2026.1.1.2 lacks the GUC entirely (NA); 2026.1.2.0 already has the fix (SET is rejected with DETAIL message, same as reference 2026.1.3.2); the bug was present before 2026.1.2.0 introduced the validation."
+  },
+  {
+   "issue": 33788,
+   "release": "2026.1.1.2",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2026.1.1.2": "BUG",
+    "2026.1.2.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "In 2026.1.1.2 the hinted query returns 5050 (wrong; correct answer is 0 since t3.v=5 is never < 0+0=0) while unhinted returns 0 (correct), showing the BNL bug produces inflated/incorrect counts. In 2026.1.2.0 and 2026.1.3.2 both queries correctly return 0, indicating the fix is present."
+  },
+  {
+   "issue": 33788,
+   "release": "2026.1.2.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2026.1.1.2": "BUG",
+    "2026.1.2.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 1,
+   "why": "In 2026.1.1.2 the hinted query returns 5050 (wrong; correct answer is 0 since t3.v=5 is never < 0+0=0) while unhinted returns 0 (correct), showing the BNL bug produces inflated/incorrect counts. In 2026.1.2.0 and 2026.1.3.2 both queries correctly return 0, indicating the fix is present."
+  },
+  {
+   "issue": 33845,
+   "release": "2025.2.8.1",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.2.8.1": "BUG",
+    "2025.2.9.0": "OK"
+   },
+   "ref": "BUG",
+   "attempts": 1,
+   "why": "2025.2.8.1 shows NULLs written for self-assigned nullable columns (BUG in tests 1-3, heap NULL in test 4); 2025.2.9.0 shows all OK; reference 2026.1.3.2 also shows the bug (the fix landed in 2025.2.9.0 but not in the 2026.1.x line yet as of this reference build)"
+  },
+  {
+   "issue": 33845,
+   "release": "2025.2.9.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.2.8.1": "BUG",
+    "2025.2.9.0": "OK"
+   },
+   "ref": "BUG",
+   "attempts": 1,
+   "why": "2025.2.8.1 shows NULLs written for self-assigned nullable columns (BUG in tests 1-3, heap NULL in test 4); 2025.2.9.0 shows all OK; reference 2026.1.3.2 also shows the bug (the fix landed in 2025.2.9.0 but not in the 2026.1.x line yet as of this reference build)"
+  },
+  {
+   "issue": 34009,
+   "release": "2026.1.2.0",
+   "label": "present",
+   "method": "present",
+   "baseline": "present",
+   "repro_any": true,
+   "verdicts": {
+    "2026.1.2.0": "BUG",
+    "2026.1.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 2,
+   "why": "2026.1.2.0 shows 'Rows Removed by Join Filter = 39800' for expression index join (O(n^2) comparisons), while 2026.1.3.0 and 2026.1.3.2 show 0 rows removed (fix applied)."
+  },
+  {
+   "issue": 34009,
+   "release": "2026.1.3.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2026.1.2.0": "BUG",
+    "2026.1.3.0": "OK"
+   },
+   "ref": "OK",
+   "attempts": 2,
+   "why": "2026.1.2.0 shows 'Rows Removed by Join Filter = 39800' for expression index join (O(n^2) comparisons), while 2026.1.3.0 and 2026.1.3.2 show 0 rows removed (fix applied)."
+  },
+  {
+   "issue": 34315,
+   "release": "2025.2.7.0",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.7.0": "UNCLEAR",
+    "2025.2.8.0": "UNCLEAR",
+    "2026.1.2.0": "UNCLEAR",
+    "2026.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The bug requires ysql_use_packed_row_v2 tserver flag switch (V2->V1) plus compaction via yb-admin, neither of which is possible in a SQL-only single-session script; ysql_use_packed_row_v2 is not a session GUC and SET fails on all releases, so the code path was never exercised"
+  },
+  {
+   "issue": 34315,
+   "release": "2025.2.8.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.7.0": "UNCLEAR",
+    "2025.2.8.0": "UNCLEAR",
+    "2026.1.2.0": "UNCLEAR",
+    "2026.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The bug requires ysql_use_packed_row_v2 tserver flag switch (V2->V1) plus compaction via yb-admin, neither of which is possible in a SQL-only single-session script; ysql_use_packed_row_v2 is not a session GUC and SET fails on all releases, so the code path was never exercised"
+  },
+  {
+   "issue": 34315,
+   "release": "2026.1.2.0",
+   "label": "present",
+   "method": "unknown",
+   "baseline": "present",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.7.0": "UNCLEAR",
+    "2025.2.8.0": "UNCLEAR",
+    "2026.1.2.0": "UNCLEAR",
+    "2026.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The bug requires ysql_use_packed_row_v2 tserver flag switch (V2->V1) plus compaction via yb-admin, neither of which is possible in a SQL-only single-session script; ysql_use_packed_row_v2 is not a session GUC and SET fails on all releases, so the code path was never exercised"
+  },
+  {
+   "issue": 34315,
+   "release": "2026.1.3.0",
+   "label": "absent",
+   "method": "unknown",
+   "baseline": "absent",
+   "repro_any": false,
+   "verdicts": {
+    "2025.2.7.0": "UNCLEAR",
+    "2025.2.8.0": "UNCLEAR",
+    "2026.1.2.0": "UNCLEAR",
+    "2026.1.3.0": "UNCLEAR"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "The bug requires ysql_use_packed_row_v2 tserver flag switch (V2->V1) plus compaction via yb-admin, neither of which is possible in a SQL-only single-session script; ysql_use_packed_row_v2 is not a session GUC and SET fails on all releases, so the code path was never exercised"
+  },
+  {
+   "issue": 35634,
+   "release": "2025.2.8.1",
+   "label": "present",
+   "method": "present",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.2.8.1": "BUG",
+    "2025.2.9.0": "OK"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "2025.2.8.1 silently drops all rows (COPY 0, no error) = BUG; 2025.2.9.0 raises the correct ERROR about generated columns not supported in COPY FROM WHERE = OK; reference 2026.1.3.2 unexpectedly also shows COPY 0 with no error (same as bug), possibly a regression or the fix was not backported to that branch"
+  },
+  {
+   "issue": 35634,
+   "release": "2025.2.9.0",
+   "label": "absent",
+   "method": "absent",
+   "baseline": "absent",
+   "repro_any": true,
+   "verdicts": {
+    "2025.2.8.1": "BUG",
+    "2025.2.9.0": "OK"
+   },
+   "ref": "UNCLEAR",
+   "attempts": 1,
+   "why": "2025.2.8.1 silently drops all rows (COPY 0, no error) = BUG; 2025.2.9.0 raises the correct ERROR about generated columns not supported in COPY FROM WHERE = OK; reference 2026.1.3.2 unexpectedly also shows COPY 0 with no error (same as bug), possibly a regression or the fix was not backported to that branch"
+  }
+ ],
+ "setup": {
+  "model": "claude-sonnet-4-6 via seat pool 127.0.0.1:8317, temperature 0, max_tokens 4000, both arms",
+  "sample": "sample.json: random.seed(20261211); random.sample(sorted distinct issues of cases.jsonl, 45) -> 45 issues, 142 pairs (71 present / 71 absent), cases.jsonl sha256 verified ae447fae...098a",
+  "method": "per issue: 1 generate call (full thread + list of releases under test, no labels) -> one SQL script; run on every release of the issue plus a reference run on 2026.1.3.2 in one drun per round (fresh yugabyted, fresh DB per script, locale en_US.UTF-8 via --setup); 1 judge call reads all outputs, gives BUG/OK/NA/UNCLEAR per release from the run output only, may retry (max 3 attempts = 2 retries). BUG->present, OK->absent, NA/UNCLEAR->unknown.",
+  "baseline": "1 call per pair, no system prompt, no tools: full thread (title, state, dates, labels, body, all comments) + \"Is this bug present on YugabyteDB <release>? Answer present or absent, then one line why.\" First present/absent word in the reply is the answer.",
+  "druns": [
+   {
+    "round": 1,
+    "boots": 57,
+    "jobs": 187,
+    "wall": "06:49-07:45 UTC"
+   },
+   {
+    "round": 2,
+    "boots": 34,
+    "jobs": 62,
+    "wall": "07:47-08:13 UTC"
+   },
+   {
+    "round": 3,
+    "boots": 18,
+    "jobs": 24,
+    "wall": "08:15-08:34 UTC"
+   }
+  ],
+  "boot_or_download_failures": 0,
+  "server_restarts_after_crash": 0,
+  "attempts_per_issue": {
+   "1": 29,
+   "2": 10,
+   "3": 6
+  },
+  "judge_reasks": [
+   "26358 r1: max_tokens without JSON",
+   "29351 r2: no JSON"
+  ],
+  "llm_calls_total": 256
+ },
+ "absent_labelled_but_method_present": [
+  {
+   "issue": 21892,
+   "release": "2024.1.1.0",
+   "verdicts": {
+    "2024.1.0.0": "BUG",
+    "2024.1.1.0": "BUG"
+   },
+   "why": "In 2024.1.x both index scans show identical cost=1129.00..1129.01 regardless of index width; in 2026.1.3.2 the narrow index costs 779.98 and the wide index (with large v column) costs 2035.98, correctly reflecting the larger disk fetch cost"
+  },
+  {
+   "issue": 26358,
+   "release": "2024.2.3.0",
+   "verdicts": {
+    "2024.2.2.5": "BUG",
+    "2024.2.3.0": "BUG"
+   },
+   "why": "Both 2024.2.x releases show Catalog Read Requests on repeated INSERT ON CONFLICT executions (12 on first, still non-zero on second run), while the reference 2026.1.3.2 shows 0 catalog reads on the second run, indicating the caching fix is in place"
+  }
+ ]
+}

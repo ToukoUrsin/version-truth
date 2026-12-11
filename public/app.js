@@ -1,191 +1,179 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const day = s => s ? String(s).slice(0, 10) : '';
-const issueUrl = n => 'https://github.com/yugabyte/yugabyte-db/issues/' + n;
-const pct = x => (x * 100).toFixed(0) + '%';
-const SERIES = { meko: { name: 'Already Solved (Meko memory + recall agent)', short: 'Already Solved', color: '#2D5DB0' }, bm25: { name: 'Keyword search (BM25) + the same recall agent', short: 'BM25 + agent', color: '#B25F8F' }, github: { name: 'GitHub issue search on the title', short: 'GitHub search', color: '#7F7F2C' } };
-let busy = false, current = null;
+const K = v => v.split('.').map(Number);
+const cmpV = (a, b) => { const x = K(a), y = K(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+const lineOf = v => v.split('.').slice(0, 2).join('.');
+const api = async (u, o) => { const r = await fetch(u, o && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }); const d = await r.json().catch(() => ({ error: 'The server answered with something that is not JSON (' + r.status + ').' })); if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status)); return d; };
+const fmtMs = ms => ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(1) + ' s';
+const ago = t => { const s = (Date.now() - new Date(t)) / 1000; return s < 90 ? 'just now' : s < 5400 ? Math.round(s / 60) + ' min ago' : s < 129600 ? Math.round(s / 3600) + ' h ago' : new Date(t).toISOString().slice(0, 10); };
+const VWORD = { BUG: 'bug shows', OK: 'bug gone', NA: "can't test", UNCLEAR: "run didn't tell", MISSING: 'no run' };
+let N = null;
 
-const BAND = { fixed: 'Already fixed', regressed: 'Fixed before, back again', known: 'Known problem, still open', closed: 'Seen before, closed unfixed', new: 'New problem: escalate', offtopic: 'Not a YugabyteDB report', rejected: 'Not the same: escalate' };
-const BANDCLASS = { fixed: 'fixed', regressed: 'new', known: 'known', closed: 'known', new: 'new', offtopic: 'idle', rejected: 'new' };
-const link = n => '<a href="' + issueUrl(n) + '" target="_blank" rel="noopener">#' + n + '</a>';
-function statusChip(c) {
-  if (!c.status) return '';
-  const label = c.status === 'fixed' ? 'fixed ' + day(c.closed) : c.status === 'closed' ? 'closed ' + day(c.closed) : 'open';
-  return '<span class="chip ' + c.status + '">' + esc(label) + '</span>';
+// ---------- routing ----------
+const views = ['ask', 'proofs', 'issue', 'curator', 'team'];
+function route() {
+  const p = location.pathname; let v = 'ask';
+  if (p === '/proofs') v = 'proofs'; else if (p === '/curator') v = 'curator'; else if (p === '/team') v = 'team'; else if (/^\/issue\/\d+$/.test(p)) v = 'issue';
+  for (const x of views) $('#v-' + x).hidden = x !== v;
+  document.querySelectorAll('nav.tabs a').forEach(a => { if (a.dataset.tab === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (v === 'proofs') loadProofs();
+  if (v === 'issue') loadIssue(+p.split('/')[2]);
+  if (v === 'curator') loadCurator();
+  if (v === 'team') loadTeam();
+  if (v === 'ask') { const q = new URLSearchParams(location.search); if (q.get('issue') && q.get('release')) { $('#ref').value = q.get('issue'); $('#release').value = q.get('release'); run(); } }
 }
-const fixText = h => h?.fix?.pr ? ' by <a href="https://github.com/yugabyte/yugabyte-db/pull/' + h.fix.pr + '" target="_blank" rel="noopener">PR #' + h.fix.pr + '</a>' : h?.fix?.commit ? ' by commit “' + esc(h.fix.commit.slice(0, 90)) + '”' : '';
-function verdictLine(r) {
-  const h = r.hit || r.candidates.find(c => c.n === r.match) || {};
-  const via = r.via ? ' <span class="hint">(the closest report, ' + link(r.via) + ', was closed as a duplicate of it)</span>' : '';
-  switch (r.verdict) {
-    case 'fixed': return ['Same problem as ' + link(r.match) + ', fixed' + fixText(h) + ' on ' + day(h.closed) + '.' + via, 'Point the reporter to the fix. If they already run a build from after ' + day(h.closed) + ', it is a regression: reopen ' + link(r.match) + '.'];
-    case 'regressed': return ['Looks like ' + link(r.match) + ' again. It was fixed' + fixText(h) + ' on ' + day(h.closed) + '.' + via, 'This report shows it on a newer build (master, CI or a sanitizer lane), so treat it as a regression: reopen ' + link(r.match) + ' or link the two.'];
-    case 'known': return ['Same problem as ' + link(r.match) + ', open since ' + day(h.filed) + '.' + via, 'Link the report to ' + link(r.match) + ' and add any new detail there.'];
-    case 'closed': return ['Same problem as ' + link(r.match) + ', closed without a fix on ' + day(h.closed) + '.' + via, 'Maintainers decided not to fix it then. Check that thread before reopening.'];
-    case 'offtopic': return ['This does not read like a YugabyteDB report, so nothing was linked.', ''];
-    default:
-      if (r.proposed && r.disputed) return ['No auto-link. A maintainer rejected ' + link(r.disputed) + ' for this or a similar report' + (r.disputed !== r.proposed.n ? ' (the recall agent picked ' + link(r.proposed.n) + ', which maintainers had closed as a duplicate of it)' : ', although the recall agent rated it ' + (r.confidence ?? 0).toFixed(2)) + '.', 'A maintainer should decide: confirm it, reject it again, or enter the right issue.'];
-      if (r.proposed) return ['No confident match. Closest: ' + link(r.proposed.n) + ' at confidence ' + (r.confidence ?? 0).toFixed(2) + '; the desk links at ' + r.threshold + '.', 'A maintainer should decide: confirm it, reject it, or enter the right issue.'];
-      return [r.candidates.length ? 'No earlier issue has the same symptom.' : 'Nothing like it in team memory.', 'Send it to a maintainer. If they know the original, saving it here teaches the desk.'];
-  }
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-nav]'); if (!a || e.metaKey || e.ctrlKey) return;
+  e.preventDefault(); history.pushState(null, '', a.getAttribute('href')); route(); scrollTo(0, 0);
+});
+addEventListener('popstate', route);
+
+// ---------- ask ----------
+const EXAMPLES = [
+  { ref: '24819', release: '2024.1.5.0', note: 'proven: bug shows' },
+  { ref: '24819', release: '2024.1.6.0', note: 'proven: fixed' },
+  { ref: '35565', release: '2026.1.3.2', note: 'still there in the newest' },
+  { ref: '24819', release: '2024.2.1.0', note: 'never run: flagged' },
+  { text: 'A query on a table with an expression index on lower(name) prints WARNING: relcache reference leak: relation "t_idx" not closed. We run 2024.2.', release: '2024.2.2.5', note: 'a pasted report' },
+];
+$('#examples').innerHTML = '<span class="hint" style="align-self:center">Try:</span>' + EXAMPLES.map((x, i) => '<button type="button" data-i="' + i + '">' + (x.ref ? '<b>#' + x.ref + '</b> on ' : 'pasted report on ') + '<b>' + x.release + '</b> <span class="hint">' + x.note + '</span></button>').join('');
+$('#examples').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const x = EXAMPLES[+b.dataset.i]; $('#ref').value = x.ref || ''; $('#release').value = x.release; $('#text').value = x.text || ''; $('#pasteBox').open = !!x.text; run(); });
+$('#askForm').addEventListener('submit', e => { e.preventDefault(); run(); });
+let busy = false;
+async function run() {
+  if (busy) return; $('#err').textContent = '';
+  const ref = $('#ref').value.trim(), text = $('#pasteBox').open ? $('#text').value.trim() : '', release = $('#release').value.trim();
+  if (!release) { $('#err').textContent = 'Name your release, for example 2024.2.2.5.'; $('#release').focus(); return; }
+  if (!ref && !text) { $('#err').textContent = 'Give an issue number, or open "paste the bug report" and paste it.'; $('#ref').focus(); return; }
+  busy = true; $('#askBtn').disabled = true;
+  $('#answer').innerHTML = '<div class="card"><div class="spinner"><i></i>Reading Meko memory for ' + (ref ? '#' + esc(ref.replace(/^#/, '')) : 'your report') + ' on ' + esc(release) + '...</div></div>';
+  try { const r = await api('/api/ask', { ref: text ? '' : ref, text, release }); $('#answer').innerHTML = card(r); scrollLogs($('#answer')); $('#answer').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  catch (e) { $('#answer').innerHTML = ''; $('#err').textContent = e.message; }
+  finally { busy = false; $('#askBtn').disabled = false; }
 }
-function renderTag(r) {
-  current = r;
-  const v = r.review === 'rejected' && r.verdict !== 'new' ? 'rejected' : r.verdict;
-  const shown = r.match || r.proposed?.n;
-  let [line, next] = verdictLine(r);
-  if (r.review === 'rejected' && shown) { line = 'A maintainer said this is not the same problem as ' + link(shown) + '.'; next = 'Escalated to a maintainer. Rechecking this report will not link it to ' + link(shown) + ' again, and similar reports will not be auto-linked there.'; }
-  const m = shown ? (r.hit && r.match ? r.hit : r.candidates.find(c => c.n === shown) || r.proposed) : null;
-  const asOf = r.example ? 'as filed ' + day(r.asOf) : 'checked ' + day(r.asOf);
-  const q = r.query || {};
-  const facts = [
-    q.n ? '<span>Report <b>' + link(q.n) + '</b></span>' : '',
-    '<span>Recall agent confidence <b class="num">' + (r.confidence ?? 0).toFixed(2) + '</b> <span class="hint">(links at ' + r.threshold + ')</span></span>',
-    '<span>Meko match quality <b>' + esc(r.band || 'n/a') + '</b></span>',
-    r.tokens != null ? '<span>LLM tokens <b class="num">' + r.tokens + '</b>' + (r.fast ? ' <span class="hint">(repeat fast path)</span>' : '') + '</span>' : '',
-    r.conversation ? '<span>Meko conversation <b class="mono">' + esc(String(r.conversation).slice(0, 8)) + '</b></span>' : '',
-  ].join('');
-  let truth = '';
-  if (r.example && r.groundTruth) {
-    const g = r.groundTruth;
-    const ok = g.orig ? (r.match && (g.accept.includes(r.match) || g.accept.includes(r.via))) : !r.match;
-    truth = '<div class="truth ' + (ok ? 'ok' : 'miss') + '"><b>' + (ok ? 'Matches what maintainers did' : 'Differs from what maintainers did') + ':</b> ' +
-      (g.orig ? 'a maintainer closed #' + q.n + ' as a duplicate of ' + link(g.orig) + (g.closed ? ' on ' + day(g.closed) : '') + (g.evidence ? ' (“' + esc(g.evidence) + '”)' : '') + '.' : 'nobody marked #' + q.n + ' as a repeat.') + '</div>';
-  }
-  const live = !r.example && r.ticket;
-  const saved = live && r.cached ? '<p class="saved">Saved run from ' + day(r.saved_at || r.asOf) + '. <button class="link" id="rerun" type="button">Run it again live</button></p>' : '';
-  let actions = '';
-  if (live && !r.review && r.verdict !== 'offtopic') {
-    const target = r.match || r.proposed?.n;
-    actions = '<div class="actions">' + (target ? '<button id="confirm">Confirm #' + target + ' as maintainer</button><button class="ghost" id="reject">Not the same problem</button>' : '') +
-      '<form class="linkform" id="linkform"><label for="orig" class="hint">' + (target ? 'Or enter the right original' : 'Know the original? Teach the desk') + '</label><span class="row"><input id="orig" type="text" inputmode="numeric" placeholder="#33068" autocomplete="off"><button class="ghost" type="submit">Save link</button></span></form>' +
-      '<p class="hint demo">Demo: you play the maintainer. Every review is logged with a time and can be undone; a real desk would sit behind the team\'s GitHub login.</p></div>';
-  }
-  const docs = r.kb?.length ? '<div class="docs"><h3>Docs Meko found</h3>' + r.kb.map(d => '<p>' + (d.url ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.title) + '</a>' : esc(d.title)) + (d.section ? ' <span class="hint">· ' + esc(d.section) + '</span>' : '') + '<br><span class="hint">' + esc(d.text.slice(0, 160)) + '…</span></p>').join('') + '</div>' : '';
-  const cands = r.candidates.length ? '<div class="cands"><h3>Earlier issues Meko recalled</h3>' + r.candidates.map(c =>
-    '<div class="cand' + (c.n === shown || c.n === r.via ? ' pick' : '') + '"><a class="num" href="' + issueUrl(c.n) + '" target="_blank" rel="noopener">#' + c.n + '</a><span class="t" title="' + esc(c.title || c.text) + '">' + esc(c.title || c.text) + '</span><span class="chips">' + (c.confirmed ? '<span class="conf" title="A maintainer confirmed a report as a repeat of this issue; the curator saved that decision to Meko memory">confirmed link</span>' : '') + statusChip(c) + '</span></div>').join('') + '</div>' : '';
-  const trace = '<div class="trace"><h3>What the desk did</h3><ol>' + r.trace.map(t =>
-    '<li><span class="who">' + esc(t.agent) + '</span><span>' + esc(t.action) + (t.tool ? ' <span class="tool mono">' + esc(t.tool) + '</span>' : '') + (t.band ? ' · band <b>' + esc(t.band) + '</b>, kept ' + t.kept + ' of ' + t.returned + (t.dropped_future > 0 ? ' (' + t.dropped_future + ' filed later, dropped)' : '') + (t.kb ? ', ' + t.kb + ' doc' + (t.kb > 1 ? 's' : '') : '') + (t.rejected ? ', ' + t.rejected + ' maintainer rejection' + (t.rejected > 1 ? 's' : '') : '') : '') + (t.tokens ? ' · ' + t.tokens + ' tokens' : '') + '</span><span class="ms num">' + t.ms + ' ms</span></li>').join('') + '</ol></div>';
-  const historyHtml = r.reviews?.length ? '<div class="history"><h3>Review log</h3><ul>' + r.reviews.map(x => '<li><span class="num">' + esc(String(x.at).slice(0, 16).replace('T', ' ')) + '</span> ' + esc(x.reviewer || 'visitor') + ': ' + esc(x.action) + (x.issue ? ' #' + x.issue : '') + '</li>').join('') + '</ul></div>' : '';
-  $('#out').innerHTML = '<article class="tag' + (r.match && !r.review ? ' proposal' : '') + (r.review === 'confirmed' ? ' torn' : '') + (r.review === 'rejected' ? ' rejected' : '') + '" id="tag">' +
-    '<div class="band ' + BANDCLASS[v] + '"><span>' + BAND[v] + '</span><span class="num">' + esc(asOf) + '</span></div>' +
-    '<div class="tag-body">' + saved + '<p class="verdict-line">' + line + '</p>' + (m?.title && r.review !== 'rejected' ? '<p class="orig-title">' + esc(m.title) + '</p>' : '') +
-    (next ? '<p class="next">' + next + '</p>' : '') +
-    (r.why ? '<p class="why"><span class="hint">Recall agent:</span> ' + esc(r.why) + '</p>' : '') + '<div class="facts">' + facts + '</div>' + truth + actions +
-    (r.example ? '<p class="hint" style="margin-top:14px">Recorded run of a real issue as of the day it was filed. Paste a new report to use the live desk and review links yourself.</p>' : '') +
-    '<div class="stamp" id="stamp">' + stampText(r) + '</div>' + docs + cands + trace + historyHtml + '</div></article>';
-  if (live && !r.review) {
-    $('#confirm') && ($('#confirm').onclick = () => doReview('confirm')); $('#reject') && ($('#reject').onclick = () => doReview('reject'));
-    $('#linkform') && ($('#linkform').onsubmit = e => { e.preventDefault(); const v = $('#orig').value.trim(); if (!/\d/.test(v)) { $('#err').textContent = 'Enter the original issue number, like 33068.'; $('#orig').focus(); return; } doReview('link', v); });
-  }
-  $('#undo') && ($('#undo').onclick = () => doReview('undo'));
-  $('#rerun') && ($('#rerun').onclick = () => run(current.query.n ? { ref: String(current.query.n), force: true } : { title: current.query.title, body: current._body || '', force: true }, 'Checking again'));
-  if (live && history.replaceState) history.replaceState(null, '', '?t=' + r.ticket);
+
+function stripHtml(strip, ask, small) {
+  const byLine = new Map();
+  for (const s of strip) { if (!byLine.has(s.line)) byLine.set(s.line, []); byLine.get(s.line).push(s); }
+  if (ask && !strip.some(s => s.release === ask)) { const l = lineOf(ask); if (!byLine.has(l)) byLine.set(l, []); byLine.get(l).push({ release: ask, line: l, verdict: 'GAP' }); byLine.get(l).sort((a, b) => cmpV(a.release, b.release)); }
+  const lines = [...byLine.entries()].sort((a, b) => cmpV(a[0] + '.0.0', b[0] + '.0.0'));
+  return '<div class="strip">' + lines.map(([l, a]) => '<div class="line">' + (small ? '' : '<span class="lname">' + esc(l) + '</span>') + '<div class="cells">' + a.map(s =>
+    '<span class="cell ' + (s.verdict === 'GAP' ? 'gap' : s.verdict) + (s.release === ask ? ' ask' : '') + '" title="' + esc(s.release + ': ' + (s.verdict === 'GAP' ? 'never run, your release' : VWORD[s.verdict] || s.verdict) + (s.secs != null ? ' (' + s.secs + ' s run)' : '')) + '">' + (small ? '' : esc(s.release.split('.').slice(2).join('.'))) + '</span>').join('') + '</div></div>').join('') + '</div>';
 }
-function stampText(r) {
-  if (r.review === 'confirmed') return '<b>Saved to team memory.</b> The curator stored this maintainer decision in Meko' + (r.memory_id ? ' as <span class="mono">' + esc(String(r.memory_id).slice(0, 8)) + '</span>' : '') + '. The next report like this one finds it first; when Meko rates that match high, the recall agent only has to check that one link. <button class="link" id="undo" type="button">Undo</button>';
-  if (r.review === 'rejected') return '<b>Rejection saved.</b> ' + (r.memory_id ? 'The curator stored “not the same problem” in Meko as <span class="mono">' + esc(String(r.memory_id).slice(0, 8)) + '</span>. Rechecking this report will not link it there, and similar reports carry the rejection as evidence. <button class="link" id="undo" type="button">Undo</button>' : 'Nothing was proposed, so nothing was stored.');
-  return '';
+function windowsHtml(w) { return (w || []).map(x => '<div class="window">Fixed on the <b>' + esc(x.line) + '</b> line between <b>' + esc(x.last_bug) + '</b> (bug shows) and <b>' + esc(x.first_ok) + '</b> (bug gone).</div>').join(''); }
+
+function card(r) {
+  const iss = r.issue, n = iss?.issue;
+  const title = iss?.title ? '<a href="' + esc(iss.url) + '" target="_blank" rel="noopener">#' + n + ' ' + esc(iss.title) + '</a>' : n ? '#' + n : 'your pasted report';
+  let verdict, sub;
+  if (r.outcome === 'PROVEN') {
+    verdict = r.verdict === 'BUG' ? 'Bug present in <span class="rel">' + esc(r.release) + '</span>' : 'Not in <span class="rel">' + esc(r.release) + '</span>: the bug is gone there';
+    sub = 'The reporter\'s SQL ran on the real ' + esc(r.release) + ' build and the bug ' + (r.verdict === 'BUG' ? 'showed' : 'did not show') + '. ' + title;
+  } else {
+    const w = r.verdict === 'present' ? 'probably present in' : r.verdict === 'absent' ? 'probably not in' : 'no answer for';
+    verdict = 'Unproven: ' + w + ' <span class="rel">' + esc(r.release) + '</span>';
+    sub = 'No run on ' + esc(r.release) + ' yet' + (r.rejected ? ' (a curator rejected the last proof)' : '') + '. ' + title;
+  }
+  if (r.matched) sub += '<br><span class="hint">' + (r.matched.issue ? 'Your report matched #' + r.matched.issue + ': ' + esc(r.matched.why) : 'Not the same bug as any proven issue: ' + esc(r.matched.why)) + '</span>';
+  const left = [];
+  if (r.strip) left.push('<section class="block"><p class="eyebrow">Release strip: every build this script ran on</p>' + stripHtml(r.strip, r.release) +
+    '<div class="strip-legend"><span><i class="c BUG"></i>bug shows</span><span><i class="c OK"></i>bug gone</span><span><i class="c NA"></i>can\'t test there</span><span><i class="c UNCLEAR"></i>run didn\'t tell</span>' + (r.outcome === 'UNPROVEN' ? '<span><i class="c" style="border:2px dashed var(--unp)"></i>your release, never run</span>' : '') + '</div>' + windowsHtml(iss?.windows) + '</section>');
+  if (r.outcome === 'PROVEN') {
+    left.push('<section class="block"><p class="eyebrow">The run on ' + esc(r.release) + (r.run.secs != null ? ' · ' + r.run.secs + ' s' : '') + '</p><pre class="log">' + logHtml(r.run.excerpt) + '</pre>' +
+      (r.script ? '<details class="script"><summary>The SQL the prover built from the issue thread</summary><pre class="log">' + esc(r.script) + '</pre></details>' : '') + '</section>');
+  } else {
+    left.push('<section class="block"><div class="model-answer"><span class="warn">MODEL\'S READING OF THE THREAD · NOT PROVEN</span><p><b>' + esc(r.verdict) + '</b>: ' + esc(r.why) + '</p>' +
+      '<p class="hint">' + (N?.unproven ? 'In our test, answers like this were right ' + Math.round(N.unproven.acc * 100) + '% of the time; proven ones ' + Math.round(N.proven.acc * 100) + '%.' : '') + '</p></div>' +
+      (r.job ? '<div class="queued"><span class="dot"></span>Queued prover job <b class="mono">#' + esc(r.job) + '</b>: run ' + (n ? '#' + n : 'this report') + ' on ' + esc(r.release) + '. <a href="/team" data-nav>See the queue</a></div>' : '') +
+      (r.nearest && (r.nearest.below || r.nearest.above) ? '<p class="hint" style="margin-top:12px">Nearest proven runs on the ' + esc(lineOf(r.release)) + ' line: ' + [r.nearest.below && esc(r.nearest.below[0]) + ' ' + VWORD[r.nearest.below[1]], r.nearest.above && esc(r.nearest.above[0]) + ' ' + VWORD[r.nearest.above[1]]].filter(Boolean).join(', ') + '. Version Truth does not guess between them.</p>' : '') + '</section>');
+  }
+  const right = [];
+  if (r.learning) {
+    const L = r.learning, zone = L.state === 'promoted' ? '<span class="zone promoted">Collective Memory</span>' : L.state === 'rejected' ? '<span class="zone rejected">rejected</span>' : '<span class="zone private">private · awaiting curator</span>';
+    right.push('<section class="block mem"><p class="eyebrow">' + (r.outcome === 'PROVEN' ? 'Meko Learning the answer came from' : 'What Meko remembers about this issue') + '</p>' + zone + '<div class="memtext ' + (L.state === 'promoted' ? '' : 'private') + '">' + esc(L.text) + '</div>' +
+      '<div class="hint mono">memory ' + esc(L.memory_id.slice(0, 8)) + ' · written ' + esc(ago(L.written_at)) + (L.decided_at ? ' · ' + esc(L.state) + ' ' + esc(ago(L.decided_at)) + ' by ' + esc(L.decided_by) : '') + ' · read from ' + esc(L.from) + '</div>' +
+      (L.state === 'private' ? '<p class="hint">Only this datapack owner\'s agents see it until a curator promotes it. <a href="/curator" data-nav>Review it</a></p>' : '') + '</section>');
+  } else right.push('<section class="block mem"><p class="eyebrow">Meko memory</p><p class="hint">No Learning for ' + (n ? '#' + n : 'this report') + ' yet: nothing has been proven, so nothing is remembered as true.</p></section>');
+  right.push('<section class="block"><p class="eyebrow">Decision trace · Meko conversation ' + esc((r.conversation || 'none').slice(0, 8)) + '</p><ol class="trace">' + r.trace.map(t => '<li class="' + (t.error ? 'err' : '') + '"><span class="who">' + esc(t.agent) + '</span><span class="what">' + esc(t.action) + (t.note ? ' <span class="hint">' + esc(t.note) + '</span>' : '') + (t.error ? ' <span class="hint">' + esc(t.error) + '</span>' : '') + '</span><span class="ms">' + (t.ms != null ? fmtMs(t.ms) : '') + '</span></li>').join('') + '</ol></section>');
+  return '<article class="card"><div class="card-head"><div class="stamp ' + r.outcome + '">' + r.outcome + '</div><div><div class="verdict ' + esc(r.verdict) + '">' + verdict + '</div><div class="sub">' + sub + '</div></div>' +
+    '<div class="speed"><b>' + fmtMs(r.ms) + '</b>' + (r.tokens ? r.tokens + ' model tokens' : 'no model call') + '</div></div><div class="card-body"><div>' + left.join('') + '</div><div>' + right.join('') + '</div></div></article>';
 }
-async function doReview(action, issue) {
-  document.querySelectorAll('#tag button').forEach(b => b.disabled = true); $('#err').textContent = '';
+
+const HIT = /(WARNING|ERROR|FATAL|PANIC|server closed|terminated abnormally|\bBUG\b|wrong result|TRAP)/i;
+function logHtml(t) { return String(t || '').split('\n').map(l => HIT.test(l) && !/^\s*(--|SET |SELECT |CREATE |INSERT |DROP |\\)/.test(l) ? '<span class="hit">' + esc(l) + '</span>' : esc(l)).join('\n'); }
+function scrollLogs(root) { root.querySelectorAll('pre.log').forEach(p => { const h = p.querySelector('.hit'); if (h) p.scrollTop = Math.max(0, h.offsetTop - 60); }); }
+// ---------- proofs ----------
+let proofsCache = null;
+async function loadProofs() {
+  if (!proofsCache) { $('#matrix').innerHTML = '<div class="spinner"><i></i>Loading proofs...</div>'; proofsCache = await api('/api/proofs'); }
+  const { stats, proofs } = proofsCache;
+  $('#proofStats').innerHTML = [['issues run', stats.issues], ['issues with a proof', stats.issues_with_proof], ['release builds run', stats.releases_run], ['script runs', stats.runs], ['proven (issue, release) verdicts', stats.proven_pairs]].map(([k, v]) => '<div><b>' + v + '</b>' + k + '</div>').join('');
+  const rows = proofs.filter(p => p.strip.length).sort((a, b) => (b.windows.length - a.windows.length) || (b.strip.filter(s => s.verdict === 'BUG' || s.verdict === 'OK').length - a.strip.filter(s => s.verdict === 'BUG' || s.verdict === 'OK').length));
+  $('#matrix').innerHTML = rows.map(p => '<a class="mrow" href="/issue/' + p.issue + '" data-nav><span class="n">#' + p.issue + '</span><span class="t" title="' + esc(p.title) + '">' + esc(p.title) + '</span>' + stripHtml(p.strip, null, true) + '</a>').join('');
+}
+async function loadIssue(n) {
+  $('#issueView').innerHTML = '<div class="spinner"><i></i>Loading #' + n + '...</div>';
   try {
-    const r = await post('/api/review', { ticket: current.ticket, action, issue });
-    const fresh = await (await fetch('/api/ticket/' + current.ticket)).json();
-    renderTag({ ...fresh, cached: false });
-    loadActivity();
-  } catch (e) { $('#err').textContent = e.message; document.querySelectorAll('#tag button').forEach(b => b.disabled = false); }
+    const p = await api('/api/proof/' + n);
+    $('#issueView').innerHTML = '<div class="issue-head"><span class="n">yugabyte-db #' + n + '</span><h2 style="margin-top:6px"><a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.title) + '</a></h2><p class="hint">Filed ' + esc(p.filed.slice(0, 10)) + (p.closed ? ' · closed ' + esc(p.closed.slice(0, 10)) : '') + ' · ' + p.attempts + ' prover attempt' + (p.attempts > 1 ? 's' : '') + '</p></div>' +
+      '<div style="margin-top:18px">' + stripHtml(p.strip) + windowsHtml(p.windows) + '</div>' +
+      '<details class="script" open><summary>The SQL the prover built from the issue thread</summary><pre class="log">' + esc(p.script) + '</pre></details>' +
+      (p.signature ? '<p class="hint">What means "bug shows" in the output: ' + esc(p.signature) + '</p>' : '') +
+      '<div class="runs">' + p.strip.slice().reverse().map(s => '<div class="run"><div class="rh"><span class="v ' + s.verdict + '">' + s.verdict + '</span>' + esc(s.release) + '<span class="hint">' + (s.secs != null ? s.secs + ' s' : '') + '</span><a style="margin-left:auto" href="/?issue=' + n + '&release=' + esc(s.release) + '" data-nav>ask about this release</a></div><pre class="log">' + logHtml(p.runs[s.release].excerpt) + '</pre></div>').join('') + '</div>';
+    scrollLogs($('#issueView'));
+  } catch (e) { $('#issueView').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
 }
-async function post(url, data) {
-  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
-  let j; try { j = await res.json(); } catch { throw new Error('The server did not answer. Try again in a moment.'); }
-  if (!res.ok) throw new Error(j.error || 'Request failed.');
-  return j;
-}
-function loading(label) {
-  $('#out').innerHTML = '<article class="tag loading"><div class="band"><span>' + esc(label) + '</span><span class="pulse"></span></div><div class="tag-body"><p class="idle-copy">Searching team memory in Meko, then the recall agent reads the candidates. Usually 6 to 15 seconds.</p></div></article>';
-}
-async function run(payload, label) {
-  if (busy) { $('#err').textContent = 'Still checking the previous report. Wait for its verdict, then send this one.'; return; }
-  busy = true; $('#err').textContent = '';
-  if (history.replaceState) history.replaceState(null, '', payload.example ? '?example=' + payload.example : location.pathname);
-  document.querySelectorAll('button').forEach(b => b.disabled = true);
-  loading(label);
-  try { const res = await post('/api/triage', payload); res._body = payload.body; renderTag(res); if (matchMedia('(max-width:860px)').matches) $('#out').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  catch (e) { $('#err').textContent = e.message; $('#out').innerHTML = '<article class="tag"><div class="band idle"><span>No verdict</span></div><div class="tag-body"><p class="idle-copy">' + esc(e.message) + '</p></div></article>'; }
-  finally { busy = false; document.querySelectorAll('button').forEach(b => b.disabled = false); }
-}
-$('#byRef').addEventListener('submit', e => { e.preventDefault(); const ref = $('#ref').value.trim(); if (!ref) { $('#err').textContent = 'Type an issue number, like 35783, or paste its link.'; $('#ref').focus(); return; } $('#title').value = ''; $('#body').value = ''; run({ ref }, 'Checking #' + ref.replace(/\D+/g, ' ').trim().split(' ').pop()); });
-$('#byText').addEventListener('submit', e => { e.preventDefault(); const title = $('#title').value.trim(), body = $('#body').value.trim(); if (title.length < 8) { $('#err').textContent = 'Give the report a title of at least a few words.'; $('#title').focus(); return; } $('#ref').value = ''; run({ title, body }, 'Checking your report'); });
 
-fetch('/examples.json').then(r => r.json()).then(list => {
-  $('#examples').innerHTML = list.map(e => '<button class="ex" type="button" data-id="' + esc(e.id) + '"><span class="num">#' + e.result.query.n + '</span><span>' + esc(e.result.query.title) + '</span></button>').join('');
-  $('#examples').querySelectorAll('button').forEach(b => b.onclick = () => run({ example: b.dataset.id }, 'Replaying #' + b.querySelector('.num').textContent.slice(1)));
-  const want = new URLSearchParams(location.search).get('example');
-  const tk = new URLSearchParams(location.search).get('t');
-  if (tk && /^\d+$/.test(tk)) fetch('/api/ticket/' + tk).then(r => r.ok ? r.json() : Promise.reject()).then(t => { if (t.query?.n) $('#ref').value = t.query.n; else { $('#title').value = t.query?.title || ''; $('#body').value = t.body || ''; } renderTag({ ...t, cached: false }); }).catch(() => { $('#err').textContent = 'That saved check was not found.'; });
-  if (want) { const bs = [...$('#examples').querySelectorAll('button')]; const b = bs.find(x => x.dataset.id === want || x.dataset.id === 'ex' + want) || bs[+want]; b && b.click(); }
-}).catch(() => {});
-
-function bars(N) {
-  const rows = [['hit1', 'Right earlier issue ranked first by the search', N.n_repeats], ['caught', 'Repeats the agent linked to the right issue', N.n_repeats], ['false_alarm', 'New issues linked to something (lower is better)', N.n_new]];
-  const W = 520, rowH = 26, gap = 6, left = 0, labelW = 132, plotW = W - labelW - 56;
-  let y = 0, svg = '';
-  for (const [k, title, n] of rows) {
-    svg += '<text x="0" y="' + (y + 14) + '" class="ct">' + esc(title) + ' <tspan class="cn">(n=' + n + ')</tspan></text>'; y += 24;
-    for (const s of ['meko', 'bm25', 'github']) {
-      const v = N.systems[s][k]; const w = Math.max(2, v * plotW);
-      svg += '<g class="bar" tabindex="0"><title>' + esc(SERIES[s].name) + ': ' + pct(v) + ' (' + N.systems[s][k + '_n'] + ' of ' + n + ')</title>' +
-        '<text x="' + (labelW - 8) + '" y="' + (y + rowH / 2 + 4) + '" text-anchor="end" class="cl">' + esc(SERIES[s].short) + '</text>' +
-        '<rect x="' + labelW + '" y="' + (y + 3) + '" width="' + w + '" height="' + (rowH - 6) + '" rx="4" fill="' + SERIES[s].color + '"/>' +
-        '<text x="' + (labelW + w + 6) + '" y="' + (y + rowH / 2 + 4) + '" class="cv">' + pct(v) + '</text></g>';
-      y += rowH + 2;
-    }
-    y += 18;
-  }
-  return '<svg viewBox="0 0 ' + W + ' ' + y + '" width="100%" role="img" aria-label="Replay results by system"><style>.ct{font:600 13px Archivo,sans-serif;fill:#1B1A17}.cn{font-weight:400;fill:#6B665B}.cl{font:13px Archivo,sans-serif;fill:#4A463D}.cv{font:12px "JetBrains Mono",monospace;fill:#1B1A17}.bar:focus{outline:none}.bar:focus rect,.bar:hover rect{opacity:.85}</style>' + svg + '</svg>';
+// ---------- curator ----------
+async function loadCurator() {
+  $('#curatorList').innerHTML = '<div class="spinner"><i></i>Loading Learnings...</div>';
+  const { learnings } = await api('/api/curator');
+  const pend = learnings.filter(l => l.state === 'private');
+  setPending(pend.length);
+  $('#curatorList').innerHTML = (pend.length ? '' : '<p class="empty">Nothing waiting. Every Learning has been decided.</p>') + learnings.map(l => {
+    const zone = l.state === 'promoted' ? '<span class="zone promoted">in Collective Memory</span>' : l.state === 'rejected' ? '<span class="zone rejected">rejected</span>' : '<span class="zone private">private</span>';
+    return '<div class="lcard" data-id="' + l.memory_id + '"><div><div class="ltitle">' + zone + ' <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + ' ' + esc(l.title || '') + '</a></div><div class="ltext">' + esc(l.text) + '</div><div class="meta">memory ' + l.memory_id.slice(0, 8) + ' · written by prover ' + ago(l.written_at) + (l.supersedes ? ' · supersedes ' + l.supersedes.slice(0, 8) : '') + (l.decided_at ? ' · ' + l.state + ' ' + ago(l.decided_at) + ' by ' + esc(l.decided_by) : '') + (l.note ? ' · note: ' + esc(l.note) : '') + '</div></div>' +
+      (l.state === 'private' ? '<div class="acts"><a class="hint" href="/issue/' + l.issue + '" data-nav>read the runs</a><button class="approve" data-act="approve">Approve for the team</button><button class="reject" data-act="reject">Reject</button></div>' : '<div></div>') + '</div>';
+  }).join('');
 }
-fetch('/numbers.json').then(r => r.json()).then(N => {
-  const s = N.systems;
-  $('#headline').innerHTML = 'We replayed ' + N.n_repeats + ' reports that a human maintainer closed as duplicates between ' + day(N.query_start) + ' and ' + day(N.snapshot) + ', each searched only against issues filed before it. Meko memory ranked the right earlier issue first for <span class="num">' + pct(s.meko.hit1) + '</span>, keyword search for <span class="num">' + pct(s.bm25.hit1) + '</span>, GitHub search on the title for <span class="num">' + pct(s.github.hit1) + '</span>. With the same agent deciding, the desk linked <span class="num">' + pct(s.meko.caught) + '</span> correctly (keyword: ' + pct(s.bm25.caught) + ') and linked <span class="num">' + pct(s.meko.false_alarm) + '</span> of new issues to something (keyword: ' + pct(s.bm25.false_alarm) + ').';
-  $('#chart').innerHTML = bars(N) + '<figcaption>Held-out test split. Ground truth is the maintainers\' own "Duplicate of #N" links on github.com/yugabyte/yugabyte-db. Hover a bar for counts.</figcaption>';
-  const row = (k, label, f) => '<tr><th>' + label + '</th>' + ['meko', 'bm25', 'github'].map(x => '<td class="num">' + f(s[x], x) + '</td>').join('') + '</tr>';
-  $('#table').innerHTML = '<tr><th></th><th>Already Solved</th><th>BM25 + agent</th><th>GitHub search</th></tr>' +
-    row('caught', 'Right link, repeats', v => pct(v.caught)) +
-    row('wrong', 'Wrong link, repeats', v => pct(v.wrong_link)) +
-    row('fa', 'Any link, new issues', v => pct(v.false_alarm)) +
-    row('h1', 'Right issue ranked first', v => pct(v.hit1)) +
-    row('r5', 'Right issue in top 5', v => pct(v.recall5));
-  $('#method').innerHTML = esc(N.method) + ' Measured ' + day(N.measured_at) + ' on commit <span class="mono">' + esc(N.commit) + '</span>.';
-  $('#truth').innerHTML = N.truth_html;
-  if (N.repeat) { const R = N.repeat, c = R.cold, w = R.warm, rowr = (l, a, b) => '<tr><th>' + l + '</th><td class="num">' + a + '</td><td class="num">' + b + '</td></tr>';
-    $('#repeat').innerHTML = '<h3>First time vs repeat</h3><p>The first time a problem arrives, nobody has decided anything yet: maintainers took a median of <span class="num">' + (N.maintainer_hours?.median ?? '?') + ' hours</span> to call these reports duplicates (n=' + (N.maintainer_hours?.n ?? '?') + '). Once one maintainer decision is in Meko, the next report of the same problem is a repeat. We measured it on ' + R.n + ' real cases: the desk checked a reworded copy of each report before and after the curator stored the maintainer\'s real decision.</p>' +
-      '<table class="t"><tr><th></th><th>First time</th><th>Repeat</th></tr>' + rowr('Linked to the right issue', c.correct + ' of ' + R.n, w.correct + ' of ' + R.n) + rowr('Sent to a maintainer', c.escalated, w.escalated) + rowr('Linked to a wrong issue', c.wrong, w.wrong) + rowr('Candidates the agent read (median)', c.median_read, w.median_read) + rowr('LLM tokens (median)', c.median_tokens.toLocaleString('en'), w.median_tokens.toLocaleString('en')) + rowr('Seconds (median)', c.median_seconds, w.median_seconds) + '</table>' +
-      '<p class="hint" style="margin-top:8px">' + esc(R.what) + ' Same desk code, same threshold. Repeat runs took the fast path (one candidate) in ' + w.fast + ' of ' + R.n + ' cases.' + (R.examples?.length ? ' Open one: ' + R.examples.map(e => '<a href="/?t=' + e.cold_ticket + '">first time</a> / <a href="/?t=' + e.warm_ticket + '">repeat</a> (#' + e.n + ')').join(', ') + '.' : '') + '</p>'; }
-  if (N.bot) { const B = N.bot, D = B.desk_on_bot_subset;
-    $('#botcmp').innerHTML = '<h3>Against Yugabyte\'s own duplicate bot</h3><p>The tracker already has a bot (yb-agentk-dev) that comments with possible duplicates. On the test split it commented on <span class="num">' + B.repeat.commented + ' of ' + B.repeat.n + '</span> human-decided repeats. On those ' + D.n + ', the bot named the right original somewhere in its comment <span class="num">' + B.repeat.named_right + '</span> times (as its first suggestion ' + B.repeat.first_right + '). On the same ' + D.n + ', Meko ranked it first <span class="num">' + D.first_right + '</span> times and the desk linked it <span class="num">' + D.linked_right + '</span> times. Small sample; the bot reads the full thread later, the desk only the report as filed.</p>'; }
-  if (N.learning) { const L = N.learning;
-    $('#learn').innerHTML = '<h3>The learning loop, measured</h3><p>Meko\'s Self-learning log flags searches that came back with only a weak match. ' + L.n + ' of those were reports maintainers later marked as repeats. For each, the Curator stored the maintainer\'s link as a memory, then Meko replayed the same search: <span class="num">' + L.to_high + ' of ' + L.n + '</span> now reach the high band (average best score ' + L.avg_before.toFixed(2) + ' → ' + L.avg_after.toFixed(2) + '). This shows the team memory sticks for the same report; it is not part of the replay test above.</p>' +
-      '<table class="t"><tr><th>Report</th><th>Confirmed original</th><th>Before</th><th>After</th></tr>' + L.runs.map(r => '<tr><td><a href="https://github.com/yugabyte/yugabyte-db/issues/' + r.report + '">#' + r.report + '</a> ' + esc(r.title.slice(0, 64)) + '</td><td><a href="https://github.com/yugabyte/yugabyte-db/issues/' + r.original + '">#' + r.original + '</a></td><td class="num">' + r.before + ' ' + r.before_score.toFixed(2) + '</td><td class="num">' + r.after + ' ' + r.after_score.toFixed(2) + '</td></tr>').join('') + '</table>'; }
-  $('#foot').innerHTML = 'Built by Touko Ursin with AI agents (Claude). Issue data: public GitHub issues of <a href="https://github.com/yugabyte/yugabyte-db">yugabyte/yugabyte-db</a>, snapshot ' + day(N.snapshot) + '. Docs: <a href="https://github.com/yugabyte/yugabyte-db/tree/master/docs">YugabyteDB docs</a> (Apache-2.0).' + (N.repo ? ' Code: <a href="' + esc(N.repo) + '">' + esc(N.repo.replace('https://', '')) + '</a>.' : '');
-  if (N.repo) $('#repoLink').href = N.repo;
-}).catch(() => { $('#headline').textContent = 'Replay results are not available right now.'; });
+$('#curatorList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const c = b.closest('.lcard'), id = c.dataset.id, act = b.dataset.act;
+  let note = '';
+  if (act === 'reject') { note = prompt('Why reject? (kept with the decision)') ?? null; if (note === null) return; }
+  else if (!confirm('Promote this Learning into the datapack\'s Collective Memory? Every member\'s agents will read it. Meko cannot undo a promotion.')) return;
+  c.querySelectorAll('button').forEach(x => x.disabled = true);
+  try { await api('/api/curator', { memory_id: id, action: act, note }); proofsCache = null; loadCurator(); }
+  catch (err) { alert(err.message); c.querySelectorAll('button').forEach(x => x.disabled = false); }
+});
+function setPending(n) { const p = $('#pendingCount'); p.hidden = !n; p.textContent = n; }
 
-function loadActivity() {
-  fetch('/api/activity').then(r => r.json()).then(a => {
-    if (!a.recent?.length) { $('#activity').innerHTML = '<li class="hint">No live reports yet. Paste one above.</li>'; return; }
-    $('#activity').innerHTML = '<li class="hint">' + a.tickets + (a.tickets == 1 ? ' live report' : ' live reports') + ' checked, ' + a.confirmed + (a.confirmed == 1 ? ' link' : ' links') + ' confirmed by a maintainer.</li>' + a.recent.map(t =>
-      '<li><span class="num">' + day(t.created_at) + '</span> ' + (t.issue_number ? link(t.issue_number) + ' ' + esc(String(t.title || '').slice(0, 60)) : '<span class="hint">a pasted report</span>') + ': <b>' + (t.match_number ? '#' + t.match_number : t.verdict === 'offtopic' ? 'not YugabyteDB' : 'new') + '</b>' + (t.review ? ' · ' + esc(t.review) : '') + '</li>').join('');
-  }).catch(() => { $('#activity').innerHTML = '<li class="hint">Activity is unavailable right now.</li>'; });
+// ---------- team ----------
+async function loadTeam() {
+  $('#teamList').innerHTML = '<div class="spinner"><i></i>Reading Collective Memory from Meko...</div>';
+  const [col, q] = await Promise.all([api('/api/collective').catch(e => ({ error: e.message })), api('/api/queue').catch(e => ({ error: e.message }))]);
+  $('#teamList').innerHTML = col.error ? '<p class="err">' + esc(col.error) + '</p>' : !col.learnings.length ? '<p class="empty">No Learning has been promoted yet. <a href="/curator" data-nav>Promote one</a>.</p>' :
+    col.learnings.map(l => '<div class="lcard"><div><div class="ltitle"><span class="zone promoted">Collective Memory</span> <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + '</a></div><div class="ltext">' + esc(l.text) + '</div><div class="meta">memory ' + l.id.slice(0, 8) + ' · written by ' + esc(l.agent) + ' · promoted ' + ago(l.promoted_at) + '</div></div><div></div></div>').join('');
+  $('#queueList').innerHTML = q.error ? '<p class="err">' + esc(q.error) + '</p>' : !q.jobs.length ? '<p class="empty">Queue is empty.</p>' :
+    '<table class="q"><thead><tr><th>Job</th><th>Queued</th><th>Issue</th><th>Release</th><th>State</th></tr></thead><tbody>' + q.jobs.map(j => '<tr><td class="mono">#' + j.id + '</td><td>' + ago(j.at) + '</td><td>' + (j.issue ? '<a href="/issue/' + j.issue + '" data-nav>#' + j.issue + '</a>' : esc(j.text || 'pasted report')) + '</td><td class="mono">' + esc(j.release) + '</td><td>' + esc(j.state) + (j.done_at ? ' ' + ago(j.done_at) : '') + '</td></tr>').join('') + '</tbody></table>';
 }
-loadActivity();
 
-function loadLearning() {
-  fetch('/api/learning').then(r => r.ok ? r.json() : Promise.reject()).then(L => {
-    const q = L.quality || {}; if (!q.searches) return;
-    const todo = (L.todo || []).find(t => t.id === 'add_context');
-    $('#mekolive').innerHTML = '<h3>Meko Self-learning, read live</h3><p>Of the last <span class="num">' + q.searches + '</span> searches on this datapack (' + day(L.window?.from) + ' to today), <span class="num">' + q.high + '</span> found a strong match: context quality <span class="num">' + q.pct + '%</span>.' + (todo ? ' Meko\'s to-do list: ' + esc(todo.title.toLowerCase()) + '. A maintainer link from this desk is the context that fixes them.' : '') + ' <span class="hint">From selflearning_status, refreshed every 10 minutes.</span></p>';
-  }).catch(() => {});
+// ---------- numbers ----------
+function pct(x) { return (Math.round(x * 1000) / 10).toFixed(1) + '%'; }
+async function loadNumbers() {
+  try { N = await (await fetch('/numbers.json')).json(); } catch { return; }
+  if (!N.headline) return;
+  const h = N.headline;
+  $('#numbersBody').innerHTML = '<h2>Does it work?</h2><p class="lede">A pre-registered test on ' + h.n_pairs + ' (issue, release) questions from ' + h.n_issues + ' real yugabyte-db issues, scored against what Yugabyte\'s own public release notes say, labels this build did not make.</p>' +
+    '<div class="bignums"><div class="bignum"><b>' + pct(h.product_acc) + '</b><span>right: Version Truth, proven or flagged</span></div><div class="bignum"><b>' + pct(h.baseline_acc) + '</b><span>right: the same model reading the same thread, no runs</span></div><div class="bignum"><b>+' + h.diff_pts + ' <small>pts</small></b><span>difference, 95% CI ' + h.ci[0] + ' to ' + h.ci[1] + ' (issue-cluster bootstrap)</span></div></div>' +
+    '<div class="bars"><div class="bar ours"><span>Proven answers (' + N.proven.n + ')</span><div class="track"><div class="fill" style="width:' + N.proven.acc * 100 + '%"></div></div><span class="v">' + pct(N.proven.acc) + '</span></div>' +
+    '<div class="bar"><span>Unproven, flagged (' + N.unproven.n + ')</span><div class="track"><div class="fill" style="width:' + N.unproven.acc * 100 + '%"></div></div><span class="v">' + pct(N.unproven.acc) + '</span></div>' +
+    '<div class="bar"><span>Plain model on the proven ones</span><div class="track"><div class="fill" style="width:' + N.proven.baseline_acc * 100 + '%"></div></div><span class="v">' + pct(N.proven.baseline_acc) + '</span></div></div>' +
+    '<p class="fine">' + esc(N.fine || '') + ' Every number on this page comes from <a href="/numbers.json">numbers.json</a> (commit ' + esc((N.commit || '').slice(0, 7)) + ').</p>';
 }
-loadLearning();
+
+(async () => {
+  route(); loadNumbers();
+  try { const r = await api('/api/releases'); const ran = new Set(r.run); $('#releases').innerHTML = r.releases.slice().reverse().filter(v => cmpV(v, '2.14.0.0') >= 0).map(v => '<option value="' + v + '">' + (ran.has(v) ? 'has runs' : '') + '</option>').join(''); } catch {}
+  api('/api/curator').then(d => setPending(d.learnings.filter(l => l.state === 'private').length)).catch(() => {});
+})();

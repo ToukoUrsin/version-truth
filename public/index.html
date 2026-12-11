@@ -3,84 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Already Solved: has the YugabyteDB team seen this issue before?</title>
-<meta name="description" content="Paste a new yugabyte-db GitHub issue. An agent desk with team memory in Meko tells you if it is a repeat of something already fixed or known, and why.">
+<title>Version Truth: is this yugabyte-db bug in my release?</title>
+<meta name="description" content="Ask whether a yugabyte-db bug is in the release you run. Agents run the reporter's own SQL on the real YugabyteDB release build; proven verdicts become Meko Learnings a human approves. Anything not proven is answered and clearly flagged.">
 <link rel="preload" href="/fonts/Archivo-100_900.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 6h17l7 10-7 10H4z' fill='%232E7A4E'/%3E%3Ccircle cx='21' cy='16' r='2.5' fill='%23F7F4EC'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='9' width='6' height='14' fill='%23B3261E'/%3E%3Crect x='10' y='9' width='6' height='14' fill='%23B3261E'/%3E%3Crect x='18' y='9' width='6' height='14' fill='%231E6B3A'/%3E%3Crect x='26' y='9' width='4' height='14' fill='%231E6B3A'/%3E%3C/svg%3E">
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="mark" href="/"><svg width="26" height="20" viewBox="0 0 32 24" aria-hidden="true"><path d="M2 2h20l8 10-8 10H2z" fill="#2E7A4E"/><circle cx="22" cy="12" r="2.6" fill="#FFFDF8"/></svg>Already Solved</a>
-  <span class="scope">for <a href="https://github.com/yugabyte/yugabyte-db/issues">yugabyte/yugabyte-db</a> issues</span>
-  <nav class="tabs" aria-label="Sections"><a href="#desk">Triage</a><a href="#replay">Does it work?</a><a href="#how">How it works</a><a href="/video">Film</a><a id="repoLink" href="#how">Code</a></nav>
+  <a class="mark" href="/" data-nav>
+    <svg width="34" height="18" viewBox="0 0 34 18" aria-hidden="true"><rect x="0" y="2" width="7" height="14" fill="#B3261E"/><rect x="9" y="2" width="7" height="14" fill="#B3261E"/><rect x="18" y="2" width="7" height="14" fill="#1E6B3A"/><rect x="27" y="2" width="7" height="14" fill="#1E6B3A"/></svg>
+    Version Truth</a>
+  <span class="scope">for <a href="https://github.com/yugabyte/yugabyte-db/issues">yugabyte-db</a> bugs</span>
+  <nav class="tabs" aria-label="Sections">
+    <a href="/" data-nav data-tab="ask">Ask</a>
+    <a href="/proofs" data-nav data-tab="proofs">Proofs</a>
+    <a href="/curator" data-nav data-tab="curator">Curator <span class="pill" id="pendingCount" hidden></span></a>
+    <a href="/team" data-nav data-tab="team">Team memory</a>
+    <a href="/#numbers" data-tab="numbers">Does it work?</a>
+  </nav>
 </div></header>
+
 <main>
-<section id="desk"><div class="wrap">
-  <h1>Has the team already seen this issue?</h1>
-  <p class="lede">Paste a new GitHub issue. The desk searches everything the YugabyteDB team triaged before it, in Meko memory, and a recall agent says whether it is a repeat of something already fixed, a known open problem, or new.</p>
-  <div class="desk">
-    <div>
-      <form class="intake" id="byRef" novalidate>
-        <div>
-          <label for="ref">Issue number or link <span class="hint">from github.com/yugabyte/yugabyte-db</span></label>
-          <div class="row"><input id="ref" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 35783 or https://github.com/yugabyte/yugabyte-db/issues/35783"><button type="submit">Check</button></div>
+<section class="view" id="v-ask">
+  <div class="wrap hero">
+    <div class="hero-text">
+      <h1>Is this bug in <em>my</em> release?</h1>
+      <p class="lede">Agents run the reporter's own SQL on the real YugabyteDB release build you name. What a run proves becomes a release-scoped Meko Learning that a human approves for the team. What no run has proved yet is still answered, flagged <b class="tag-unproven">Unproven</b>, and queued for a run.</p>
+    </div>
+    <form class="ask" id="askForm" novalidate>
+      <div class="ask-row">
+        <div class="field grow">
+          <label for="ref">yugabyte-db issue <span class="hint">number or link</span></label>
+          <input id="ref" type="text" autocomplete="off" spellcheck="false" placeholder="24819">
         </div>
-      </form>
-      <div class="or" style="margin:16px 0">or paste a report</div>
-      <form class="intake" id="byText" novalidate>
-        <div><label for="title">Title</label><input id="title" type="text" autocomplete="off" placeholder="[YSQL] ALTER TABLE ... hangs after upgrade to 2.20"></div>
-        <div><label for="body">Description <span class="hint">error lines help most</span></label><textarea id="body" placeholder="What happened, the error message, version, steps to reproduce"></textarea></div>
-        <div><button type="submit">Check this report</button></div>
-      </form>
-      <p class="err" id="err" role="alert"></p>
-      <div>
-        <label>Or replay a real issue <span class="hint">recorded runs, as the desk answered on the day each was filed; the last one it got wrong</span></label>
-        <div class="examples" id="examples"></div>
+        <div class="field rel">
+          <label for="release">Your release</label>
+          <input id="release" type="text" list="releases" autocomplete="off" spellcheck="false" placeholder="2024.2.2.5">
+          <datalist id="releases"></datalist>
+        </div>
+        <button type="submit" id="askBtn">Check</button>
       </div>
-    </div>
-    <div aria-live="polite" id="out">
-      <article class="tag" id="tag">
-        <div class="band idle"><span>Waiting for a report</span></div>
-        <div class="tag-body"><p class="idle-copy">The verdict appears here as a triage tag: <b style="color:var(--fixed)">green</b> already fixed before you filed, <b style="color:#8A5A12">amber</b> a known problem, <b style="color:var(--new)">red</b> new or a regression: send it to a maintainer. An agent's link is only a proposal until a maintainer confirms it, and a maintainer's confirm, reject or correction is what Meko remembers.</p></div>
-      </article>
-    </div>
+      <details class="paste" id="pasteBox">
+        <summary>No issue number? Paste the bug report instead</summary>
+        <textarea id="text" placeholder="What you ran, what happened, the error text. Version helps."></textarea>
+      </details>
+      <p class="err" id="err" role="alert"></p>
+      <div class="examples" id="examples" aria-label="Examples"></div>
+    </form>
   </div>
-</div></section>
+  <div class="wrap"><div id="answer" aria-live="polite"></div></div>
+</section>
 
-<section id="replay"><div class="wrap">
-  <h2>Does it work? We replayed the tracker.</h2>
-  <p class="result-sentence" id="headline">Loading the replay results…</p>
-  <p class="speed" id="speed"></p>
-  <div class="repeat" id="repeat"></div>
-  <div class="grid2">
-    <figure id="chart"></figure>
-    <div>
-      <table class="t" id="table"></table>
-      <p class="hint" id="method" style="margin-top:12px"></p>
-    </div>
+<section class="view" id="v-proofs" hidden>
+  <div class="wrap">
+    <h2>Every proof, release by release</h2>
+    <p class="lede">Each row is one yugabyte-db issue. Each cell is one real release build the reporter's SQL ran on, judged from that run's own output. <span class="key"><i class="c BUG"></i>bug shows <i class="c OK"></i>bug gone <i class="c NA"></i>can't test there <i class="c UNCLEAR"></i>run didn't tell</span></p>
+    <div class="proof-stats" id="proofStats"></div>
+    <div class="matrix" id="matrix"></div>
   </div>
-</div></section>
+</section>
 
-<section id="how"><div class="wrap">
-  <h2>How it works</h2>
-  <p class="lede">One LLM agent decides; the steps around it are plain code on Meko. The agent only proposes. A maintainer's decision (confirm, reject, or the right link on an escalation) is what becomes team memory.</p>
-  <div class="how">
-    <div><h3>Archive (offline job)</h3><p>Wrote every issue filed since 2025-04-01 into Meko memory as it read when filed, the YugabyteDB troubleshooting docs into the Meko knowledge base, and status and duplicate decisions into the AMP Postgres ledger.</p><p class="tool">memory_add · knowledgebase_upload_document · AMP Postgres</p></div>
-    <div><h3>Intake (code)</h3><p>Opens a Meko conversation per report, runs one context search over memory, docs and past maintainer decisions, and drops anything filed or decided after the report.</p><p class="tool">conversation_create · context_search</p></div>
-    <div><h3>Recall agent (LLM)</h3><p>Reads the top five candidates, or only the maintainer-confirmed one when Meko puts it on top with a high match quality. Links only above 0.9 confidence; a fixed issue that shows up again on a newer build is flagged as a regression.</p><p class="tool">LLM · AMP Postgres ledger</p></div>
-    <div><h3>Curator (human-gated)</h3><p>Stores a maintainer's confirm, correction or rejection in Meko memory, dated when it was made, and can undo it. Reasoning and token use are logged on the ticket's Meko conversation.</p><p class="tool">memory_add · memory_delete_by_id · conversation_add_message · track_token_usage</p></div>
+<section class="view" id="v-issue" hidden><div class="wrap" id="issueView"></div></section>
+
+<section class="view" id="v-curator" hidden>
+  <div class="wrap">
+    <h2>Curator: what becomes team truth</h2>
+    <p class="lede">The prover writes each verdict as a <b>private</b> Meko memory. Nothing reaches the team until a human reads the run and promotes it. <b>Approve</b> calls <code>memory_promote</code>: the Learning moves into the datapack's Collective Memory, where every member's agents read it. That step is one-way. <b>Reject</b> keeps it private and the answerer stops calling it proven.</p>
+    <p class="demo-note">In this public demo, you are the curator.</p>
+    <div id="curatorList"></div>
   </div>
-  <div class="learn" id="botcmp"></div>
-  <div class="learn" id="mekolive"></div>
-  <div class="learn" id="learn"></div>
-  <div class="grid2">
-    <div class="prose" id="truth"></div>
-    <div><h3>Live desk activity</h3><ul class="activity" id="activity"><li class="hint">Loading…</li></ul></div>
+</section>
+
+<section class="view" id="v-team" hidden>
+  <div class="wrap">
+    <h2>Team memory</h2>
+    <p class="lede">What every agent connected to the <code>release-proofs</code> datapack reads: the Learnings a curator promoted, read live from Meko's Collective Memory. A second agent in another harness answers from exactly this list (<a href="#" id="agentLink">agents/team-agent.mjs</a>).</p>
+    <div id="teamList"></div>
+    <h3 class="mt">Prover queue</h3>
+    <p class="hint">Every unproven answer queues a run for that issue on that release. Queued runs are executed in batches on real release builds; a proven result is written as a new private Learning for the curator.</p>
+    <div id="queueList"></div>
   </div>
-</div></section>
+</section>
+
+<section id="numbers" class="numbers">
+  <div class="wrap" id="numbersBody"></div>
+</section>
 </main>
-<footer><div class="wrap" id="foot">Built by Touko Ursin with AI agents (Claude).</div></footer>
+
+<footer class="foot"><div class="wrap">
+  <span>Built by AI agents (Claude) run by Touko Ursin, for ContextCon: Remember Everything.</span>
+  <span><a href="/video">Film</a> · <a id="repoFoot" href="https://github.com/">Code</a> · <a href="/numbers.json">numbers.json</a></span>
+</div></footer>
 <script src="/app.js" type="module"></script>
 </body>
 </html>

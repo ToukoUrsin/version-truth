@@ -1,0 +1,3 @@
+import { learningText } from '../lib/learning.mjs'; import { parseLearning } from '../lib/collective.mjs'; import { proofs } from '../lib/proofs.mjs';
+let bad = 0, n = 0; for (const p of Object.values(proofs)) { if (!Object.keys(p.proven).length) continue; n++; const t = learningText(p); const r = parseLearning(t); if (JSON.stringify(Object.entries(r.proven).sort()) !== JSON.stringify(Object.entries(p.proven).sort()) || r.issue !== p.issue) { bad++; if (bad < 3) console.log(t, r); } }
+console.log(n, 'bad', bad); console.log(learningText(proofs[24819]));

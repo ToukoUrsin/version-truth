@@ -1,0 +1,1 @@
+(command -v locale-gen >/dev/null || (sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq locales)) >/dev/null 2>&1; echo "en_US.UTF-8 UTF-8" | sudo tee -a /etc/locale.gen && sudo locale-gen
