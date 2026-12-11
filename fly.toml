@@ -1,4 +1,4 @@
-app = "hk-contextcon-remember-ev"
+app = "version-truth-yb"
 primary_region = "fra"
 
 [build]

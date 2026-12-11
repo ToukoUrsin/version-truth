@@ -20,7 +20,7 @@ function route() {
   if (v === 'issue') loadIssue(+p.split('/')[2]);
   if (v === 'curator') loadCurator();
   if (v === 'team') loadTeam();
-  if (v === 'ask') { const q = new URLSearchParams(location.search); if (q.get('issue') && q.get('release')) { $('#ref').value = q.get('issue'); $('#release').value = q.get('release'); run(); } }
+  if (v === 'ask') { const q = new URLSearchParams(location.search); if (q.get('issue') && q.get('release')) { $('#ref').value = q.get('issue'); $('#release').value = q.get('release'); run(); } else if (!$('#answer').innerHTML) showDefault(); }
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('a[data-nav]'); if (!a || e.metaKey || e.ctrlKey) return;
@@ -39,6 +39,10 @@ const EXAMPLES = [
 $('#examples').innerHTML = '<span class="hint" style="align-self:center">Try:</span>' + EXAMPLES.map((x, i) => '<button type="button" data-i="' + i + '">' + (x.ref ? '<b>#' + x.ref + '</b> on ' : 'pasted report on ') + '<b>' + x.release + '</b> <span class="hint">' + x.note + '</span></button>').join('');
 $('#examples').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const x = EXAMPLES[+b.dataset.i]; $('#ref').value = x.ref || ''; $('#release').value = x.release; $('#text').value = x.text || ''; $('#pasteBox').open = !!x.text; run(); });
 $('#askForm').addEventListener('submit', e => { e.preventDefault(); run(); });
+// first screen: a real answer recorded from this app, so the result is visible before anyone types
+async function showDefault() {
+  try { const r = await (await fetch('/default.json')).json(); if ($('#answer').innerHTML) return; $('#answer').innerHTML = '<p class="recorded">A real answer, recorded ' + esc(String(r.recorded_at).slice(0, 10)) + '. <a href="/?issue=' + r.issue.issue + '&release=' + esc(r.release) + '" data-nav>Run it live</a> or ask your own.</p>' + card(r); scrollLogs($('#answer')); } catch {}
+}
 let busy = false;
 async function run() {
   if (busy) return; $('#err').textContent = '';
