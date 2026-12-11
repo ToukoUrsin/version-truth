@@ -2,7 +2,7 @@
 
 **Is this yugabyte-db bug in my release? Proven, or flagged.**
 
-Theme: **Challenge 2, Never Solve It Twice** (one agent proves a fix once; every agent knows it after a curator approves). Live: https://version-truth-yb.fly.dev · Film: https://version-truth-yb.fly.dev/video · Every number below comes from [public/numbers.json](public/numbers.json) (commit dca5ced).
+Theme: **Challenge 2, Never Solve It Twice** (one agent proves a fix once; every agent knows it after a curator approves). Live: https://version-truth-yb.fly.dev · Film: https://version-truth-yb.fly.dev/video · Every number below comes from [public/numbers.json](public/numbers.json) (commit f0bc5c4).
 
 You give a yugabyte-db issue (number, link, or a pasted bug report) and the release you run. Version Truth answers one of two ways:
 
