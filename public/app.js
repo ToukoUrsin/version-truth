@@ -15,6 +15,7 @@ function route() {
   const p = location.pathname; let v = 'ask';
   if (p === '/proofs') v = 'proofs'; else if (p === '/curator') v = 'curator'; else if (p === '/team') v = 'team'; else if (/^\/issue\/\d+$/.test(p)) v = 'issue';
   for (const x of views) $('#v-' + x).hidden = x !== v;
+  $('#numbers').hidden = v !== 'ask';
   document.querySelectorAll('nav.tabs a').forEach(a => { if (a.dataset.tab === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (v === 'proofs') loadProofs();
   if (v === 'issue') loadIssue(+p.split('/')[2]);
@@ -32,11 +33,9 @@ addEventListener('popstate', route);
 const EXAMPLES = [
   { ref: '24819', release: '2024.1.5.0', note: 'proven: bug shows' },
   { ref: '24819', release: '2024.1.6.0', note: 'proven: fixed' },
-  { ref: '35565', release: '2026.1.3.2', note: 'still there in the newest' },
   { ref: '24819', release: '2024.2.1.0', note: 'never run: flagged' },
-  { text: 'A query on a table with an expression index on lower(name) prints WARNING: relcache reference leak: relation "t_idx" not closed. We run 2024.2.', release: '2024.2.2.5', note: 'a pasted report' },
 ];
-$('#examples').innerHTML = '<span class="hint" style="align-self:center">Try:</span>' + EXAMPLES.map((x, i) => '<button type="button" data-i="' + i + '">' + (x.ref ? '<b>#' + x.ref + '</b> on ' : 'pasted report on ') + '<b>' + x.release + '</b> <span class="hint">' + x.note + '</span></button>').join('');
+$('#examples').innerHTML = '<span class="hint try">Try:</span>' + EXAMPLES.map((x, i) => '<button type="button" data-i="' + i + '">' + (x.ref ? '<b>#' + x.ref + '</b> on ' : 'pasted report on ') + '<b>' + x.release + '</b> <span class="hint">' + x.note + '</span></button>').join('');
 $('#examples').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const x = EXAMPLES[+b.dataset.i]; $('#ref').value = x.ref || ''; $('#release').value = x.release; $('#text').value = x.text || ''; $('#pasteBox').open = !!x.text; run(); });
 $('#askForm').addEventListener('submit', e => { e.preventDefault(); run(); });
 // first screen: a real answer recorded from this app, so the result is visible before anyone types
@@ -109,7 +108,7 @@ function card(r) {
 
 const HIT = /(WARNING|ERROR|FATAL|PANIC|server closed|terminated abnormally|\bBUG\b|wrong result|TRAP)/i;
 function logHtml(t) { return String(t || '').split('\n').map(l => HIT.test(l) && !/^\s*(--|SET |SELECT |CREATE |INSERT |DROP |\\)/.test(l) ? '<span class="hit">' + esc(l) + '</span>' : esc(l)).join('\n'); }
-function scrollLogs(root) { root.querySelectorAll('pre.log').forEach(p => { const h = p.querySelector('.hit'); if (h) p.scrollTop = Math.max(0, h.offsetTop - 60); }); }
+function scrollLogs(root) { root.querySelectorAll('pre.log').forEach(p => { const h = p.querySelector('.hit'); if (h) p.scrollTop = Math.max(0, h.offsetTop - 14); }); }
 // ---------- proofs ----------
 let proofsCache = null;
 async function loadProofs() {
@@ -117,7 +116,10 @@ async function loadProofs() {
   const { stats, proofs } = proofsCache;
   $('#proofStats').innerHTML = [['issues run', stats.issues], ['issues with a proof', stats.issues_with_proof], ['release builds run', stats.releases_run], ['script runs', stats.runs], ['proven (issue, release) verdicts', stats.proven_pairs]].map(([k, v]) => '<div><b>' + v + '</b>' + k + '</div>').join('');
   const rows = proofs.filter(p => p.strip.length).sort((a, b) => (b.windows.length - a.windows.length) || (b.strip.filter(s => s.verdict === 'BUG' || s.verdict === 'OK').length - a.strip.filter(s => s.verdict === 'BUG' || s.verdict === 'OK').length));
-  $('#matrix').innerHTML = rows.map(p => '<a class="mrow" href="/issue/' + p.issue + '" data-nav><span class="n">#' + p.issue + '</span><span class="t" title="' + esc(p.title) + '">' + esc(p.title) + '</span>' + stripHtml(p.strip, null, true) + '</a>').join('');
+  const settled = p => p.strip.some(s => s.verdict === 'BUG' || s.verdict === 'OK');
+  const rowHtml = p => '<a class="mrow" href="/issue/' + p.issue + '" data-nav><span class="n">#' + p.issue + '</span><span class="t" title="' + esc(p.title) + '">' + esc(p.title) + '</span>' + stripHtml(p.strip, null, true) + '</a>';
+  const rest = rows.filter(p => !settled(p));
+  $('#matrix').innerHTML = rows.filter(settled).map(rowHtml).join('') + (rest.length ? '<details class="fold"><summary>' + rest.length + ' more issues where no run could settle it</summary>' + rest.map(rowHtml).join('') + '</details>' : '');
 }
 async function loadIssue(n) {
   $('#issueView').innerHTML = '<div class="spinner"><i></i>Loading #' + n + '...</div>';
@@ -138,13 +140,17 @@ async function loadCurator() {
   const { learnings } = await api('/api/curator');
   const pend = learnings.filter(l => l.state === 'private');
   setPending(pend.length);
-  $('#curatorList').innerHTML = (pend.length ? '' : '<p class="empty">Nothing waiting. Every Learning has been decided.</p>') + learnings.map(l => {
+  const SHOW = 5; const shown = curatorAll ? learnings : learnings.slice(0, SHOW);
+  const short = t => String(t || '').replace(/^yugabyte-db #\d+ "[\s\S]*?": (?=verdicts)/, '').replace(/^verdicts proven by running the reporter's SQL on real YugabyteDB release builds\. /, '');
+  $('#curatorList').innerHTML = (pend.length ? '' : '<p class="empty">Nothing waiting. Every Learning has been decided.</p>') + shown.map(l => {
     const zone = l.state === 'promoted' ? '<span class="zone promoted">in Collective Memory</span>' : l.state === 'rejected' ? '<span class="zone rejected">rejected</span>' : '<span class="zone private">private</span>';
-    return '<div class="lcard" data-id="' + l.memory_id + '"><div><div class="ltitle">' + zone + ' <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + ' ' + esc(l.title || '') + '</a></div><div class="ltext">' + esc(l.text) + '</div><div class="meta">memory ' + l.memory_id.slice(0, 8) + ' · written by prover ' + ago(l.written_at) + (l.supersedes ? ' · supersedes ' + l.supersedes.slice(0, 8) : '') + (l.decided_at ? ' · ' + l.state + ' ' + ago(l.decided_at) + ' by ' + esc(l.decided_by) : '') + (l.note ? ' · note: ' + esc(l.note) : '') + '</div></div>' +
+    return '<div class="lcard" data-id="' + l.memory_id + '"><div><div class="ltitle">' + zone + ' <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + ' ' + esc(l.title || '') + '</a></div><div class="ltext">' + esc(short(l.text)) + '</div><div class="meta">memory ' + l.memory_id.slice(0, 8) + ' · written by prover ' + ago(l.written_at) + (l.supersedes ? ' · supersedes ' + l.supersedes.slice(0, 8) : '') + (l.decided_at ? ' · ' + l.state + ' ' + ago(l.decided_at) + ' by ' + esc(l.decided_by) : '') + (l.note ? ' · note: ' + esc(l.note) : '') + '</div></div>' +
       (l.state === 'private' ? '<div class="acts"><a class="hint" href="/issue/' + l.issue + '" data-nav>read the runs</a><button class="approve" data-act="approve">Approve for the team</button><button class="reject" data-act="reject">Reject</button></div>' : '<div></div>') + '</div>';
-  }).join('');
+  }).join('') + (learnings.length > shown.length ? '<button class="ghost more" id="moreLearnings">Show ' + (learnings.length - shown.length) + ' more</button>' : '');
 }
+let curatorAll = false;
 $('#curatorList').addEventListener('click', async e => {
+  if (e.target.id === 'moreLearnings') { curatorAll = true; loadCurator(); return; }
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const c = b.closest('.lcard'), id = c.dataset.id, act = b.dataset.act;
   let note = '';
@@ -162,8 +168,8 @@ async function loadTeam() {
   const [col, q] = await Promise.all([api('/api/collective').catch(e => ({ error: e.message })), api('/api/queue').catch(e => ({ error: e.message }))]);
   $('#teamList').innerHTML = col.error ? '<p class="err">' + esc(col.error) + '</p>' : !col.learnings.length ? '<p class="empty">No Learning has been promoted yet. <a href="/curator" data-nav>Promote one</a>.</p>' :
     col.learnings.map(l => '<div class="lcard"><div><div class="ltitle"><span class="zone promoted">Collective Memory</span> <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + '</a></div><div class="ltext">' + esc(l.text) + '</div><div class="meta">memory ' + l.id.slice(0, 8) + ' · written by ' + esc(l.agent) + ' · promoted ' + ago(l.promoted_at) + '</div></div><div></div></div>').join('');
-  $('#queueList').innerHTML = q.error ? '<p class="err">' + esc(q.error) + '</p>' : !q.jobs.length ? '<p class="empty">Queue is empty.</p>' :
-    '<table class="q"><thead><tr><th>Job</th><th>Queued</th><th>Issue</th><th>Release</th><th>State</th></tr></thead><tbody>' + q.jobs.map(j => '<tr><td class="mono">#' + j.id + '</td><td>' + ago(j.at) + '</td><td>' + (j.issue ? '<a href="/issue/' + j.issue + '" data-nav>#' + j.issue + '</a>' : esc(j.text || 'pasted report')) + '</td><td class="mono">' + esc(j.release) + '</td><td>' + esc(j.state) + (j.done_at ? ' ' + ago(j.done_at) : '') + '</td></tr>').join('') + '</tbody></table>';
+  $('#queueList').innerHTML = q.error ? '<p class="err">' + esc(q.error) + '</p>' : !(q.jobs = q.jobs.filter(j => j.state !== 'dropped')).length ? '<p class="empty">Queue is empty.</p>' :
+    '<div class="qwrap"><table class="q"><thead><tr><th>Job</th><th>Queued</th><th>Issue</th><th>Release</th><th>State</th></tr></thead><tbody>' + q.jobs.map(j => '<tr><td class="mono">#' + j.id + '</td><td>' + ago(j.at) + '</td><td>' + (j.issue ? '<a href="/issue/' + j.issue + '" data-nav>#' + j.issue + '</a>' : esc(j.text || 'pasted report')) + '</td><td class="mono">' + esc(j.release) + '</td><td>' + esc(j.state) + (j.done_at ? ' ' + ago(j.done_at) : '') + '</td></tr>').join('') + '</tbody></table></div>';
 }
 
 // ---------- numbers ----------
@@ -173,7 +179,7 @@ async function loadNumbers() {
   if (!N.headline) return;
   const h = N.headline;
   $('#numbersBody').innerHTML = '<h2>Does it work?</h2><p class="lede">A pre-registered test on ' + h.n_pairs + ' (issue, release) questions from ' + h.n_issues + ' real yugabyte-db issues, scored against what Yugabyte\'s own public release notes say, labels this build did not make.</p>' +
-    '<div class="bignums"><div class="bignum"><b>' + pct(h.product_acc) + '</b><span>right: Version Truth, proven or flagged</span></div><div class="bignum"><b>' + pct(h.baseline_acc) + '</b><span>right: the same model reading the same thread, no runs</span></div><div class="bignum"><b>+' + h.diff_pts + ' <small>pts</small></b><span>difference, 95% CI ' + h.ci[0] + ' to ' + h.ci[1] + ' (issue-cluster bootstrap)</span></div></div>' +
+    '<div class="bignums"><div class="bignum hero-n"><b>+' + h.diff_pts + ' <small>pts</small></b><span>more answers right than the plain model (95% CI ' + h.ci[0] + ' to ' + h.ci[1] + ')</span></div><div class="bignum"><b>' + pct(h.product_acc) + '</b><span>right: Version Truth, proven or flagged</span></div><div class="bignum"><b>' + pct(h.baseline_acc) + '</b><span>right: the same model reading the same thread, no runs</span></div></div>' +
     '<div class="bars"><div class="bar ours"><span>Proven answers (' + N.proven.n + ')</span><div class="track"><div class="fill" style="width:' + N.proven.acc * 100 + '%"></div></div><span class="v">' + pct(N.proven.acc) + '</span></div>' +
     '<div class="bar"><span>Unproven, flagged (' + N.unproven.n + ')</span><div class="track"><div class="fill" style="width:' + N.unproven.acc * 100 + '%"></div></div><span class="v">' + pct(N.unproven.acc) + '</span></div>' +
     '<div class="bar"><span>Plain model on the proven ones</span><div class="track"><div class="fill" style="width:' + N.proven.baseline_acc * 100 + '%"></div></div><span class="v">' + pct(N.proven.baseline_acc) + '</span></div></div>' +

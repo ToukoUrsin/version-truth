@@ -2,7 +2,7 @@
 
 **Is this yugabyte-db bug in my release? Proven, or flagged.**
 
-Live: https://version-truth-yb.fly.dev · Film: coming · Every number below comes from [public/numbers.json](public/numbers.json) (commit 46b85a5).
+Live: https://version-truth-yb.fly.dev · Film: coming · Every number below comes from [public/numbers.json](public/numbers.json) (commit 69a65bf).
 
 You give a yugabyte-db issue (number, link, or a pasted bug report) and the release you run. Version Truth answers one of two ways:
 
