@@ -1,6 +1,6 @@
 {
- "commit": "69a65bf8c1e3c2561566d7deefdaf96af8d7455a",
- "measured_at": "2026-12-11T14:25Z",
+ "commit": "01c866d0dce154db6a8fabe09be616123f4b71df",
+ "measured_at": "2026-12-11T15:33Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -49,6 +49,37 @@
   "read_ms_median": 930,
   "run_at": "2026-12-11T14:17:33.269Z",
   "source": "eval/meko-with-without.json"
+ },
+ "flagship": {
+  "issue": 24819,
+  "source": "eval/first-run/results.json (rows)",
+  "baseline_model": "claude-sonnet-4-6, no runs",
+  "pairs": [
+   {
+    "release": "2024.1.5.0",
+    "label": "present",
+    "run": "BUG",
+    "model_alone": "absent"
+   },
+   {
+    "release": "2024.1.6.0",
+    "label": "absent",
+    "run": "OK",
+    "model_alone": "absent"
+   },
+   {
+    "release": "2024.2.2.5",
+    "label": "present",
+    "run": "BUG",
+    "model_alone": "present"
+   },
+   {
+    "release": "2024.2.3.0",
+    "label": "absent",
+    "run": "OK",
+    "model_alone": "absent"
+   }
+  ]
  },
  "fine": "Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a capped relay."
 }

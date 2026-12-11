@@ -30,6 +30,9 @@ out = {
   'meko': (lambda M: {'n_pairs': M['n_pairs'], 'n_issues': M['n_issues'], 'with_acc': r1(M['with_meko']['accuracy']), 'with_correct': M['with_meko']['correct'],
     'with_model_tokens': M['with_meko']['model_tokens'], 'without_acc': r1(M['without_meko']['accuracy']), 'without_correct': M['without_meko']['correct'],
     'read_ms_median': M['meko_read_ms_median'], 'run_at': M['run_at'], 'source': 'eval/meko-with-without.json'})(json.load(open(R + '/eval/meko-with-without.json'))) if os.path.exists(R + '/eval/meko-with-without.json') else None,
+  'flagship': (lambda rows: {'issue': 24819, 'source': 'eval/first-run/results.json (rows)', 'baseline_model': 'claude-sonnet-4-6, no runs',
+    'pairs': [{'release': x['release'], 'label': x['label'], 'run': x['verdicts'].get(x['release']), 'model_alone': x['baseline']} for x in rows]})(
+    [x for x in F['rows'] if x.get('issue') == 24819]),
   'fine': 'Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a capped relay.',
 }
 json.dump(out, open(R + '/public/numbers.json', 'w'), indent=1)

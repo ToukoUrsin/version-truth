@@ -31,7 +31,11 @@
       <h1>Is this bug in <em>my</em> release?</h1>
       <p class="lede">Agents run the reporter's own SQL on the real release you name. What runs prove becomes team memory.</p>
     </div>
+  </div>
+  <div class="wrap"><div id="answer" aria-live="polite"></div></div>
+  <div class="wrap askwrap">
     <form class="ask" id="askForm" novalidate>
+      <p class="ask-title">Ask about your bug</p>
       <div class="ask-row">
         <div class="field grow">
           <label for="ref">yugabyte-db issue <span class="hint">number or link</span></label>
@@ -52,7 +56,6 @@
       <div class="examples" id="examples" aria-label="Examples"></div>
     </form>
   </div>
-  <div class="wrap"><div id="answer" aria-live="polite"></div></div>
 </section>
 
 <section class="view" id="v-proofs" hidden>
@@ -69,8 +72,7 @@
 <section class="view" id="v-curator" hidden>
   <div class="wrap">
     <h2>Curator: what becomes team truth</h2>
-    <p class="lede">The prover writes each verdict as a <b>private</b> Meko memory. Nothing reaches the team until a human reads the run and promotes it. <b>Approve</b> calls <code>memory_promote</code>: the Learning moves into the datapack's Collective Memory, where every member's agents read it. That step is one-way. <b>Reject</b> keeps it private and the answerer stops calling it proven.</p>
-    <p class="demo-note">In this public demo, you are the curator.</p>
+    <p class="lede">Each proof starts as a <b>private</b> Meko memory. <b>Approve</b> promotes it into the datapack's Collective Memory with <code>memory_promote</code>, one-way; <b>Reject</b> keeps it private. In this public demo, you are the curator.</p>
     <div id="curatorList"></div>
   </div>
 </section>
