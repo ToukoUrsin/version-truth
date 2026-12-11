@@ -1,6 +1,6 @@
 {
- "commit": "01c866d0dce154db6a8fabe09be616123f4b71df",
- "measured_at": "2026-12-11T15:33Z",
+ "commit": "cdc8686b5086efe0d558c4fdaef1889e3cf8695e",
+ "measured_at": "2026-12-11T17:41Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -32,11 +32,11 @@
   "acc": 0.4296
  },
  "corpus": {
-  "issues_run": 79,
-  "issues_with_proof": 46,
-  "proven_pairs": 179,
-  "runs": 334,
-  "releases_run": 70
+  "issues_run": 275,
+  "issues_with_proof": 174,
+  "proven_pairs": 682,
+  "runs": 1144,
+  "releases_run": 81
  },
  "meko": {
   "n_pairs": 55,
