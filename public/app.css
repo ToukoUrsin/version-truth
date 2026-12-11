@@ -314,3 +314,44 @@ table.q td.mono{font-family:var(--mono)}
 .lcard .tstrip{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .lcard .tstrip .fixes{margin:0}
 .lcard .ltitle a{color:var(--ink)}
+/* r5 polish: one hero per screen, darker small text, one light theme */
+:root{--ink-3:#5A554A}
+.hint{font-size:14px}
+h1{font-size:clamp(30px,3.4vw,46px)}
+.hero{padding-top:26px;padding-bottom:8px}
+.hero .lede{font-size:17px;margin-top:8px}
+.verdict{font-size:clamp(30px,4.6vw,64px);letter-spacing:-.02em;line-height:1.02}
+.verdict .rel{background:none;padding:0;font-size:.86em}
+.stamp{transform:none;border-width:2px;font-size:18px;padding:6px 12px}
+.strip.big .cell{width:96px;height:104px;font-size:17px}
+.speed{white-space:nowrap;letter-spacing:0}
+.issue-line,.recorded{font-size:14px;color:var(--ink-2)}
+.lcard .meta,.trow .meta{font-size:13px}
+.lcard .acts button.approve:not(.first){background:transparent;color:var(--ok);border:1.5px solid var(--ok)}
+#pendingCount{min-width:2.6em;text-align:center}
+.numbers{background:var(--paper);color:var(--ink);border-top:1px solid var(--rule)}
+.numbers h2{color:var(--ink)} .numbers .lede{color:var(--ink-2)}
+.numbers h3.mh{color:var(--ink)}
+.bignum{border-top-color:var(--rule-2)}
+.bignum.hero-n b{color:var(--ok)}
+.bignum b{color:var(--ink)} .bignum b small{color:var(--ink-3)} .bignum span{color:var(--ink-2)}
+.bar .track{background:#E7E1D3} .bar .fill{background:#8F887A} .bar.ours .fill{background:var(--ok)}
+.numbers .fine{color:var(--ink-3)} .numbers .fine a{color:var(--ink)}
+.numbers td,.numbers th{border-bottom-color:var(--rule)} .numbers th{color:var(--ink-3)}
+.unp-line{color:var(--ink-2)!important}
+button.more{margin-top:12px}
+@media (max-width:600px){
+  .strip.big{gap:10px 12px}
+  .strip.big .cell{width:48px;height:56px;font-size:11.5px;padding-bottom:6px;border-radius:6px}
+  .strip.big .cells{gap:4px}
+  pre.log{white-space:pre-wrap;overflow-wrap:anywhere}
+  pre.log .hit{display:block}
+  header.top .wrap{flex-wrap:wrap;height:auto;padding-top:6px;padding-bottom:4px;gap:0 10px}
+  .mark{min-height:44px;min-width:44px}
+  .mark .mt-name{display:inline;font-size:16px}
+  header.top .scope{display:none}
+  nav.tabs{width:100%;margin-left:0;justify-content:space-between}
+  nav.tabs a{padding:10px 6px;min-height:44px;display:inline-flex;align-items:center}
+  .proof-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .proof-stats b{font-size:28px!important}
+}

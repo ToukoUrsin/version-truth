@@ -6,7 +6,7 @@ Live: https://version-truth-yb.fly.dev · Film: coming · Every number below com
 
 You give a yugabyte-db issue (number, link, or a pasted bug report) and the release you run. Version Truth answers one of two ways:
 
-- **PROVEN.** An agent ran the reporter's own SQL on that exact YugabyteDB release build (the public release tarball, one node) and a judge read the output. The answer shows the run log, the script, and the release strip of every build that script ran on. It is read back from a Meko Learning, not from a model.
+- **PROVEN.** An agent ran a script built from the reporter's own SQL (plus a self-check) on that exact YugabyteDB release build (the public release tarball, one node) and a judge read the output. The answer shows the run log, the script, and the release strip of every build that script ran on. It is read back from a Meko Learning, not from a model.
 - **UNPROVEN.** No run covers that release yet. You still get the model's answer, marked as a proposal, and a prover job is queued in Postgres. When the run lands it becomes a private Meko Learning; a human approves it on the curator page and it is promoted to Collective Memory, where a second agent can use it.
 
 ## Does it work?

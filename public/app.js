@@ -113,10 +113,12 @@ function card(r) {
 
 const HIT = /(WARNING|ERROR|FATAL|PANIC|server closed|terminated abnormally|\bBUG\b|wrong result|TRAP)/i;
 function logHtml(t, v) { return String(t || '').split('\n').map(l => v !== 'OK' && v !== 'NA' && HIT.test(l) && !/^\s*(--|SET |SELECT |CREATE |INSERT |DROP |\\|Test complete|#|echo )/i.test(l) ? '<span class="hit">' + esc(l) + '</span>' : esc(l)).join('\n'); }
-function scrollLogs(root) { root.querySelectorAll('pre.log').forEach(p => { const h = p.querySelector('.hit'); if (h && p.offsetParent) p.scrollTop = Math.max(0, h.offsetTop - p.offsetTop - 14); }); }
+function scrollLogs(root) { root.querySelectorAll('pre.log').forEach(p => { const h = p.querySelector('.hit'); if (h && p.offsetParent) p.scrollTop = Math.max(0, h.offsetTop - p.offsetTop - 14 - 2 * 19); }); }
 document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details') && e.target.open) scrollLogs(e.target); }, true);
 // ---------- proofs ----------
 let proofsCache = null;
+let proofsAll = false;
+document.addEventListener('click', e => { if (e.target.id === 'moreProofs') { proofsAll = true; loadProofs(); } });
 async function loadProofs() {
   if (!proofsCache) { $('#matrix').innerHTML = '<div class="spinner"><i></i>Loading proofs...</div>'; proofsCache = await api('/api/proofs'); }
   const { stats, proofs } = proofsCache;
@@ -129,7 +131,8 @@ async function loadProofs() {
   const head = '<div class="mhead" style="grid-template-columns:' + cols + '"><span></span><span>Issue</span>' + LN.map(l => '<span>' + esc(l) + '</span>').join('') + '</div>';
   const rowHtml = p => '<a class="mrow g" style="grid-template-columns:' + cols + '" href="/issue/' + p.issue + '" data-nav><span class="n">#' + p.issue + '</span><span class="t" title="' + esc(p.title) + '">' + esc(p.title) + '</span>' + LN.map(l => '<span class="gc">' + p.strip.filter(s => s.line === l).sort((a, b) => cmpV(a.release, b.release)).map(s => '<i class="cell ' + s.verdict + '" title="' + esc(s.release + ': ' + (VWORD[s.verdict] || s.verdict)) + '"></i>').join('') + '</span>').join('') + '<span class="mob">' + stripHtml(p.strip, null, true) + '</span></a>';
   const rest = rows.filter(p => !settled(p));
-  $('#matrix').innerHTML = head + rows.filter(settled).map(rowHtml).join('') + (rest.length ? '<details class="fold"><summary>' + rest.length + ' more issues where no run could settle it</summary>' + rest.map(rowHtml).join('') + '</details>' : '');
+  const S_ = rows.filter(settled), shownP = proofsAll ? S_ : S_.slice(0, 20);
+  $('#matrix').innerHTML = head + shownP.map(rowHtml).join('') + (S_.length > shownP.length ? '<button class="ghost more" id="moreProofs">Show all ' + S_.length + ' proven issues</button>' : '') + (rest.length ? '<details class="fold"><summary>' + rest.length + ' more issues where no run could settle it</summary>' + rest.map(rowHtml).join('') + '</details>' : '');
 }
 async function loadIssue(n) {
   $('#issueView').innerHTML = '<div class="spinner"><i></i>Loading #' + n + '...</div>';
@@ -157,8 +160,8 @@ async function loadCurator() {
     const p = byIss.get(String(l.issue));
     const zone = l.state === 'promoted' ? '<span class="zone promoted">in Collective Memory</span>' : l.state === 'rejected' ? '<span class="zone rejected">rejected</span>' : '<span class="zone private">private</span>';
     return '<div class="lcard" data-id="' + l.memory_id + '"><div><div class="ltitle">' + zone + ' <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + ' ' + esc(l.title || '') + '</a></div>' + (p ? '<div class="tstrip">' + stripHtml(p.strip, null, true) + fixChips(p.windows) + '</div>' : '<div class="ltext">' + esc(short(l.text)) + '</div>') + '<div class="meta">memory ' + l.memory_id.slice(0, 8) + ' · written by prover ' + ago(l.written_at) + (l.supersedes ? ' · supersedes ' + l.supersedes.slice(0, 8) : '') + (l.decided_at ? ' · ' + l.state + ' ' + ago(l.decided_at) + ' by ' + esc(l.decided_by) : '') + (l.note ? ' · note: ' + esc(l.note) : '') + '</div></div>' +
-      (l.state === 'private' ? '<div class="acts"><a class="hint" href="/issue/' + l.issue + '" data-nav>read the runs</a><button class="approve" data-act="approve">Approve for the team</button><button class="reject" data-act="reject">Reject</button></div>' : '<div></div>') + '</div>';
-  }).join('') + (learnings.length > shown.length ? '<button class="ghost more" id="moreLearnings">Show ' + (learnings.length - shown.length) + ' more</button>' : '');
+      (l.state === 'private' ? '<div class="acts"><a class="hint" href="/issue/' + l.issue + '" data-nav>read the runs</a><button class="approve' + (l === shown.find(x => x.state === 'private') ? ' first' : '') + '" data-act="approve">Approve for the team</button><button class="reject" data-act="reject">Reject</button></div>' : '<div></div>') + '</div>';
+  }).join('') + (learnings.length > shown.length ? '<button class="ghost more" id="moreLearnings">Show all ' + learnings.length + ' Learnings</button>' : '');
 }
 let curatorAll = false;
 $('#curatorList').addEventListener('click', async e => {
