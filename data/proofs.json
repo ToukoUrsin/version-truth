@@ -6,7 +6,8 @@
   "up3/corpus/s1",
   "up3/corpus/s2",
   "up3/corpus/s3",
-  "up3/queue/q202612111822"
+  "up3/queue/q202612111822",
+  "up3/queue/q202612112211"
  ],
  "proofs": {
   "24819": {
@@ -67,11 +68,18 @@
      "batch": "up3/baseline",
      "script_sha": "540e7c57f49e"
     },
+    "2024.2.11.0": {
+     "verdict": "OK",
+     "secs": 1,
+     "excerpt": "-- Repro for YugabyteDB issue #24819\n-- WARNING: relcache reference leak from query against table with expression-based index\nSET client_min_messages = WARNING;\nSET\nDROP TABLE IF EXISTS t CASCADE;\nDROP TABLE\nCREATE TABLE t (a int, b int);\nCREATE TABLE\nCREATE INDEX t_expr_idx ON t ((a % 10) ASC);\nCREATE INDEX\n-- Enable the new CBO which triggers the bug\nSET yb_enable_base_scans_cost_model = on;\nSET\n-- Reset client_min_messages to see WARNINGs\nSET client_min_messages = WARNING;\nSET\n-- This query should trigger the WARNING on buggy versions\nSELECT 'Running SELECT with expression index active:' AS test_step;\n                  test_step                   \n----------------------------------------------\n Running SELECT with expression index active:\n(1 row)\n\nSELECT * FROM t WHERE a % 10 = 0;\n a | b \n---+---\n(0 rows)\n\n-- EXPLAIN also triggers it\nSELECT 'Running EXPLAIN with expression index active:' AS test_step;\n                   test_step                   \n-----------------------------------------------\n Running EXPLAIN with expression index active:\n(1 row)\n\nEXPLAIN SELECT * FROM t WHERE a % 10 = 0;\n                              QUERY PLAN                              \n----------------------------------------------------------------------\n Index Scan using t_expr_idx on t  (cost=40.03..68.43 rows=5 width=8)\n   Index Cond: ((a % 10) = 0)\n(2 rows)\n\n-- If WARNING appeared above, it's BUG. If no WARNING, it's OK.\nSELECT 'Test complete: check output above for WARNING relcache reference leak' AS result;\n                                result                                 \n-----------------------------------------------------------------------\n Test complete: check output above for WARNING relcache reference leak\n(1 row)\n\nHARNESS_META release=2024.2.11.0 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "540e7c57f49e"
+    },
     "2026.1.3.2": {
      "verdict": "OK",
      "secs": 1,
      "excerpt": "-- Repro for YugabyteDB issue #24819\n-- WARNING: relcache reference leak from query against table with expression-based index\nSET client_min_messages = WARNING;\nSET\nDROP TABLE IF EXISTS t CASCADE;\nDROP TABLE\nCREATE TABLE t (a int, b int);\nCREATE TABLE\nCREATE INDEX t_expr_idx ON t ((a % 10) ASC);\nCREATE INDEX\n-- Enable the new CBO which triggers the bug\nSET yb_enable_base_scans_cost_model = on;\nSET\n-- Reset client_min_messages to see WARNINGs\nSET client_min_messages = WARNING;\nSET\n-- This query should trigger the WARNING on buggy versions\nSELECT 'Running SELECT with expression index active:' AS test_step;\n                  test_step                   \n----------------------------------------------\n Running SELECT with expression index active:\n(1 row)\n\nSELECT * FROM t WHERE a % 10 = 0;\n a | b \n---+---\n(0 rows)\n\n-- EXPLAIN also triggers it\nSELECT 'Running EXPLAIN with expression index active:' AS test_step;\n                   test_step                   \n-----------------------------------------------\n Running EXPLAIN with expression index active:\n(1 row)\n\nEXPLAIN SELECT * FROM t WHERE a % 10 = 0;\n                              QUERY PLAN                              \n----------------------------------------------------------------------\n Index Scan using t_expr_idx on t  (cost=48.07..48.26 rows=5 width=8)\n   Index Cond: ((a % 10) = 0)\n(2 rows)\n\n-- If WARNING appeared above, it's BUG. If no WARNING, it's OK.\nSELECT 'Test complete: check output above for WARNING relcache reference leak' AS result;\n                                result                                 \n-----------------------------------------------------------------------\n Test complete: check output above for WARNING relcache reference leak\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/queue/q202612111822",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "540e7c57f49e"
     }
    },
@@ -103,6 +111,7 @@
     "2024.2.1.0": "BUG",
     "2024.2.2.5": "BUG",
     "2024.2.3.0": "OK",
+    "2024.2.11.0": "OK",
     "2026.1.3.2": "OK"
    }
   },
@@ -398,12 +407,19 @@
      "batch": "up3/baseline",
      "script_sha": "bfe06ad91336"
     },
+    "2026.1.0.0": {
+     "verdict": "OK",
+     "secs": 0,
+     "excerpt": "-- Check for duplicate wait_event_code values in yb_wait_event_desc\n-- Bug: different wait_event classes share same wait_event_code due to component byte being zeroed\n\\echo 'Checking if yb_wait_event_desc view exists...'\nChecking if yb_wait_event_desc view exists...\nSELECT COUNT(*) AS view_exists FROM information_schema.views WHERE table_name = 'yb_wait_event_desc';\n view_exists \n-------------\n           1\n(1 row)\n\n\\echo 'Total rows in yb_wait_event_desc:'\nTotal rows in yb_wait_event_desc:\nSELECT COUNT(*) AS total_rows FROM yb_wait_event_desc;\n total_rows \n------------\n        316\n(1 row)\n\n\\echo 'Duplicate wait_event_code values (same code for multiple different events):'\nDuplicate wait_event_code values (same code for multiple different events):\nSELECT wait_event_code, COUNT(*) AS cnt,\n       array_agg(wait_event_class ORDER BY wait_event_class) AS classes,\n       array_agg(wait_event ORDER BY wait_event) AS events\nFROM yb_wait_event_desc\nGROUP BY wait_event_code\nHAVING COUNT(*) > 1\nORDER BY cnt DESC, wait_event_code\nLIMIT 20;\n wait_event_code | cnt | classes | events \n-----------------+-----+---------+--------\n(0 rows)\n\n\\echo 'BUG CHECK: 0 = OK, >0 = BUG (duplicate wait_event_codes)'\nBUG CHECK: 0 = OK, >0 = BUG (duplicate wait_event_codes)\nSELECT\n  CASE\n    WHEN COUNT(*) > 0 THEN 'BUG: ' || COUNT(*) || ' wait_event_code(s) are duplicated across different wait events'\n    ELSE 'OK: no duplicate wait_event_codes found'\n  END AS bug_status\nFROM (\n  SELECT wait_event_code\n  FROM yb_wait_event_desc\n  GROUP BY wait_event_code\n  HAVING COUNT(*) > 1\n) dups;\n               bug_status                \n-----------------------------------------\n OK: no duplicate wait_event_codes found\n(1 row)\n\nHARNESS_META release=2026.1.0.0 rc=0 secs=0 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "e723d5a4e61d"
+    },
     "2026.1.3.2": {
      "verdict": "OK",
      "secs": 1,
-     "excerpt": "-- Check for duplicate wait_event_code values in yb_wait_event_desc\n-- The bug: different wait_event_class entries share the same wait_event_code\n-- First, check if the view exists\n\\echo 'Checking if yb_wait_event_desc view exists...'\nChecking if yb_wait_event_desc view exists...\nSELECT COUNT(*) AS view_exists FROM information_schema.views WHERE table_name = 'yb_wait_event_desc';\n view_exists \n-------------\n           1\n(1 row)\n\n-- Show all rows from yb_wait_event_desc\n\\echo 'All wait event descriptions:'\nAll wait event descriptions:\nSELECT wait_event_class, wait_event_type, wait_event, wait_event_code\nFROM yb_wait_event_desc\nORDER BY wait_event_code, wait_event_class;\n wait_event_class | wait_event_type |                wait_event                | wait_event_code \n------------------+-----------------+------------------------------------------+-----------------\n YSQLQuery        | Cpu             | OnCpu_Active                             |               0\n TServerWait      | RPCWait         | CatalogRead                              |               1\n TServerWait      | RPCWait         | IndexRead                                |               2\n TServerWait      | RPCWait         | TableRead                                |               3\n TServerWait      | RPCWait         | StorageFlush                             |               4\n TServerWait      | RPCWait         | CatalogWrite                             |               5\n TServerWait      | RPCWait         | IndexWrite                               |               6\n TServerWait      | RPCWait         | TableWrit\n... [27672 characters cut] ...\n     |      4110417932\n TabletWait       | DiskIO          | RemoteBootstrap_ReadDataFromFile         |      4110417933\n TabletWait       | WaitOnCondition | RemoteBootstrap_RateLimiter              |      4110417934\n TabletWait       | WaitOnCondition | WaitForReadTime                          |      4110417935\n TabletWait       | DiskIO          | Snapshot_WaitingForFlush                 |      4110417936\n TabletWait       | DiskIO          | Snapshot_CleanupSnapshotDir              |      4110417937\n TabletWait       | DiskIO          | Snapshot_RestoreCheckpoint               |      4110417938\n TabletWait       | RPCWait         | XCluster_WaitingForGetChanges            |      4110417939\n TabletWait       | WaitOnHARNESS_META release=2026.1.3.2 rc=141 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline",
-     "script_sha": "bfe06ad91336"
+     "excerpt": "-- Check for duplicate wait_event_code values in yb_wait_event_desc\n-- Bug: different wait_event classes share same wait_event_code due to component byte being zeroed\n\\echo 'Checking if yb_wait_event_desc view exists...'\nChecking if yb_wait_event_desc view exists...\nSELECT COUNT(*) AS view_exists FROM information_schema.views WHERE table_name = 'yb_wait_event_desc';\n view_exists \n-------------\n           1\n(1 row)\n\n\\echo 'Total rows in yb_wait_event_desc:'\nTotal rows in yb_wait_event_desc:\nSELECT COUNT(*) AS total_rows FROM yb_wait_event_desc;\n total_rows \n------------\n        319\n(1 row)\n\n\\echo 'Duplicate wait_event_code values (same code for multiple different events):'\nDuplicate wait_event_code values (same code for multiple different events):\nSELECT wait_event_code, COUNT(*) AS cnt,\n       array_agg(wait_event_class ORDER BY wait_event_class) AS classes,\n       array_agg(wait_event ORDER BY wait_event) AS events\nFROM yb_wait_event_desc\nGROUP BY wait_event_code\nHAVING COUNT(*) > 1\nORDER BY cnt DESC, wait_event_code\nLIMIT 20;\n wait_event_code | cnt | classes | events \n-----------------+-----+---------+--------\n(0 rows)\n\n\\echo 'BUG CHECK: 0 = OK, >0 = BUG (duplicate wait_event_codes)'\nBUG CHECK: 0 = OK, >0 = BUG (duplicate wait_event_codes)\nSELECT\n  CASE\n    WHEN COUNT(*) > 0 THEN 'BUG: ' || COUNT(*) || ' wait_event_code(s) are duplicated across different wait events'\n    ELSE 'OK: no duplicate wait_event_codes found'\n  END AS bug_status\nFROM (\n  SELECT wait_event_code\n  FROM yb_wait_event_desc\n  GROUP BY wait_event_code\n  HAVING COUNT(*) > 1\n) dups;\n               bug_status                \n-----------------------------------------\n OK: no duplicate wait_event_codes found\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "e723d5a4e61d"
     }
    },
    "release_notes": [
@@ -421,6 +437,7 @@
    "proven": {
     "2025.1.0.1": "BUG",
     "2025.1.1.1": "OK",
+    "2026.1.0.0": "OK",
     "2026.1.3.2": "OK"
    }
   },
@@ -545,6 +562,13 @@
      "batch": "up3/queue/q202612111822",
      "script_sha": "91a4dd73334b"
     },
+    "2025.2.3.1": {
+     "verdict": "BUG",
+     "secs": 22,
+     "excerpt": "-- Setup from comment by qvad (smaller repro)\nCREATE TABLE t(id INT PRIMARY KEY, a INT, b INT, c INT);\nCREATE TABLE\nINSERT INTO t(id,a,b,c)\n  SELECT g, g % 50,\n         CASE WHEN g % 7 = 0 THEN NULL ELSE g % 40 END,\n         (g % 25) - 5\n  FROM generate_series(0,3999) g;\nINSERT 0 4000\nCREATE INDEX t_ab ON t(a, b);\nCREATE INDEX\nCREATE INDEX t_pc ON t(c) WHERE c > 0;\nCREATE INDEX\n-- Ground truth: seq scan\nSET yb_enable_bitmapscan = off;\nSET\nSELECT count(*) AS seqscan_count, coalesce(SUM(c),0) AS seqscan_sum\n  FROM t WHERE b IS NOT NULL OR c > 2;\n seqscan_count | seqscan_sum \n---------------+-------------\n          3817 |       28275\n(1 row)\n\n-- Expected: count=3817, sum=28275 (or whatever the seq scan gives)\n-- Bitmap scan\nSET yb_enable_bitmapscan = on;\nSET\nSELECT count(*) AS bitmap_count, coalesce(SUM(c),0) AS bitmap_sum\n  FROM t WHERE b IS NOT NULL OR c > 2;\n bitmap_count | bitmap_sum \n--------------+------------\n         3817 |      28275\n(1 row)\n\n-- BUG if bitmap_count != seqscan_count\n-- Self-checking: compare the two\nSET yb_enable_bitmapscan = off;\nSET\nCREATE TEMP TABLE seq_result AS\n  SELECT count(*) AS cnt, coalesce(SUM(c),0) AS sm\n  FROM t WHERE b IS NOT NULL OR c > 2;\nSELECT 1\nSET yb_enable_bitmapscan = on;\nSET\nCREATE TEMP TABLE bmp_result AS\n  SELECT count(*) AS cnt, coalesce(SUM(c),0) AS sm\n  FROM t WHERE b IS NOT NULL OR c > 2;\nSELECT 1\nSELECT\n  s.cnt AS seq_count,\n  b.cnt AS bitmap_count,\n  s.sm  AS seq_sum,\n  b.sm  AS bitmap_sum,\n  CASE WHEN s.cnt = b.cnt AND s.sm = b.sm\n       THEN 'OK: bitmap matches seqscan'\n       ELSE 'BUG: bitmap result differs from seqsc\n... [2865 characters cut] ...\nE\n       ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n        OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n       AND (NOT (y BETWEEN 51 AND 74)))\n  ) u) uc,\n  (SELECT count(*) AS not_between_count\n     FROM a\n    WHERE ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n           OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n      AND (NOT (y BETWEEN 51 AND 74))) nbc;\n               metamorphic_verdict                |                   not_between_verdict                    \n--------------------------------------------------+----------------------------------------------------------\n BUG: metamorphic union wrong (expected 1, got 2) | BUG: NOT BETWEEN returned wrong rows (expected 0, got 1)\n(1 row)\n\nHARNESS_META release=2025.2.3.1 rc=0 secs=22 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "c54d6183c351"
+    },
     "2025.2.4.1": {
      "verdict": "BUG",
      "secs": 27,
@@ -575,10 +599,10 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 24,
-     "excerpt": "-- Force bitmap scan to exercise the bug code path\n-- Use pg_hint_plan-style hints to ensure BitmapOr plan is chosen\n-- Repro from last comment (float4 type triggers recheck, bug not fixed by other PRs)\nCREATE TABLE test (a float4, b INT, c INT);\nCREATE TABLE\nINSERT INTO test (a, b, c)\n  SELECT s::float4/10, s, s % 10 FROM generate_series(1,40) s;\nINSERT 0 40\nCREATE INDEX test_a ON test (a ASC);\nCREATE INDEX\nCREATE INDEX test_b_c ON test (b ASC) INCLUDE (c) WHERE c > 2;\nCREATE INDEX\n-- Ground truth with seq scan\nSET yb_enable_bitmapscan = off;\nSET\nSELECT count(*) AS seqscan_count FROM test WHERE a = 0.4 OR c > 5;\n seqscan_count \n---------------\n            16\n(1 row)\n\n-- Expected: 16 (a=0.4 means s=4, plus c>5: s=6,7,8,9,16,17,18,19,26,27,28,29,36,37,38,39 = 16 rows)\n-- Bitmap scan forced via SET\nSET yb_enable_bitmapscan = on;\nSET\n-- Force bitmap scan using hint\n/*+ BitmapScan(test) */ SELECT count(*) AS bitmap_count FROM test WHERE a = 0.4 OR c > 5;\n bitmap_count \n--------------\n           16\n(1 row)\n\n-- BUG if bitmap_count != 16\n-- Self-checking comparison\nSET yb_enable_bitmapscan = off;\nSET\nCREATE TEMP TABLE seq_res AS\n  SELECT count(*) AS cnt FROM test WHERE a = 0.4 OR c > 5;\nSELECT 1\nSET yb_enable_bitmapscan = on;\nSET\nCREATE TEMP TABLE bmp_res AS\n  SELECT /*+ BitmapScan(test) */ count(*) AS cnt FROM test WHERE a = 0.4 OR c > 5;\nSELECT 1\nSELECT\n  s.cnt AS seq_count,\n  b.cnt AS bitmap_count,\n  CASE WHEN s.cnt = b.cnt\n       THEN 'OK: bitmap matches seqscan'\n       ELSE 'BUG: bitmap result differs from seqscan (expected ' || s.cnt || ' got ' || b.cnt || ')'\n  END AS verdi\n... [3684 characters cut] ...\n AS union_count FROM (\n    (SELECT id FROM a WHERE\n       ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n        OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n       AND (y BETWEEN 51 AND 74))\n    UNION ALL\n    (SELECT id FROM a WHERE\n       ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n        OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n       AND (NOT (y BETWEEN 51 AND 74)))\n  ) u) uc,\n  (SELECT count(*) AS not_between_count\n     FROM a\n    WHERE ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n           OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n      AND (NOT (y BETWEEN 51 AND 74))) nbc;\n      original_verdict      \n----------------------------\n OK: original issue correct\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=24 alive_after=1 restarted=0\n",
-     "batch": "up3/queue/q202612111822",
-     "script_sha": "91a4dd73334b"
+     "secs": 4,
+     "excerpt": "-- Setup from comment by qvad (smaller repro)\nCREATE TABLE t(id INT PRIMARY KEY, a INT, b INT, c INT);\nCREATE TABLE\nINSERT INTO t(id,a,b,c)\n  SELECT g, g % 50,\n         CASE WHEN g % 7 = 0 THEN NULL ELSE g % 40 END,\n         (g % 25) - 5\n  FROM generate_series(0,3999) g;\nINSERT 0 4000\nCREATE INDEX t_ab ON t(a, b);\nCREATE INDEX\nCREATE INDEX t_pc ON t(c) WHERE c > 0;\nCREATE INDEX\n-- Ground truth: seq scan\nSET yb_enable_bitmapscan = off;\nSET\nSELECT count(*) AS seqscan_count, coalesce(SUM(c),0) AS seqscan_sum\n  FROM t WHERE b IS NOT NULL OR c > 2;\n seqscan_count | seqscan_sum \n---------------+-------------\n          3817 |       28275\n(1 row)\n\n-- Expected: count=3817, sum=28275 (or whatever the seq scan gives)\n-- Bitmap scan\nSET yb_enable_bitmapscan = on;\nSET\nSELECT count(*) AS bitmap_count, coalesce(SUM(c),0) AS bitmap_sum\n  FROM t WHERE b IS NOT NULL OR c > 2;\n bitmap_count | bitmap_sum \n--------------+------------\n         3817 |      28275\n(1 row)\n\n-- BUG if bitmap_count != seqscan_count\n-- Self-checking: compare the two\nSET yb_enable_bitmapscan = off;\nSET\nCREATE TEMP TABLE seq_result AS\n  SELECT count(*) AS cnt, coalesce(SUM(c),0) AS sm\n  FROM t WHERE b IS NOT NULL OR c > 2;\nSELECT 1\nSET yb_enable_bitmapscan = on;\nSET\nCREATE TEMP TABLE bmp_result AS\n  SELECT count(*) AS cnt, coalesce(SUM(c),0) AS sm\n  FROM t WHERE b IS NOT NULL OR c > 2;\nSELECT 1\nSELECT\n  s.cnt AS seq_count,\n  b.cnt AS bitmap_count,\n  s.sm  AS seq_sum,\n  b.sm  AS bitmap_sum,\n  CASE WHEN s.cnt = b.cnt AND s.sm = b.sm\n       THEN 'OK: bitmap matches seqscan'\n       ELSE 'BUG: bitmap result differs from seqsc\n... [2708 characters cut] ...\nERE v <= 72))\n        OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n       AND (y BETWEEN 51 AND 74))\n    UNION ALL\n    (SELECT id FROM a WHERE\n       ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n        OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n       AND (NOT (y BETWEEN 51 AND 74)))\n  ) u) uc,\n  (SELECT count(*) AS not_between_count\n     FROM a\n    WHERE ((EXISTS (SELECT 1 FROM b WHERE v <= 72))\n           OR (EXISTS (SELECT 1 FROM b WHERE b.fk = a.id AND v <= 83)))\n      AND (NOT (y BETWEEN 51 AND 74))) nbc;\n      metamorphic_verdict      |   not_between_verdict   \n-------------------------------+-------------------------\n OK: metamorphic union correct | OK: NOT BETWEEN correct\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=4 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "c54d6183c351"
     }
    },
    "release_notes": [
@@ -617,6 +641,7 @@
     "2024.2.10.0": "OK",
     "2024.2.11.0": "OK",
     "2025.1.0.0": "BUG",
+    "2025.2.3.1": "BUG",
     "2025.2.4.1": "BUG",
     "2025.2.5.1": "OK",
     "2026.1.0.1": "BUG",
@@ -1947,6 +1972,20 @@
    "ran_as_intended": true,
    "batch": "up3/baseline",
    "runs": {
+    "2025.2.4.1": {
+     "verdict": "BUG",
+     "secs": 25,
+     "excerpt": "-- Repro for DISTINCT over join returning duplicate rows\nCREATE TABLE u(k int);\nCREATE TABLE\nCREATE TABLE t(a int);\nCREATE TABLE\nCREATE INDEX ON u(k ASC);\nCREATE INDEX\nCREATE INDEX ON t(a ASC);\nCREATE INDEX\nINSERT INTO u VALUES (1), (1), (2), (2), (3), (3);\nINSERT 0 6\nINSERT INTO t VALUES (10), (10), (20), (20), (30), (30);\nINSERT 0 6\n-- The query that should return exactly 3 rows (1, 2, 3) but on buggy versions returns 9 rows\nSELECT DISTINCT u.k FROM u, (SELECT DISTINCT a FROM t) s ORDER BY u.k;\n k \n---\n 1\n 1\n 1\n 2\n 2\n 2\n 3\n 3\n 3\n(9 rows)\n\n-- Self-check: count distinct k values; correct = 3, buggy = 9\nSELECT count(*) AS row_count,\n       CASE WHEN count(*) = 3 THEN 'OK: correct distinct count' ELSE 'BUG: duplicate rows returned, count=' || count(*) END AS verdict\nFROM (\n  SELECT DISTINCT u.k FROM u, (SELECT DISTINCT a FROM t) s\n) sub;\n row_count |                verdict                \n-----------+---------------------------------------\n         9 | BUG: duplicate rows returned, count=9\n(1 row)\n\nHARNESS_META release=2025.2.4.1 rc=0 secs=25 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "ccbaf07854e3"
+    },
+    "2025.2.5.1": {
+     "verdict": "BUG",
+     "secs": 21,
+     "excerpt": "-- Repro for DISTINCT over join returning duplicate rows\nCREATE TABLE u(k int);\nCREATE TABLE\nCREATE TABLE t(a int);\nCREATE TABLE\nCREATE INDEX ON u(k ASC);\nCREATE INDEX\nCREATE INDEX ON t(a ASC);\nCREATE INDEX\nINSERT INTO u VALUES (1), (1), (2), (2), (3), (3);\nINSERT 0 6\nINSERT INTO t VALUES (10), (10), (20), (20), (30), (30);\nINSERT 0 6\n-- The query that should return exactly 3 rows (1, 2, 3) but on buggy versions returns 9 rows\nSELECT DISTINCT u.k FROM u, (SELECT DISTINCT a FROM t) s ORDER BY u.k;\n k \n---\n 1\n 1\n 1\n 2\n 2\n 2\n 3\n 3\n 3\n(9 rows)\n\n-- Self-check: count distinct k values; correct = 3, buggy = 9\nSELECT count(*) AS row_count,\n       CASE WHEN count(*) = 3 THEN 'OK: correct distinct count' ELSE 'BUG: duplicate rows returned, count=' || count(*) END AS verdict\nFROM (\n  SELECT DISTINCT u.k FROM u, (SELECT DISTINCT a FROM t) s\n) sub;\n row_count |                verdict                \n-----------+---------------------------------------\n         9 | BUG: duplicate rows returned, count=9\n(1 row)\n\nHARNESS_META release=2025.2.5.1 rc=0 secs=21 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "ccbaf07854e3"
+    },
     "2025.2.5.2": {
      "verdict": "BUG",
      "secs": 19,
@@ -1959,6 +1998,13 @@
      "secs": 17,
      "excerpt": "-- Repro for DISTINCT over join returning duplicate rows\nCREATE TABLE u(k int);\nCREATE TABLE\nCREATE TABLE t(a int);\nCREATE TABLE\nCREATE INDEX ON u(k ASC);\nCREATE INDEX\nCREATE INDEX ON t(a ASC);\nCREATE INDEX\nINSERT INTO u VALUES (1), (1), (2), (2), (3), (3);\nINSERT 0 6\nINSERT INTO t VALUES (10), (10), (20), (20), (30), (30);\nINSERT 0 6\n-- The query that should return exactly 3 rows (1, 2, 3) but on buggy versions returns 9 rows\nSELECT DISTINCT u.k FROM u, (SELECT DISTINCT a FROM t) s ORDER BY u.k;\n k \n---\n 1\n 2\n 3\n(3 rows)\n\n-- Self-check: count distinct k values; correct = 3, buggy = 9\nSELECT count(*) AS row_count,\n       CASE WHEN count(*) = 3 THEN 'OK: correct distinct count' ELSE 'BUG: duplicate rows returned, count=' || count(*) END AS verdict\nFROM (\n  SELECT DISTINCT u.k FROM u, (SELECT DISTINCT a FROM t) s\n) sub;\n row_count |          verdict           \n-----------+----------------------------\n         3 | OK: correct distinct count\n(1 row)\n\nHARNESS_META release=2025.2.6.0 rc=0 secs=17 alive_after=1 restarted=0\n",
      "batch": "up3/baseline",
+     "script_sha": "ccbaf07854e3"
+    },
+    "2025.2.8.0": {
+     "verdict": "OK",
+     "secs": 21,
+     "excerpt": "-- Repro for DISTINCT over join returning duplicate rows\nCREATE TABLE u(k int);\nCREATE TABLE\nCREATE TABLE t(a int);\nCREATE TABLE\nCREATE INDEX ON u(k ASC);\nCREATE INDEX\nCREATE INDEX ON t(a ASC);\nCREATE INDEX\nINSERT INTO u VALUES (1), (1), (2), (2), (3), (3);\nINSERT 0 6\nINSERT INTO t VALUES (10), (10), (20), (20), (30), (30);\nINSERT 0 6\n-- The query that should return exactly 3 rows (1, 2, 3) but on buggy versions returns 9 rows\nSELECT DISTINCT u.k FROM u, (SELECT DISTINCT a FROM t) s ORDER BY u.k;\n k \n---\n 1\n 2\n 3\n(3 rows)\n\n-- Self-check: count distinct k values; correct = 3, buggy = 9\nSELECT count(*) AS row_count,\n       CASE WHEN count(*) = 3 THEN 'OK: correct distinct count' ELSE 'BUG: duplicate rows returned, count=' || count(*) END AS verdict\nFROM (\n  SELECT DISTINCT u.k FROM u, (SELECT DISTINCT a FROM t) s\n) sub;\n row_count |          verdict           \n-----------+----------------------------\n         3 | OK: correct distinct count\n(1 row)\n\nHARNESS_META release=2025.2.8.0 rc=0 secs=21 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "ccbaf07854e3"
     },
     "2026.1.1.2": {
@@ -1977,9 +2023,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 2,
-     "excerpt": "-- Repro for DISTINCT over join returning duplicate rows\nCREATE TABLE u(k int);\nCREATE TABLE\nCREATE TABLE t(a int);\nCREATE TABLE\nCREATE INDEX ON u(k ASC);\nCREATE INDEX\nCREATE INDEX ON t(a ASC);\nCREATE INDEX\nINSERT INTO u VALUES (1), (1), (2), (2), (3), (3);\nINSERT 0 6\nINSERT INTO t VALUES (10), (10), (20), (20), (30), (30);\nINSERT 0 6\n-- The query that should return exactly 3 rows (1, 2, 3) but on buggy versions returns 9 rows\nSELECT DISTINCT u.k FROM u, (SELECT DISTINCT a FROM t) s ORDER BY u.k;\n k \n---\n 1\n 2\n 3\n(3 rows)\n\n-- Self-check: count distinct k values; correct = 3, buggy = 9\nSELECT count(*) AS row_count,\n       CASE WHEN count(*) = 3 THEN 'OK: correct distinct count' ELSE 'BUG: duplicate rows returned, count=' || count(*) END AS verdict\nFROM (\n  SELECT DISTINCT u.k FROM u, (SELECT DISTINCT a FROM t) s\n) sub;\n row_count |          verdict           \n-----------+----------------------------\n         3 | OK: correct distinct count\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline",
+     "secs": 1,
+     "excerpt": "-- Repro for DISTINCT over join returning duplicate rows\nCREATE TABLE u(k int);\nCREATE TABLE\nCREATE TABLE t(a int);\nCREATE TABLE\nCREATE INDEX ON u(k ASC);\nCREATE INDEX\nCREATE INDEX ON t(a ASC);\nCREATE INDEX\nINSERT INTO u VALUES (1), (1), (2), (2), (3), (3);\nINSERT 0 6\nINSERT INTO t VALUES (10), (10), (20), (20), (30), (30);\nINSERT 0 6\n-- The query that should return exactly 3 rows (1, 2, 3) but on buggy versions returns 9 rows\nSELECT DISTINCT u.k FROM u, (SELECT DISTINCT a FROM t) s ORDER BY u.k;\n k \n---\n 1\n 2\n 3\n(3 rows)\n\n-- Self-check: count distinct k values; correct = 3, buggy = 9\nSELECT count(*) AS row_count,\n       CASE WHEN count(*) = 3 THEN 'OK: correct distinct count' ELSE 'BUG: duplicate rows returned, count=' || count(*) END AS verdict\nFROM (\n  SELECT DISTINCT u.k FROM u, (SELECT DISTINCT a FROM t) s\n) sub;\n row_count |          verdict           \n-----------+----------------------------\n         3 | OK: correct distinct count\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "ccbaf07854e3"
     }
    },
@@ -2006,8 +2052,11 @@
     }
    ],
    "proven": {
+    "2025.2.4.1": "BUG",
+    "2025.2.5.1": "BUG",
     "2025.2.5.2": "BUG",
     "2025.2.6.0": "OK",
+    "2025.2.8.0": "OK",
     "2026.1.1.2": "BUG",
     "2026.1.2.0": "OK",
     "2026.1.3.2": "OK"
@@ -4048,6 +4097,13 @@
      "batch": "up3/queue/q202612111822",
      "script_sha": "34cf20e9d84a"
     },
+    "2.20.2.2": {
+     "verdict": "BUG",
+     "secs": 3,
+     "excerpt": "SET client_min_messages = warning;\nSET\nDROP TABLE IF EXISTS t1;\nDROP TABLE\nRESET client_min_messages;\nRESET\nCREATE TABLE t1 (\n    col_char_10_key character(10),\n    col_int_key integer,\n    pk integer NOT NULL,\n    CONSTRAINT t1_pkey PRIMARY KEY(pk ASC)\n);\nCREATE TABLE\nCOPY t1 (col_char_10_key, col_int_key, pk) FROM stdin;\nCOPY 210\nCREATE INDEX t1_col_int_key_col_char_10_key_idx ON t1 USING lsm (col_int_key ASC, col_char_10_key ASC);\nCREATE INDEX\n-- Count with Index Scan (seqscan disabled)\n\\echo '=== Index Scan count ==='\n=== Index Scan count ===\n/*+ Set(enable_seqscan OFF) */\nSELECT COUNT(*) AS index_scan_count\nFROM t1\nWHERE (col_int_key, col_char_10_key) >= (9, 'k');\n index_scan_count \n------------------\n               78\n(1 row)\n\n-- Count with Seq Scan (indexscan disabled)\n\\echo '=== Seq Scan count ==='\n=== Seq Scan count ===\n/*+ Set(enable_indexscan OFF) Set(enable_bitmapscan OFF) */\nSELECT COUNT(*) AS seqscan_count\nFROM t1\nWHERE (col_int_key, col_char_10_key) >= (9, 'k');\n seqscan_count \n---------------\n            62\n(1 row)\n\n-- Self-check: compare counts - if different, BUG\n\\echo '=== Comparison (BUG if counts differ, OK if same) ==='\n=== Comparison (BUG if counts differ, OK if same) ===\nSELECT\n    idx.c AS index_scan_count,\n    seq.c AS seqscan_count,\n    CASE WHEN idx.c = seq.c THEN 'OK: counts match' ELSE 'BUG: counts differ' END AS verdict\nFROM\n    (/*+ Set(enable_seqscan OFF) */ SELECT COUNT(*) AS c FROM t1 WHERE (col_int_key, col_char_10_key) >= (9, 'k')) idx,\n    (/*+ Set(enable_indexscan OFF) Set(enable_bitmapscan OFF) */ SELECT COUNT(*) AS c FROM t1 WHERE (col_int_key, col_char_10_key) >= (9, 'k')) seq;\n index_scan_count | seqscan_count |     verdict      \n------------------+---------------+------------------\n               78 |            78 | OK: counts match\n(1 row)\n\nHARNESS_META release=2.20.2.2 rc=0 secs=3 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "34cf20e9d84a"
+    },
     "2.20.4.1": {
      "verdict": "BUG",
      "secs": 3,
@@ -4078,9 +4134,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 21,
-     "excerpt": "SET client_min_messages = warning;\nSET\nDROP TABLE IF EXISTS t1;\nDROP TABLE\nRESET client_min_messages;\nRESET\nCREATE TABLE t1 (\n    col_char_10_key character(10),\n    col_int_key integer,\n    pk integer NOT NULL,\n    CONSTRAINT t1_pkey PRIMARY KEY(pk ASC)\n);\nCREATE TABLE\nCOPY t1 (col_char_10_key, col_int_key, pk) FROM stdin;\nCOPY 210\nCREATE INDEX t1_col_int_key_col_char_10_key_idx ON t1 USING lsm (col_int_key ASC, col_char_10_key ASC);\nCREATE INDEX\n-- Count with Index Scan (seqscan disabled)\n\\echo '=== Index Scan count ==='\n=== Index Scan count ===\n/*+ Set(enable_seqscan OFF) */\nSELECT COUNT(*) AS index_scan_count\nFROM t1\nWHERE (col_int_key, col_char_10_key) >= (9, 'k');\n index_scan_count \n------------------\n               62\n(1 row)\n\n-- Count with Seq Scan (indexscan disabled)\n\\echo '=== Seq Scan count ==='\n=== Seq Scan count ===\n/*+ Set(enable_indexscan OFF) Set(enable_bitmapscan OFF) */\nSELECT COUNT(*) AS seqscan_count\nFROM t1\nWHERE (col_int_key, col_char_10_key) >= (9, 'k');\n seqscan_count \n---------------\n            62\n(1 row)\n\n-- Self-check: compare counts - if different, BUG\n\\echo '=== Comparison (BUG if counts differ, OK if same) ==='\n=== Comparison (BUG if counts differ, OK if same) ===\nSELECT\n    idx.c AS index_scan_count,\n    seq.c AS seqscan_count,\n    CASE WHEN idx.c = seq.c THEN 'OK: counts match' ELSE 'BUG: counts differ' END AS verdict\nFROM\n    (/*+ Set(enable_seqscan OFF) */ SELECT COUNT(*) AS c FROM t1 WHERE (col_int_key, col_char_10_key) >= (9, 'k')) idx,\n    (/*+ Set(enable_indexscan OFF) Set(enable_bitmapscan OFF) */ SELECT COUNT(*) AS c FROM t1 WHERE (col_int_key, col_char_10_key) >= (9, 'k')) seq;\n index_scan_count | seqscan_count |     verdict      \n------------------+---------------+------------------\n               62 |            62 | OK: counts match\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=21 alive_after=1 restarted=0\n",
-     "batch": "up3/queue/q202612111822",
+     "secs": 1,
+     "excerpt": "SET client_min_messages = warning;\nSET\nDROP TABLE IF EXISTS t1;\nDROP TABLE\nRESET client_min_messages;\nRESET\nCREATE TABLE t1 (\n    col_char_10_key character(10),\n    col_int_key integer,\n    pk integer NOT NULL,\n    CONSTRAINT t1_pkey PRIMARY KEY(pk ASC)\n);\nCREATE TABLE\nCOPY t1 (col_char_10_key, col_int_key, pk) FROM stdin;\nCOPY 210\nCREATE INDEX t1_col_int_key_col_char_10_key_idx ON t1 USING lsm (col_int_key ASC, col_char_10_key ASC);\nCREATE INDEX\n-- Count with Index Scan (seqscan disabled)\n\\echo '=== Index Scan count ==='\n=== Index Scan count ===\n/*+ Set(enable_seqscan OFF) */\nSELECT COUNT(*) AS index_scan_count\nFROM t1\nWHERE (col_int_key, col_char_10_key) >= (9, 'k');\n index_scan_count \n------------------\n               62\n(1 row)\n\n-- Count with Seq Scan (indexscan disabled)\n\\echo '=== Seq Scan count ==='\n=== Seq Scan count ===\n/*+ Set(enable_indexscan OFF) Set(enable_bitmapscan OFF) */\nSELECT COUNT(*) AS seqscan_count\nFROM t1\nWHERE (col_int_key, col_char_10_key) >= (9, 'k');\n seqscan_count \n---------------\n            62\n(1 row)\n\n-- Self-check: compare counts - if different, BUG\n\\echo '=== Comparison (BUG if counts differ, OK if same) ==='\n=== Comparison (BUG if counts differ, OK if same) ===\nSELECT\n    idx.c AS index_scan_count,\n    seq.c AS seqscan_count,\n    CASE WHEN idx.c = seq.c THEN 'OK: counts match' ELSE 'BUG: counts differ' END AS verdict\nFROM\n    (/*+ Set(enable_seqscan OFF) */ SELECT COUNT(*) AS c FROM t1 WHERE (col_int_key, col_char_10_key) >= (9, 'k')) idx,\n    (/*+ Set(enable_indexscan OFF) Set(enable_bitmapscan OFF) */ SELECT COUNT(*) AS c FROM t1 WHERE (col_int_key, col_char_10_key) >= (9, 'k')) seq;\n index_scan_count | seqscan_count |     verdict      \n------------------+---------------+------------------\n               62 |            62 | OK: counts match\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "34cf20e9d84a"
     }
    },
@@ -4108,6 +4164,7 @@
    ],
    "proven": {
     "2.20.2.1": "BUG",
+    "2.20.2.2": "BUG",
     "2.20.4.1": "BUG",
     "2.20.5.0": "OK",
     "2024.1.0.0": "BUG",
@@ -4544,7 +4601,7 @@
      "verdict": "UNCLEAR",
      "secs": 150,
      "excerpt": "-- Repro for YugabyteDB issue #24824\n-- Key is not tablet tombstone error on tables with rows >= 100000\n-- upon select query with ORDER BY DESC\n\\set ON_ERROR_STOP 0\nDROP TABLE IF EXISTS customer_accounts;\nysqlsh:/home/daytona/w/sql/24824-a1.sql:7: NOTICE:  table \"customer_accounts\" does not exist, skipping\nDROP TABLE\nCREATE TABLE customer_accounts (\n    account_id bigint,\n    customer_id bigint,\n    account_balance bigint,\n    account_number bigint,\n    account_type varchar(20),\n    currency varchar(5),\n    status varchar(10),\n    country varchar(20),\n    created_at bigint,\n    updated_at bigint,\n    PRIMARY KEY(customer_id ASC, account_id ASC)\n);\nCREATE TABLE\nINSERT INTO customer_accounts (account_id, customer_id, account_balance, account_number,\n                               account_type, currency, status, country, created_at, updated_at)\nSELECT\n    i,\n    i,\n    i * 1000,\n    i * 100000::bigint,\n    CASE WHEN i % 2 = 0 THEN 'Savings' ELSE 'Checking' END,\n    CASE WHEN i % 3 = 0 THEN 'USD' ELSE 'EUR' END,\n    CASE WHEN i % 5 = 0 THEN 'Active' ELSE 'Inactive' END,\n    'Country_' || (i % 10),\n    i * 10000::bigint,\n    (i * 10000 + 1000)::bigint\nFROM generate_series(1, 100000) AS i;\nINSERT 0 100000\nSELECT COUNT(*) AS row_count FROM customer_accounts;\n row_count \n-----------\n    100000\n(1 row)\n\n-- This query should trigger the bug (no LIMIT)\n-- BUG: ERROR: Key ... is not table tombstone key.\n-- OK: returns results without error\n\\echo 'Running query that triggers bug (no LIMIT):'\nRunning query that triggers bug (no LIMIT):\nSELECT COUNT(*) FROM (\n    SELECT account_id FROM customer_accounts\n    WHERE account_id > 1 ORDER BY customer_id DESC\n) sub;\nHARNESS_META release=2.20.8.1 rc=124 secs=150 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "c25c85d980c7"
     },
     "2.20.9.0": {
@@ -4584,9 +4641,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 6,
-     "excerpt": "-- Repro for YugabyteDB issue #24824\n-- Key is not tablet tombstone error on tables with rows >= 100000\n-- upon select query with ORDER BY DESC\n\\set ON_ERROR_STOP 0\nDROP TABLE IF EXISTS customer_accounts;\nysqlsh:/home/daytona/w/sql/24824-a1.sql:7: NOTICE:  table \"customer_accounts\" does not exist, skipping\nDROP TABLE\nCREATE TABLE customer_accounts (\n    account_id bigint,\n    customer_id bigint,\n    account_balance bigint,\n    account_number bigint,\n    account_type varchar(20),\n    currency varchar(5),\n    status varchar(10),\n    country varchar(20),\n    created_at bigint,\n    updated_at bigint,\n    PRIMARY KEY(customer_id ASC, account_id ASC)\n);\nCREATE TABLE\nINSERT INTO customer_accounts (account_id, customer_id, account_balance, account_number,\n                               account_type, currency, status, country, created_at, updated_at)\nSELECT\n    i,\n    i,\n    i * 1000,\n    i * 100000::bigint,\n    CASE WHEN i % 2 = 0 THEN 'Savings' ELSE 'Checking' END,\n    CASE WHEN i % 3 = 0 THEN 'USD' ELSE 'EUR' END,\n    CASE WHEN i % 5 = 0 THEN 'Active' ELSE 'Inactive' END,\n    'Country_' || (i % 10),\n    i * 10000::bigint,\n    (i * 10000 + 1000)::bigint\nFROM generate_series(1, 100000) AS i;\nINSERT 0 100000\nSELECT COUNT(*) AS row_count FROM customer_accounts;\n row_count \n-----------\n    100000\n(1 row)\n\n-- This query should trigger the bug (no LIMIT)\n-- BUG: ERROR: Key ... is not table tombstone key.\n-- OK: returns results without error\n\\echo 'Running query that triggers bug (no LIMIT):'\nRunning query that triggers bug (no LIMIT):\nSELECT COUNT(*) FROM (\n    SELECT account_id FROM cu\n... [255 characters cut] ...\nG'\nIf error appeared above: RESULT=BUG\n-- Also try EXPLAIN ANALYZE as in issue\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF)\n    SELECT account_id FROM customer_accounts\n    WHERE account_id > 1 ORDER BY customer_id DESC;\n                                            QUERY PLAN                                             \n---------------------------------------------------------------------------------------------------\n Index Scan Backward using customer_accounts_pkey on customer_accounts (actual rows=99999 loops=1)\n   Index Cond: (account_id > 1)\n Planning Time: 0.060 ms\n Execution Time: 198.976 ms\n Peak Memory Usage: 64 kB\n(5 rows)\n\n\\echo 'Script completed'\nScript completed\nDROP TABLE IF EXISTS customer_accounts;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=6 alive_after=1 restarted=0\n",
-     "batch": "up3/queue/q202612111822",
+     "secs": 4,
+     "excerpt": "-- Repro for YugabyteDB issue #24824\n-- Key is not tablet tombstone error on tables with rows >= 100000\n-- upon select query with ORDER BY DESC\n\\set ON_ERROR_STOP 0\nDROP TABLE IF EXISTS customer_accounts;\nysqlsh:/home/daytona/w/sql/24824-a1.sql:7: NOTICE:  table \"customer_accounts\" does not exist, skipping\nDROP TABLE\nCREATE TABLE customer_accounts (\n    account_id bigint,\n    customer_id bigint,\n    account_balance bigint,\n    account_number bigint,\n    account_type varchar(20),\n    currency varchar(5),\n    status varchar(10),\n    country varchar(20),\n    created_at bigint,\n    updated_at bigint,\n    PRIMARY KEY(customer_id ASC, account_id ASC)\n);\nCREATE TABLE\nINSERT INTO customer_accounts (account_id, customer_id, account_balance, account_number,\n                               account_type, currency, status, country, created_at, updated_at)\nSELECT\n    i,\n    i,\n    i * 1000,\n    i * 100000::bigint,\n    CASE WHEN i % 2 = 0 THEN 'Savings' ELSE 'Checking' END,\n    CASE WHEN i % 3 = 0 THEN 'USD' ELSE 'EUR' END,\n    CASE WHEN i % 5 = 0 THEN 'Active' ELSE 'Inactive' END,\n    'Country_' || (i % 10),\n    i * 10000::bigint,\n    (i * 10000 + 1000)::bigint\nFROM generate_series(1, 100000) AS i;\nINSERT 0 100000\nSELECT COUNT(*) AS row_count FROM customer_accounts;\n row_count \n-----------\n    100000\n(1 row)\n\n-- This query should trigger the bug (no LIMIT)\n-- BUG: ERROR: Key ... is not table tombstone key.\n-- OK: returns results without error\n\\echo 'Running query that triggers bug (no LIMIT):'\nRunning query that triggers bug (no LIMIT):\nSELECT COUNT(*) FROM (\n    SELECT account_id FROM cu\n... [255 characters cut] ...\nG'\nIf error appeared above: RESULT=BUG\n-- Also try EXPLAIN ANALYZE as in issue\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF)\n    SELECT account_id FROM customer_accounts\n    WHERE account_id > 1 ORDER BY customer_id DESC;\n                                            QUERY PLAN                                             \n---------------------------------------------------------------------------------------------------\n Index Scan Backward using customer_accounts_pkey on customer_accounts (actual rows=99999 loops=1)\n   Index Cond: (account_id > 1)\n Planning Time: 0.118 ms\n Execution Time: 302.203 ms\n Peak Memory Usage: 64 kB\n(5 rows)\n\n\\echo 'Script completed'\nScript completed\nDROP TABLE IF EXISTS customer_accounts;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=4 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "c25c85d980c7"
     }
    },
@@ -4974,6 +5031,20 @@
    "ran_as_intended": true,
    "batch": "up3/baseline/hybrid",
    "runs": {
+    "2025.2.6.0": {
+     "verdict": "BUG",
+     "secs": 1,
+     "excerpt": "-- Repro for issue #36130: UPDATE/DELETE by key with different integer width param fails under force_generic_plan\nCREATE TABLE t(k int PRIMARY KEY, v int);\nCREATE TABLE\nINSERT INTO t SELECT i, i FROM generate_series(1, 20) i;\nINSERT 0 20\nSET plan_cache_mode = force_generic_plan;\nSET\n-- Test 1: DELETE with bigint param on int4 key\nPREPARE d(bigint) AS DELETE FROM t WHERE k = $1;\nPREPARE\nEXECUTE d(3);\nysqlsh:/home/daytona/w/sql/36130-a1.sql:9: ERROR:  Attribute value type does not match column type: 3 vs 4\n-- Check row 3 is gone\nSELECT CASE WHEN COUNT(*) = 0 THEN 'BUG_DELETE_OK_ROW_DELETED' ELSE 'BUG_DELETE_FAILED_ROW_STILL_EXISTS' END AS delete_check FROM t WHERE k = 3;\n            delete_check            \n------------------------------------\n BUG_DELETE_FAILED_ROW_STILL_EXISTS\n(1 row)\n\n-- Test 2: UPDATE with bigint param on int4 key\nPREPARE u(bigint) AS UPDATE t SET v = 0 WHERE k = $1;\nPREPARE\nEXECUTE u(4);\nysqlsh:/home/daytona/w/sql/36130-a1.sql:16: ERROR:  Attribute value type does not match column type: 3 vs 4\n-- Check row 4 was updated\nSELECT CASE WHEN v = 0 THEN 'BUG_UPDATE_OK_ROW_UPDATED' ELSE 'BUG_UPDATE_FAILED_ROW_NOT_UPDATED' END AS update_check FROM t WHERE k = 4;\n           update_check            \n-----------------------------------\n BUG_UPDATE_FAILED_ROW_NOT_UPDATED\n(1 row)\n\n-- Test 3: SELECT with bigint param (should work)\nPREPARE s(bigint) AS SELECT * FROM t WHERE k = $1;\nPREPARE\nEXECUTE s(5);\n k | v \n---+---\n 5 | 5\n(1 row)\n\n-- Test 4: UPDATE with matching int param (should work)\nPREPARE u2(int) AS UPDATE t SET v = 0 WHERE k = $1;\nPREPARE\nEXECUTE u2(6);\nUPDAT\n... [365 characters cut] ...\n\nysqlsh:/home/daytona/w/sql/36130-a1.sql:35: ERROR:  Attribute value type does not match column type: 3 vs 2\nSELECT CASE WHEN COUNT(*) = 0 THEN 'SMALLINT_DELETE_OK' ELSE 'SMALLINT_DELETE_FAILED' END AS smallint_delete_check FROM t WHERE k = 7;\n smallint_delete_check  \n------------------------\n SMALLINT_DELETE_FAILED\n(1 row)\n\nPREPARE u3(smallint) AS UPDATE t SET v = 999 WHERE k = $1;\nPREPARE\nEXECUTE u3(8);\nysqlsh:/home/daytona/w/sql/36130-a1.sql:39: ERROR:  Attribute value type does not match column type: 3 vs 2\nSELECT CASE WHEN v = 999 THEN 'SMALLINT_UPDATE_OK' ELSE 'SMALLINT_UPDATE_FAILED' END AS smallint_update_check FROM t WHERE k = 8;\n smallint_update_check  \n------------------------\n SMALLINT_UPDATE_FAILED\n(1 row)\n\nHARNESS_META release=2025.2.6.0 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "60dafccac6ba"
+    },
+    "2025.2.7.0": {
+     "verdict": "BUG",
+     "secs": 2,
+     "excerpt": "-- Repro for issue #36130: UPDATE/DELETE by key with different integer width param fails under force_generic_plan\nCREATE TABLE t(k int PRIMARY KEY, v int);\nCREATE TABLE\nINSERT INTO t SELECT i, i FROM generate_series(1, 20) i;\nINSERT 0 20\nSET plan_cache_mode = force_generic_plan;\nSET\n-- Test 1: DELETE with bigint param on int4 key\nPREPARE d(bigint) AS DELETE FROM t WHERE k = $1;\nPREPARE\nEXECUTE d(3);\nysqlsh:/home/daytona/w/sql/36130-a1.sql:9: ERROR:  Attribute value type does not match column type: 3 vs 4\n-- Check row 3 is gone\nSELECT CASE WHEN COUNT(*) = 0 THEN 'BUG_DELETE_OK_ROW_DELETED' ELSE 'BUG_DELETE_FAILED_ROW_STILL_EXISTS' END AS delete_check FROM t WHERE k = 3;\n            delete_check            \n------------------------------------\n BUG_DELETE_FAILED_ROW_STILL_EXISTS\n(1 row)\n\n-- Test 2: UPDATE with bigint param on int4 key\nPREPARE u(bigint) AS UPDATE t SET v = 0 WHERE k = $1;\nPREPARE\nEXECUTE u(4);\nysqlsh:/home/daytona/w/sql/36130-a1.sql:16: ERROR:  Attribute value type does not match column type: 3 vs 4\n-- Check row 4 was updated\nSELECT CASE WHEN v = 0 THEN 'BUG_UPDATE_OK_ROW_UPDATED' ELSE 'BUG_UPDATE_FAILED_ROW_NOT_UPDATED' END AS update_check FROM t WHERE k = 4;\n           update_check            \n-----------------------------------\n BUG_UPDATE_FAILED_ROW_NOT_UPDATED\n(1 row)\n\n-- Test 3: SELECT with bigint param (should work)\nPREPARE s(bigint) AS SELECT * FROM t WHERE k = $1;\nPREPARE\nEXECUTE s(5);\n k | v \n---+---\n 5 | 5\n(1 row)\n\n-- Test 4: UPDATE with matching int param (should work)\nPREPARE u2(int) AS UPDATE t SET v = 0 WHERE k = $1;\nPREPARE\nEXECUTE u2(6);\nUPDAT\n... [365 characters cut] ...\n\nysqlsh:/home/daytona/w/sql/36130-a1.sql:35: ERROR:  Attribute value type does not match column type: 3 vs 2\nSELECT CASE WHEN COUNT(*) = 0 THEN 'SMALLINT_DELETE_OK' ELSE 'SMALLINT_DELETE_FAILED' END AS smallint_delete_check FROM t WHERE k = 7;\n smallint_delete_check  \n------------------------\n SMALLINT_DELETE_FAILED\n(1 row)\n\nPREPARE u3(smallint) AS UPDATE t SET v = 999 WHERE k = $1;\nPREPARE\nEXECUTE u3(8);\nysqlsh:/home/daytona/w/sql/36130-a1.sql:39: ERROR:  Attribute value type does not match column type: 3 vs 2\nSELECT CASE WHEN v = 999 THEN 'SMALLINT_UPDATE_OK' ELSE 'SMALLINT_UPDATE_FAILED' END AS smallint_update_check FROM t WHERE k = 8;\n smallint_update_check  \n------------------------\n SMALLINT_UPDATE_FAILED\n(1 row)\n\nHARNESS_META release=2025.2.7.0 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "60dafccac6ba"
+    },
     "2025.2.8.1": {
      "verdict": "BUG",
      "secs": 1,
@@ -4992,7 +5063,7 @@
      "verdict": "BUG",
      "secs": 1,
      "excerpt": "-- Repro for issue #36130: UPDATE/DELETE by key with different integer width param fails under force_generic_plan\nCREATE TABLE t(k int PRIMARY KEY, v int);\nCREATE TABLE\nINSERT INTO t SELECT i, i FROM generate_series(1, 20) i;\nINSERT 0 20\nSET plan_cache_mode = force_generic_plan;\nSET\n-- Test 1: DELETE with bigint param on int4 key\nPREPARE d(bigint) AS DELETE FROM t WHERE k = $1;\nPREPARE\nEXECUTE d(3);\nysqlsh:/home/daytona/w/sql/36130-a1.sql:9: ERROR:  Attribute value type does not match column type: 3 vs 4\n-- Check row 3 is gone\nSELECT CASE WHEN COUNT(*) = 0 THEN 'BUG_DELETE_OK_ROW_DELETED' ELSE 'BUG_DELETE_FAILED_ROW_STILL_EXISTS' END AS delete_check FROM t WHERE k = 3;\n            delete_check            \n------------------------------------\n BUG_DELETE_FAILED_ROW_STILL_EXISTS\n(1 row)\n\n-- Test 2: UPDATE with bigint param on int4 key\nPREPARE u(bigint) AS UPDATE t SET v = 0 WHERE k = $1;\nPREPARE\nEXECUTE u(4);\nysqlsh:/home/daytona/w/sql/36130-a1.sql:16: ERROR:  Attribute value type does not match column type: 3 vs 4\n-- Check row 4 was updated\nSELECT CASE WHEN v = 0 THEN 'BUG_UPDATE_OK_ROW_UPDATED' ELSE 'BUG_UPDATE_FAILED_ROW_NOT_UPDATED' END AS update_check FROM t WHERE k = 4;\n           update_check            \n-----------------------------------\n BUG_UPDATE_FAILED_ROW_NOT_UPDATED\n(1 row)\n\n-- Test 3: SELECT with bigint param (should work)\nPREPARE s(bigint) AS SELECT * FROM t WHERE k = $1;\nPREPARE\nEXECUTE s(5);\n k | v \n---+---\n 5 | 5\n(1 row)\n\n-- Test 4: UPDATE with matching int param (should work)\nPREPARE u2(int) AS UPDATE t SET v = 0 WHERE k = $1;\nPREPARE\nEXECUTE u2(6);\nUPDAT\n... [365 characters cut] ...\n\nysqlsh:/home/daytona/w/sql/36130-a1.sql:35: ERROR:  Attribute value type does not match column type: 3 vs 2\nSELECT CASE WHEN COUNT(*) = 0 THEN 'SMALLINT_DELETE_OK' ELSE 'SMALLINT_DELETE_FAILED' END AS smallint_delete_check FROM t WHERE k = 7;\n smallint_delete_check  \n------------------------\n SMALLINT_DELETE_FAILED\n(1 row)\n\nPREPARE u3(smallint) AS UPDATE t SET v = 999 WHERE k = $1;\nPREPARE\nEXECUTE u3(8);\nysqlsh:/home/daytona/w/sql/36130-a1.sql:39: ERROR:  Attribute value type does not match column type: 3 vs 2\nSELECT CASE WHEN v = 999 THEN 'SMALLINT_UPDATE_OK' ELSE 'SMALLINT_UPDATE_FAILED' END AS smallint_update_check FROM t WHERE k = 8;\n smallint_update_check  \n------------------------\n SMALLINT_UPDATE_FAILED\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "60dafccac6ba"
     }
    },
@@ -5009,6 +5080,8 @@
     }
    ],
    "proven": {
+    "2025.2.6.0": "BUG",
+    "2025.2.7.0": "BUG",
     "2025.2.8.1": "BUG",
     "2025.2.9.0": "BUG",
     "2026.1.3.2": "BUG"
@@ -5127,6 +5200,13 @@
      "batch": "up3/baseline/hybrid",
      "script_sha": "82ea2bc76785"
     },
+    "2024.1.6.1": {
+     "verdict": "OK",
+     "secs": 2,
+     "excerpt": "-- Test: Boolean conditions considered for index predicates\n-- Issue #26266: BOOL_LSM_FAM_OID not recognized as boolean opfamily\nDROP TABLE IF EXISTS tbl CASCADE;\nysqlsh:/home/daytona/w/sql/26266-a1.sql:4: NOTICE:  table \"tbl\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbl (b BOOLEAN, PRIMARY KEY(b ASC));\nCREATE TABLE\nINSERT INTO tbl VALUES (true), (false);\nINSERT 0 2\n-- Main test: should use Index Scan, not Seq Scan\nEXPLAIN SELECT b FROM tbl WHERE b;\n                             QUERY PLAN                             \n--------------------------------------------------------------------\n Index Scan using tbl_pkey on tbl  (cost=0.00..4.11 rows=1 width=1)\n   Index Cond: (b = true)\n   Storage Filter: b\n(3 rows)\n\n-- Self-check: extract plan type\nDO $$\nDECLARE\n  plan_text text;\n  uses_index boolean;\nBEGIN\n  SELECT string_agg(\"QUERY PLAN\", E'\\n') INTO plan_text\n  FROM (SELECT unnest(string_to_array(pg_catalog.pg_get_expr(\n    NULL, NULL), '|')) AS \"QUERY PLAN\") sub;\nEND;\n$$;\nDO\n-- Check via EXPLAIN output captured in a table\nCREATE TEMP TABLE explain_output (line text);\nCREATE TABLE\nINSERT INTO explain_output\n  SELECT unnest(string_to_array(\n    (SELECT string_agg(\"QUERY PLAN\", E'\\n') FROM explain(SELECT b FROM tbl WHERE b)), E'\\n'));\nysqlsh:/home/daytona/w/sql/26266-a1.sql:27: ERROR:  syntax error at or near \"SELECT\"\nLINE 3: ...LECT string_agg(\"QUERY PLAN\", E'\\n') FROM explain(SELECT b F...\n                                                             ^\n-- Actually let's do it properly with a function\nDROP TABLE IF EXISTS explain_output;\nDROP TABLE\nCREATE TEMP TABLE explain\n... [2729 characters cut] ...\nHEN\n    RAISE NOTICE 'PARTITION RESULT: BUG - %  partitions scanned (pruning broken, expected 1)', partition_count;\n  ELSE\n    RAISE NOTICE 'PARTITION RESULT: UNCLEAR - partition_count=%', partition_count;\n  END IF;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE: Append\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE:   ->  Seq Scan on boolpart_f\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE:         Storage Filter: (NOT a)\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION RESULT: OK - Only 1 partition scanned (pruning works)\nDO\nDROP TABLE IF EXISTS tbl CASCADE;\nDROP TABLE\nDROP TABLE IF EXISTS boolpart CASCADE;\nDROP TABLE\nHARNESS_META release=2024.1.6.1 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "82ea2bc76785"
+    },
     "2024.2.2.5": {
      "verdict": "BUG",
      "secs": 2,
@@ -5143,9 +5223,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 1,
-     "excerpt": "-- Test: Boolean conditions considered for index predicates\n-- Issue #26266: BOOL_LSM_FAM_OID not recognized as boolean opfamily\nDROP TABLE IF EXISTS tbl CASCADE;\nysqlsh:/home/daytona/w/sql/26266-a1.sql:4: NOTICE:  table \"tbl\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbl (b BOOLEAN, PRIMARY KEY(b ASC));\nCREATE TABLE\nINSERT INTO tbl VALUES (true), (false);\nINSERT 0 2\n-- Main test: should use Index Scan, not Seq Scan\nEXPLAIN SELECT b FROM tbl WHERE b;\n                               QUERY PLAN                               \n------------------------------------------------------------------------\n Index Scan using tbl_pkey on tbl  (cost=21.00..21.10 rows=500 width=1)\n   Index Cond: (b = true)\n(2 rows)\n\n-- Self-check: extract plan type\nDO $$\nDECLARE\n  plan_text text;\n  uses_index boolean;\nBEGIN\n  SELECT string_agg(\"QUERY PLAN\", E'\\n') INTO plan_text\n  FROM (SELECT unnest(string_to_array(pg_catalog.pg_get_expr(\n    NULL, NULL), '|')) AS \"QUERY PLAN\") sub;\nEND;\n$$;\nDO\n-- Check via EXPLAIN output captured in a table\nCREATE TEMP TABLE explain_output (line text);\nCREATE TABLE\nINSERT INTO explain_output\n  SELECT unnest(string_to_array(\n    (SELECT string_agg(\"QUERY PLAN\", E'\\n') FROM explain(SELECT b FROM tbl WHERE b)), E'\\n'));\nysqlsh:/home/daytona/w/sql/26266-a1.sql:27: ERROR:  syntax error at or near \"SELECT\"\nLINE 3: ...LECT string_agg(\"QUERY PLAN\", E'\\n') FROM explain(SELECT b F...\n                                                             ^\n-- Actually let's do it properly with a function\nDROP TABLE IF EXISTS explain_output;\nDROP TABLE\nCREATE TEMP TABLE explain_output (\n... [2553 characters cut] ...\nULT: OK - Only 1 partition scanned (pruning works)';\n  ELSIF partition_count > 1 THEN\n    RAISE NOTICE 'PARTITION RESULT: BUG - %  partitions scanned (pruning broken, expected 1)', partition_count;\n  ELSE\n    RAISE NOTICE 'PARTITION RESULT: UNCLEAR - partition_count=%', partition_count;\n  END IF;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE: Seq Scan on boolpart_f boolpart_1\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE:   Storage Filter: (NOT a)\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION RESULT: OK - Only 1 partition scanned (pruning works)\nDO\nDROP TABLE IF EXISTS tbl CASCADE;\nDROP TABLE\nDROP TABLE IF EXISTS boolpart CASCADE;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/queue/q202612111822",
+     "secs": 2,
+     "excerpt": "-- Test: Boolean conditions considered for index predicates\n-- Issue #26266: BOOL_LSM_FAM_OID not recognized as boolean opfamily\nDROP TABLE IF EXISTS tbl CASCADE;\nysqlsh:/home/daytona/w/sql/26266-a1.sql:4: NOTICE:  table \"tbl\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbl (b BOOLEAN, PRIMARY KEY(b ASC));\nCREATE TABLE\nINSERT INTO tbl VALUES (true), (false);\nINSERT 0 2\n-- Main test: should use Index Scan, not Seq Scan\nEXPLAIN SELECT b FROM tbl WHERE b;\n                               QUERY PLAN                               \n------------------------------------------------------------------------\n Index Scan using tbl_pkey on tbl  (cost=21.00..21.10 rows=500 width=1)\n   Index Cond: (b = true)\n(2 rows)\n\n-- Self-check: extract plan type\nDO $$\nDECLARE\n  plan_text text;\n  uses_index boolean;\nBEGIN\n  SELECT string_agg(\"QUERY PLAN\", E'\\n') INTO plan_text\n  FROM (SELECT unnest(string_to_array(pg_catalog.pg_get_expr(\n    NULL, NULL), '|')) AS \"QUERY PLAN\") sub;\nEND;\n$$;\nDO\n-- Check via EXPLAIN output captured in a table\nCREATE TEMP TABLE explain_output (line text);\nCREATE TABLE\nINSERT INTO explain_output\n  SELECT unnest(string_to_array(\n    (SELECT string_agg(\"QUERY PLAN\", E'\\n') FROM explain(SELECT b FROM tbl WHERE b)), E'\\n'));\nysqlsh:/home/daytona/w/sql/26266-a1.sql:27: ERROR:  syntax error at or near \"SELECT\"\nLINE 3: ...LECT string_agg(\"QUERY PLAN\", E'\\n') FROM explain(SELECT b F...\n                                                             ^\n-- Actually let's do it properly with a function\nDROP TABLE IF EXISTS explain_output;\nDROP TABLE\nCREATE TEMP TABLE explain_output (\n... [2553 characters cut] ...\nULT: OK - Only 1 partition scanned (pruning works)';\n  ELSIF partition_count > 1 THEN\n    RAISE NOTICE 'PARTITION RESULT: BUG - %  partitions scanned (pruning broken, expected 1)', partition_count;\n  ELSE\n    RAISE NOTICE 'PARTITION RESULT: UNCLEAR - partition_count=%', partition_count;\n  END IF;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE: Seq Scan on boolpart_f boolpart_1\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION PLAN LINE:   Storage Filter: (NOT a)\nysqlsh:/home/daytona/w/sql/26266-a1.sql:99: NOTICE:  PARTITION RESULT: OK - Only 1 partition scanned (pruning works)\nDO\nDROP TABLE IF EXISTS tbl CASCADE;\nDROP TABLE\nDROP TABLE IF EXISTS boolpart CASCADE;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "82ea2bc76785"
     }
    },
@@ -5187,6 +5267,7 @@
     "2.20.10.0": "OK",
     "2024.1.5.0": "BUG",
     "2024.1.6.0": "OK",
+    "2024.1.6.1": "OK",
     "2024.2.2.5": "BUG",
     "2024.2.3.0": "OK",
     "2026.1.3.2": "OK"
@@ -5211,6 +5292,13 @@
    "ran_as_intended": true,
    "batch": "up3/corpus/s0",
    "runs": {
+    "2025.2.4.1": {
+     "verdict": "BUG",
+     "secs": 1,
+     "excerpt": "-- Test for SIGSEGV when running row comparison query with NULL\nCREATE TABLE t (a int, b bytea, PRIMARY KEY (a ASC, b ASC));\nCREATE TABLE\n-- Insert a row to make result non-trivial\nINSERT INTO t VALUES (1, '\\x01'), (2, '\\x02');\nINSERT 0 2\n-- This query should return results without crashing\n-- If it causes SIGSEGV, the connection will be lost\nSELECT 'BEFORE_QUERY' AS status;\n    status    \n--------------\n BEFORE_QUERY\n(1 row)\n\nSELECT * FROM t WHERE (a, b) > (0, NULL);\nysqlsh:/home/daytona/w/sql/33699-a1.sql:11: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/home/daytona/w/sql/33699-a1.sql:11: error: connection to server was lost\nHARNESS_META release=2025.2.4.1 rc=2 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "961ecae1feff"
+    },
     "2025.2.6.0": {
      "verdict": "BUG",
      "secs": 0,
@@ -5243,7 +5331,7 @@
      "verdict": "OK",
      "secs": 1,
      "excerpt": "-- Test for SIGSEGV when running row comparison query with NULL\nCREATE TABLE t (a int, b bytea, PRIMARY KEY (a ASC, b ASC));\nCREATE TABLE\n-- Insert a row to make result non-trivial\nINSERT INTO t VALUES (1, '\\x01'), (2, '\\x02');\nINSERT 0 2\n-- This query should return results without crashing\n-- If it causes SIGSEGV, the connection will be lost\nSELECT 'BEFORE_QUERY' AS status;\n    status    \n--------------\n BEFORE_QUERY\n(1 row)\n\nSELECT * FROM t WHERE (a, b) > (0, NULL);\n a |  b   \n---+------\n 1 | \\x01\n 2 | \\x02\n(2 rows)\n\n-- If we reach here, no crash occurred\nSELECT 'AFTER_QUERY_NO_CRASH' AS status;\n        status        \n----------------------\n AFTER_QUERY_NO_CRASH\n(1 row)\n\n-- Clean up\nDROP TABLE t;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "961ecae1feff"
     }
    },
@@ -5270,6 +5358,7 @@
     }
    ],
    "proven": {
+    "2025.2.4.1": "BUG",
     "2025.2.6.0": "BUG",
     "2025.2.7.0": "OK",
     "2026.1.1.2": "BUG",
@@ -5935,6 +6024,13 @@
    "ran_as_intended": true,
    "batch": "up3/corpus/s0",
    "runs": {
+    "2.20.0.1": {
+     "verdict": "UNCLEAR",
+     "secs": null,
+     "excerpt": "HARNESS: release 2.20.0.1-b1 download failed\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "f3988f694ba2"
+    },
     "2.20.6.0": {
      "verdict": "BUG",
      "secs": 1,
@@ -5966,9 +6062,9 @@
     "2026.1.3.2": {
      "verdict": "OK",
      "secs": 2,
-     "excerpt": "-- Reproduce issue #20030: \\dS+ / pg_table_size on shared relations errors\n-- The bug: calling pg_table_size on shared relations errors with 'Table with id ... does not exist'\n-- because MyDatabaseId is used instead of the shared DB (template1) OID\nCREATE DATABASE yb_issue_20030;\nCREATE DATABASE\n\\c yb_issue_20030\nYou are now connected to database \"yb_issue_20030\" as user \"yugabyte\".\n-- This should NOT produce an ERROR in a fixed version.\n-- In the buggy version it produces: ERROR: Table with id ... does not exist\n-- We capture whether any ERROR occurs by using a DO block to check shared relations.\n-- First, directly try pg_table_size on shared relations (the minimal repro from the comment)\nSELECT 'START_TEST' AS marker;\n   marker   \n------------\n START_TEST\n(1 row)\n\n-- Try on a few shared relations; on buggy builds this raises ERROR\nDO $$\nDECLARE\n  v_oid oid;\n  v_size int8;\n  v_count int := 0;\n  v_errors int := 0;\nBEGIN\n  FOR v_oid IN SELECT oid FROM pg_class WHERE relisshared = true ORDER BY oid LIMIT 10\n  LOOP\n    BEGIN\n      SELECT pg_catalog.pg_table_size(v_oid) INTO v_size;\n      v_count := v_count + 1;\n    EXCEPTION WHEN OTHERS THEN\n      v_errors := v_errors + 1;\n      RAISE WARNING 'ERROR on oid %: %', v_oid, SQLERRM;\n    END;\n  END LOOP;\n  RAISE NOTICE 'Tried 10 shared relations: % succeeded, % errored', v_count, v_errors;\n  IF v_errors > 0 THEN\n    RAISE NOTICE 'BUG PRESENT: pg_table_size errors on shared relations';\n  ELSE\n    RAISE NOTICE 'OK: no errors on shared relations';\n  END IF;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/20030-a1.sql:40: NOTICE:  1 tablets of rel\n... [3213 characters cut] ...\nisshared = true\n  LIMIT 3\n) sub;\nysqlsh:/home/daytona/w/sql/20030-a1.sql:62: NOTICE:  1 tablets of relation pg_tablespace did not provide disk size estimates, and were not added to the displayed totals.\nysqlsh:/home/daytona/w/sql/20030-a1.sql:62: NOTICE:  1 tablets of relation pg_shdepend did not provide disk size estimates, and were not added to the displayed totals.\nysqlsh:/home/daytona/w/sql/20030-a1.sql:62: NOTICE:  1 tablets of relation pg_shdepend_depender_index did not provide disk size estimates, and were not added to the displayed totals.\n                        result                         \n-------------------------------------------------------\n OK: got 3 rows from pg_table_size on shared relations\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "543369338500"
+     "excerpt": "-- Reproduce issue #20030: pg_table_size on shared relations errors\n-- Bug: ERROR 'Table with id ... does not exist' when calling pg_table_size\n-- on shared relations (relisshared=true) from a non-template1 database.\n-- Fixed by using YBCGetDatabaseOid(rel) instead of MyDatabaseId.\nCREATE DATABASE yb_issue_20030_c;\nCREATE DATABASE\n\\c yb_issue_20030_c\nYou are now connected to database \"yb_issue_20030_c\" as user \"yugabyte\".\nSELECT 'START_TEST' AS marker;\n   marker   \n------------\n START_TEST\n(1 row)\n\nSELECT 'DIRECT_TEST_START' AS marker;\n      marker       \n-------------------\n DIRECT_TEST_START\n(1 row)\n\nSELECT oid, relname, pg_catalog.pg_table_size(oid) AS tbl_size\nFROM pg_class\nWHERE relisshared = true\nORDER BY oid\nLIMIT 5;\nysqlsh:/home/daytona/w/sql/20030-a3.sql:17: NOTICE:  1 tablets of relation pg_tablespace did not provide disk size estimates, and were not added to the displayed totals.\nysqlsh:/home/daytona/w/sql/20030-a3.sql:17: NOTICE:  1 tablets of relation pg_shdepend did not provide disk size estimates, and were not added to the displayed totals.\nysqlsh:/home/daytona/w/sql/20030-a3.sql:17: NOTICE:  1 tablets of relation pg_shdepend_depender_index did not provide disk size estimates, and were not added to the displayed totals.\nysqlsh:/home/daytona/w/sql/20030-a3.sql:17: NOTICE:  1 tablets of relation pg_shdepend_reference_index did not provide disk size estimates, and were not added to the displayed totals.\nysqlsh:/home/daytona/w/sql/20030-a3.sql:17: NOTICE:  1 tablets of relation pg_authid did not provide disk size estimates, and were not added to the displayed tot\n... [1160 characters cut] ...\no the displayed totals.\nysqlsh:/home/daytona/w/sql/20030-a3.sql:33: NOTICE:  1 tablets of relation pg_shdepend_depender_index did not provide disk size estimates, and were not added to the displayed totals.\nysqlsh:/home/daytona/w/sql/20030-a3.sql:33: NOTICE:  1 tablets of relation pg_shdepend_reference_index did not provide disk size estimates, and were not added to the displayed totals.\nysqlsh:/home/daytona/w/sql/20030-a3.sql:33: NOTICE:  1 tablets of relation pg_authid did not provide disk size estimates, and were not added to the displayed totals.\n                       verdict                        \n------------------------------------------------------\n STATUS: OK - pg_table_size works on shared relations\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "f3988f694ba2"
     }
    },
    "release_notes": [
@@ -7585,6 +7681,13 @@
      "batch": "up3/corpus/s0",
      "script_sha": "b6ed55c0dae8"
     },
+    "2025.2.0.0": {
+     "verdict": "BUG",
+     "secs": 1,
+     "excerpt": "-- Repro for issue #28864: BNL fails for multi-column conditions when inner relation is temp\nDROP TABLE IF EXISTS reg2;\nysqlsh:/home/daytona/w/sql/28864-a1.sql:3: NOTICE:  table \"reg2\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tmp2;\nysqlsh:/home/daytona/w/sql/28864-a1.sql:4: NOTICE:  table \"tmp2\" does not exist, skipping\nDROP TABLE\nCREATE TEMP TABLE tmp2 (id int, name text);\nCREATE TABLE\nCREATE TABLE reg2 (id int, name varchar(10));\nCREATE TABLE\nINSERT INTO tmp2 VALUES (1, 'A'), (2, 'B'), (3, 'C');\nINSERT 0 3\nINSERT INTO reg2 VALUES (1, 'A'), (2, 'B'), (3, 'C');\nINSERT 0 3\nCREATE INDEX tmp2_idx ON tmp2(id, name);\nCREATE INDEX\nANALYZE tmp2;\nANALYZE\nANALYZE reg2;\nANALYZE\n-- This should return 3 rows if working correctly\n-- If buggy, produces: ERROR: cache lookup failed for type 0\n/*+ YbBatchedNL(tmp2 reg2) */\nSELECT * FROM tmp2 JOIN reg2 ON tmp2.id = reg2.id AND tmp2.name = reg2.name;\nysqlsh:/home/daytona/w/sql/28864-a1.sql:20: ERROR:  cache lookup failed for type 0\n-- Check the count to distinguish BUG from OK\nDO $$\nDECLARE\n  v_count int;\n  v_error text;\nBEGIN\n  BEGIN\n    EXECUTE $q$\n      /*+ YbBatchedNL(tmp2 reg2) */\n      SELECT count(*) FROM tmp2 JOIN reg2 ON tmp2.id = reg2.id AND tmp2.name = reg2.name\n    $q$ INTO v_count;\n    IF v_count = 3 THEN\n      RAISE NOTICE 'RESULT: OK - got % rows as expected', v_count;\n    ELSE\n      RAISE NOTICE 'RESULT: UNEXPECTED row count: %', v_count;\n    END IF;\n  EXCEPTION WHEN OTHERS THEN\n    GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;\n    RAISE NOTICE 'RESULT: BUG - got error: %', v_error;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/28864-a1.sql:43: NOTICE:  RESULT: BUG - got error: cache lookup failed for type 0\nDO\nHARNESS_META release=2025.2.0.0 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "b6ed55c0dae8"
+    },
     "2025.2.0.1": {
      "verdict": "BUG",
      "secs": 1,
@@ -7603,7 +7706,7 @@
      "verdict": "OK",
      "secs": 1,
      "excerpt": "-- Repro for issue #28864: BNL fails for multi-column conditions when inner relation is temp\nDROP TABLE IF EXISTS reg2;\nysqlsh:/home/daytona/w/sql/28864-a1.sql:3: NOTICE:  table \"reg2\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tmp2;\nysqlsh:/home/daytona/w/sql/28864-a1.sql:4: NOTICE:  table \"tmp2\" does not exist, skipping\nDROP TABLE\nCREATE TEMP TABLE tmp2 (id int, name text);\nCREATE TABLE\nCREATE TABLE reg2 (id int, name varchar(10));\nCREATE TABLE\nINSERT INTO tmp2 VALUES (1, 'A'), (2, 'B'), (3, 'C');\nINSERT 0 3\nINSERT INTO reg2 VALUES (1, 'A'), (2, 'B'), (3, 'C');\nINSERT 0 3\nCREATE INDEX tmp2_idx ON tmp2(id, name);\nCREATE INDEX\nANALYZE tmp2;\nANALYZE\nANALYZE reg2;\nANALYZE\n-- This should return 3 rows if working correctly\n-- If buggy, produces: ERROR: cache lookup failed for type 0\n/*+ YbBatchedNL(tmp2 reg2) */\nSELECT * FROM tmp2 JOIN reg2 ON tmp2.id = reg2.id AND tmp2.name = reg2.name;\n id | name | id | name \n----+------+----+------\n  1 | A    |  1 | A\n  2 | B    |  2 | B\n  3 | C    |  3 | C\n(3 rows)\n\n-- Check the count to distinguish BUG from OK\nDO $$\nDECLARE\n  v_count int;\n  v_error text;\nBEGIN\n  BEGIN\n    EXECUTE $q$\n      /*+ YbBatchedNL(tmp2 reg2) */\n      SELECT count(*) FROM tmp2 JOIN reg2 ON tmp2.id = reg2.id AND tmp2.name = reg2.name\n    $q$ INTO v_count;\n    IF v_count = 3 THEN\n      RAISE NOTICE 'RESULT: OK - got % rows as expected', v_count;\n    ELSE\n      RAISE NOTICE 'RESULT: UNEXPECTED row count: %', v_count;\n    END IF;\n  EXCEPTION WHEN OTHERS THEN\n    GET STACKED DIAGNOSTICS v_error = MESSAGE_TEXT;\n    RAISE NOTICE 'RESULT: BUG - got error: %', v_error;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/28864-a1.sql:43: NOTICE:  RESULT: OK - got 3 rows as expected\nDO\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "b6ed55c0dae8"
     }
    },
@@ -7644,6 +7747,7 @@
     "2024.2.8.0": "OK",
     "2025.1.2.2": "BUG",
     "2025.1.3.0": "OK",
+    "2025.2.0.0": "BUG",
     "2025.2.0.1": "BUG",
     "2025.2.1.0": "OK",
     "2026.1.3.2": "OK"
@@ -9559,6 +9663,13 @@
    "ran_as_intended": true,
    "batch": "up3/corpus/s1",
    "runs": {
+    "2.18.3.0": {
+     "verdict": "BUG",
+     "secs": 0,
+     "excerpt": "-- Test for issue #17271: ALTER SEQUENCE rename/set schema/owner should work without errors\n-- Setup\nDROP SCHEMA IF EXISTS s1 CASCADE;\nysqlsh:/home/daytona/w/sql/17271-a1.sql:3: NOTICE:  schema \"s1\" does not exist, skipping\nDROP SCHEMA\nDROP SCHEMA IF EXISTS s0 CASCADE;\nysqlsh:/home/daytona/w/sql/17271-a1.sql:4: NOTICE:  schema \"s0\" does not exist, skipping\nDROP SCHEMA\nDROP ROLE IF EXISTS testuser17271;\nysqlsh:/home/daytona/w/sql/17271-a1.sql:5: NOTICE:  role \"testuser17271\" does not exist, skipping\nDROP ROLE\nCREATE SCHEMA s0;\nCREATE SCHEMA\nCREATE SCHEMA s1;\nCREATE SCHEMA\nCREATE ROLE testuser17271 LOGIN;\nCREATE ROLE\n-- Create sequence\nCREATE SEQUENCE s0.seq_0;\nCREATE SEQUENCE\n-- Verify initial state\nSELECT c.relname AS name, n.nspname AS schema, r.rolname AS owner\nFROM pg_class c\nINNER JOIN pg_namespace n ON c.relnamespace = n.oid\nINNER JOIN pg_roles r ON c.relowner = r.oid\nWHERE c.relname IN ('seq_0','seq_1') AND c.relkind = 'S';\n name  | schema |  owner   \n-------+--------+----------\n seq_0 | s0     | yugabyte\n(1 row)\n\n-- Test ALTER SEQUENCE RENAME TO (this is the key bug: should it error or succeed?)\n-- Without ysql_suppress_unsupported_error=true, on buggy versions this is an ERROR\n-- On fixed versions it should succeed silently\nALTER SEQUENCE s0.seq_0 RENAME TO seq_1;\nysqlsh:/home/daytona/w/sql/17271-a1.sql:24: ERROR:  ALTER SEQUENCE not supported yet\nLINE 1: ALTER SEQUENCE s0.seq_0 RENAME TO seq_1;\n        ^\nHINT:  See https://github.com/yugabyte/yugabyte-db/issues/1002. React with thumbs up to raise its priority\n-- Check rename worked\nSELECT\n  CASE WHEN COUNT(*) = 1 T\n... [2107 characters cut] ...\nummary: show final state\nSELECT c.relname AS name, n.nspname AS schema, r.rolname AS owner\nFROM pg_class c\nINNER JOIN pg_namespace n ON c.relnamespace = n.oid\nINNER JOIN pg_roles r ON c.relowner = r.oid\nWHERE c.relname IN ('seq_0','seq_1') AND c.relkind = 'S';\n name  | schema |  owner   \n-------+--------+----------\n seq_0 | s0     | yugabyte\n(1 row)\n\n-- Cleanup\nDROP SEQUENCE IF EXISTS s1.seq_1;\nysqlsh:/home/daytona/w/sql/17271-a1.sql:68: NOTICE:  sequence \"seq_1\" does not exist, skipping\nDROP SEQUENCE\nDROP SCHEMA IF EXISTS s1 CASCADE;\nDROP SCHEMA\nDROP SCHEMA IF EXISTS s0 CASCADE;\nysqlsh:/home/daytona/w/sql/17271-a1.sql:70: NOTICE:  drop cascades to sequence s0.seq_0\nDROP SCHEMA\nDROP ROLE IF EXISTS testuser17271;\nDROP ROLE\nHARNESS_META release=2.18.3.0 rc=0 secs=0 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "fff6c6e4061b"
+    },
     "2024.2.0.0": {
      "verdict": "BUG",
      "secs": 1,
@@ -9575,9 +9686,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 0,
-     "excerpt": "-- Test for issue #17271: ALTER SEQUENCE rename/set schema/owner should work without errors\n-- Setup\nDROP SCHEMA IF EXISTS s1 CASCADE;\nysqlsh:/home/daytona/w/sql/17271-a1.sql:3: NOTICE:  schema \"s1\" does not exist, skipping\nDROP SCHEMA\nDROP SCHEMA IF EXISTS s0 CASCADE;\nysqlsh:/home/daytona/w/sql/17271-a1.sql:4: NOTICE:  schema \"s0\" does not exist, skipping\nDROP SCHEMA\nDROP ROLE IF EXISTS testuser17271;\nysqlsh:/home/daytona/w/sql/17271-a1.sql:5: NOTICE:  role \"testuser17271\" does not exist, skipping\nDROP ROLE\nCREATE SCHEMA s0;\nCREATE SCHEMA\nCREATE SCHEMA s1;\nCREATE SCHEMA\nCREATE ROLE testuser17271 LOGIN;\nCREATE ROLE\n-- Create sequence\nCREATE SEQUENCE s0.seq_0;\nCREATE SEQUENCE\n-- Verify initial state\nSELECT c.relname AS name, n.nspname AS schema, r.rolname AS owner\nFROM pg_class c\nINNER JOIN pg_namespace n ON c.relnamespace = n.oid\nINNER JOIN pg_roles r ON c.relowner = r.oid\nWHERE c.relname IN ('seq_0','seq_1') AND c.relkind = 'S';\n name  | schema |  owner   \n-------+--------+----------\n seq_0 | s0     | yugabyte\n(1 row)\n\n-- Test ALTER SEQUENCE RENAME TO (this is the key bug: should it error or succeed?)\n-- Without ysql_suppress_unsupported_error=true, on buggy versions this is an ERROR\n-- On fixed versions it should succeed silently\nALTER SEQUENCE s0.seq_0 RENAME TO seq_1;\nALTER SEQUENCE\n-- Check rename worked\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'RENAME: OK' ELSE 'RENAME: BUG - sequence not renamed' END AS rename_result\nFROM pg_class c\nINNER JOIN pg_namespace n ON c.relnamespace = n.oid\nWHERE c.relname = 'seq_1' AND n.nspname = 's0' AND c.relkind = 'S';\n rename_result \n----\n... [1095 characters cut] ...\nER JOIN pg_roles r ON c.relowner = r.oid\nWHERE c.relname = 'seq_1' AND n.nspname = 's1' AND c.relkind = 'S';\n owner_result \n--------------\n OWNER TO: OK\n(1 row)\n\n-- Summary: show final state\nSELECT c.relname AS name, n.nspname AS schema, r.rolname AS owner\nFROM pg_class c\nINNER JOIN pg_namespace n ON c.relnamespace = n.oid\nINNER JOIN pg_roles r ON c.relowner = r.oid\nWHERE c.relname IN ('seq_0','seq_1') AND c.relkind = 'S';\n name  | schema |     owner     \n-------+--------+---------------\n seq_1 | s1     | testuser17271\n(1 row)\n\n-- Cleanup\nDROP SEQUENCE IF EXISTS s1.seq_1;\nDROP SEQUENCE\nDROP SCHEMA IF EXISTS s1 CASCADE;\nDROP SCHEMA\nDROP SCHEMA IF EXISTS s0 CASCADE;\nDROP SCHEMA\nDROP ROLE IF EXISTS testuser17271;\nDROP ROLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=0 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s1",
+     "secs": 2,
+     "excerpt": "-- Test for issue #17271: ALTER SEQUENCE rename/set schema/owner should work without errors\n-- Setup\nDROP SCHEMA IF EXISTS s1 CASCADE;\nysqlsh:/home/daytona/w/sql/17271-a1.sql:3: NOTICE:  schema \"s1\" does not exist, skipping\nDROP SCHEMA\nDROP SCHEMA IF EXISTS s0 CASCADE;\nysqlsh:/home/daytona/w/sql/17271-a1.sql:4: NOTICE:  schema \"s0\" does not exist, skipping\nDROP SCHEMA\nDROP ROLE IF EXISTS testuser17271;\nysqlsh:/home/daytona/w/sql/17271-a1.sql:5: NOTICE:  role \"testuser17271\" does not exist, skipping\nDROP ROLE\nCREATE SCHEMA s0;\nCREATE SCHEMA\nCREATE SCHEMA s1;\nCREATE SCHEMA\nCREATE ROLE testuser17271 LOGIN;\nCREATE ROLE\n-- Create sequence\nCREATE SEQUENCE s0.seq_0;\nCREATE SEQUENCE\n-- Verify initial state\nSELECT c.relname AS name, n.nspname AS schema, r.rolname AS owner\nFROM pg_class c\nINNER JOIN pg_namespace n ON c.relnamespace = n.oid\nINNER JOIN pg_roles r ON c.relowner = r.oid\nWHERE c.relname IN ('seq_0','seq_1') AND c.relkind = 'S';\n name  | schema |  owner   \n-------+--------+----------\n seq_0 | s0     | yugabyte\n(1 row)\n\n-- Test ALTER SEQUENCE RENAME TO (this is the key bug: should it error or succeed?)\n-- Without ysql_suppress_unsupported_error=true, on buggy versions this is an ERROR\n-- On fixed versions it should succeed silently\nALTER SEQUENCE s0.seq_0 RENAME TO seq_1;\nALTER SEQUENCE\n-- Check rename worked\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'RENAME: OK' ELSE 'RENAME: BUG - sequence not renamed' END AS rename_result\nFROM pg_class c\nINNER JOIN pg_namespace n ON c.relnamespace = n.oid\nWHERE c.relname = 'seq_1' AND n.nspname = 's0' AND c.relkind = 'S';\n rename_result \n----\n... [1095 characters cut] ...\nER JOIN pg_roles r ON c.relowner = r.oid\nWHERE c.relname = 'seq_1' AND n.nspname = 's1' AND c.relkind = 'S';\n owner_result \n--------------\n OWNER TO: OK\n(1 row)\n\n-- Summary: show final state\nSELECT c.relname AS name, n.nspname AS schema, r.rolname AS owner\nFROM pg_class c\nINNER JOIN pg_namespace n ON c.relnamespace = n.oid\nINNER JOIN pg_roles r ON c.relowner = r.oid\nWHERE c.relname IN ('seq_0','seq_1') AND c.relkind = 'S';\n name  | schema |     owner     \n-------+--------+---------------\n seq_1 | s1     | testuser17271\n(1 row)\n\n-- Cleanup\nDROP SEQUENCE IF EXISTS s1.seq_1;\nDROP SEQUENCE\nDROP SCHEMA IF EXISTS s1 CASCADE;\nDROP SCHEMA\nDROP SCHEMA IF EXISTS s0 CASCADE;\nDROP SCHEMA\nDROP ROLE IF EXISTS testuser17271;\nDROP ROLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "fff6c6e4061b"
     }
    },
@@ -9594,6 +9705,7 @@
     }
    ],
    "proven": {
+    "2.18.3.0": "BUG",
     "2024.2.0.0": "BUG",
     "2024.2.1.0": "OK",
     "2026.1.3.2": "OK"
@@ -9879,6 +9991,13 @@
      "batch": "up3/corpus/s1",
      "script_sha": "db9db2b7d296"
     },
+    "2025.1.1.0": {
+     "verdict": "OK",
+     "secs": 3,
+     "excerpt": "-- Repro for YugabyteDB issue #22472: CBO crash with hypothetical indexes\n-- If the server crashes, the connection will be lost (BUG)\n-- If EXPLAIN succeeds and returns rows, it is OK\nCREATE EXTENSION IF NOT EXISTS hypopg;\nCREATE EXTENSION\nDROP TABLE IF EXISTS hypo;\nysqlsh:/home/daytona/w/sql/22472-a1.sql:7: NOTICE:  table \"hypo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE hypo (id integer, val text);\nCREATE TABLE\nINSERT INTO hypo SELECT i, 'line ' || i\nFROM generate_series(1,100000) f(i);\nINSERT 0 100000\nANALYZE hypo;\nANALYZE\nSELECT hypopg_create_index('CREATE INDEX ON hypo (id)');\n    hypopg_create_index     \n----------------------------\n (13511,<13511>lsm_hypo_id)\n(1 row)\n\n-- Should succeed without yb_enable_base_scans_cost_model\nEXPLAIN SELECT val FROM hypo WHERE id = 1;\n                                      QUERY PLAN                                       \n---------------------------------------------------------------------------------------\n Index Scan using \"<13511>lsm_hypo_id\" on hypo  (cost=0.00..126.50 rows=1000 width=32)\n   Index Cond: (id = 1)\n(2 rows)\n\nSELECT 'before_cbo_explain' AS checkpoint;\n     checkpoint     \n--------------------\n before_cbo_explain\n(1 row)\n\nSET yb_enable_base_scans_cost_model = true;\nSET\n-- This crashes on buggy versions\nEXPLAIN SELECT val FROM hypo WHERE id = 1;\n                                     QUERY PLAN                                     \n------------------------------------------------------------------------------------\n Index Scan using \"<13511>lsm_hypo_id\" on hypo  (cost=40.04..68.67 rows=1 width=10)\n   Index Cond: (id = 1)\n(2 rows)\n\n-- If we reach here, no crash occurred\nSELECT 'STATUS: OK - no crash with CBO and hypothetical indexes' AS result;\n                         result                          \n---------------------------------------------------------\n STATUS: OK - no crash with CBO and hypothetical indexes\n(1 row)\n\nHARNESS_META release=2025.1.1.0 rc=0 secs=3 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "db9db2b7d296"
+    },
     "2025.1.1.1": {
      "verdict": "OK",
      "secs": 2,
@@ -9888,9 +10007,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 2,
-     "excerpt": "-- Repro for YugabyteDB issue #22472: CBO crash with hypothetical indexes\n-- If the server crashes, the connection will be lost (BUG)\n-- If EXPLAIN succeeds and returns rows, it is OK\nCREATE EXTENSION IF NOT EXISTS hypopg;\nCREATE EXTENSION\nDROP TABLE IF EXISTS hypo;\nysqlsh:/home/daytona/w/sql/22472-a1.sql:7: NOTICE:  table \"hypo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE hypo (id integer, val text);\nCREATE TABLE\nINSERT INTO hypo SELECT i, 'line ' || i\nFROM generate_series(1,100000) f(i);\nINSERT 0 100000\nANALYZE hypo;\nANALYZE\nSELECT hypopg_create_index('CREATE INDEX ON hypo (id)');\n    hypopg_create_index     \n----------------------------\n (13662,<13662>lsm_hypo_id)\n(1 row)\n\n-- Should succeed without yb_enable_base_scans_cost_model\nEXPLAIN SELECT val FROM hypo WHERE id = 1;\n                                     QUERY PLAN                                     \n------------------------------------------------------------------------------------\n Index Scan using \"<13662>lsm_hypo_id\" on hypo  (cost=48.18..48.39 rows=1 width=10)\n   Index Cond: (id = 1)\n(2 rows)\n\nSELECT 'before_cbo_explain' AS checkpoint;\n     checkpoint     \n--------------------\n before_cbo_explain\n(1 row)\n\nSET yb_enable_base_scans_cost_model = true;\nSET\n-- This crashes on buggy versions\nEXPLAIN SELECT val FROM hypo WHERE id = 1;\n                                     QUERY PLAN                                     \n------------------------------------------------------------------------------------\n Index Scan using \"<13662>lsm_hypo_id\" on hypo  (cost=48.18..48.39 rows=1 width=10)\n   Index Cond: (id = 1)\n(2 rows)\n\n-- If we reach here, no crash occurred\nSELECT 'STATUS: OK - no crash with CBO and hypothetical indexes' AS result;\n                         result                          \n---------------------------------------------------------\n STATUS: OK - no crash with CBO and hypothetical indexes\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s1",
+     "secs": 3,
+     "excerpt": "-- Repro for YugabyteDB issue #22472: CBO crash with hypothetical indexes\n-- If the server crashes, the connection will be lost (BUG)\n-- If EXPLAIN succeeds and returns rows, it is OK\nCREATE EXTENSION IF NOT EXISTS hypopg;\nCREATE EXTENSION\nDROP TABLE IF EXISTS hypo;\nysqlsh:/home/daytona/w/sql/22472-a1.sql:7: NOTICE:  table \"hypo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE hypo (id integer, val text);\nCREATE TABLE\nINSERT INTO hypo SELECT i, 'line ' || i\nFROM generate_series(1,100000) f(i);\nINSERT 0 100000\nANALYZE hypo;\nANALYZE\nSELECT hypopg_create_index('CREATE INDEX ON hypo (id)');\n    hypopg_create_index     \n----------------------------\n (13662,<13662>lsm_hypo_id)\n(1 row)\n\n-- Should succeed without yb_enable_base_scans_cost_model\nEXPLAIN SELECT val FROM hypo WHERE id = 1;\n                                     QUERY PLAN                                     \n------------------------------------------------------------------------------------\n Index Scan using \"<13662>lsm_hypo_id\" on hypo  (cost=48.18..48.39 rows=1 width=10)\n   Index Cond: (id = 1)\n(2 rows)\n\nSELECT 'before_cbo_explain' AS checkpoint;\n     checkpoint     \n--------------------\n before_cbo_explain\n(1 row)\n\nSET yb_enable_base_scans_cost_model = true;\nSET\n-- This crashes on buggy versions\nEXPLAIN SELECT val FROM hypo WHERE id = 1;\n                                     QUERY PLAN                                     \n------------------------------------------------------------------------------------\n Index Scan using \"<13662>lsm_hypo_id\" on hypo  (cost=48.18..48.39 rows=1 width=10)\n   Index Cond: (id = 1)\n(2 rows)\n\n-- If we reach here, no crash occurred\nSELECT 'STATUS: OK - no crash with CBO and hypothetical indexes' AS result;\n                         result                          \n---------------------------------------------------------\n STATUS: OK - no crash with CBO and hypothetical indexes\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=3 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "db9db2b7d296"
     }
    },
@@ -9920,6 +10039,7 @@
     "2024.2.4.2": "BUG",
     "2024.2.5.0": "OK",
     "2025.1.0.1": "BUG",
+    "2025.1.1.0": "OK",
     "2025.1.1.1": "OK",
     "2026.1.3.2": "OK"
    }
@@ -11394,6 +11514,13 @@
    "ran_as_intended": true,
    "batch": "up3/corpus/s1",
    "runs": {
+    "2.20.12.0": {
+     "verdict": "BUG",
+     "secs": 0,
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS foo CASCADE;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:2: NOTICE:  table \"foo\" does not exist, skipping\nDROP TABLE\nDROP ROLE IF EXISTS test_role_bug29001;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:3: NOTICE:  role \"test_role_bug29001\" does not exist, skipping\nDROP ROLE\nCREATE ROLE test_role_bug29001;\nCREATE ROLE\nCREATE TABLE foo(id int, PRIMARY KEY(id));\nCREATE TABLE\n-- This should either succeed or give a reasonable error (not OBJECT_NOT_FOUND)\n-- On buggy versions it throws: ERROR: Table with identifier ... not found: OBJECT_NOT_FOUND\nALTER INDEX foo_pkey OWNER TO test_role_bug29001;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:11: ERROR:  Table with identifier 00004000000030008000000000004003 not found: OBJECT_NOT_FOUND\n-- Check the result\nDO $$\nDECLARE\n    idx_owner text;\nBEGIN\n    SELECT pg_get_userbyid(i.indrelid) INTO idx_owner\n    FROM pg_index i\n    JOIN pg_class c ON c.oid = i.indexrelid\n    WHERE c.relname = 'foo_pkey';\n    -- Actually check the owner of the index class\n    SELECT pg_get_userbyid(c.relowner) INTO idx_owner\n    FROM pg_class c\n    WHERE c.relname = 'foo_pkey';\n    IF idx_owner = 'test_role_bug29001' THEN\n        RAISE NOTICE 'RESULT: OK - index owner changed successfully to test_role_bug29001';\n    ELSE\n        RAISE NOTICE 'RESULT: UNCLEAR - index owner is: %', idx_owner;\n    END IF;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:32: NOTICE:  RESULT: UNCLEAR - index owner is: yugabyte\nDO\n-- Also try the ALTER COLUMN SET STATISTICS variant mentioned in comments\nALTER INDEX foo_pkey ALTER COLUMN 1 SET STATISTICS 100;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:35: ERROR:  Table with identifier 00004000000030008000000000004003 not found: OBJECT_NOT_FOUND\nSELECT\n    c.relname AS index_name,\n    pg_get_userbyid(c.relowner) AS owner\nFROM pg_class c\nWHERE c.relname = 'foo_pkey';\n index_name |  owner   \n------------+----------\n foo_pkey   | yugabyte\n(1 row)\n\n-- Cleanup\nDROP TABLE IF EXISTS foo CASCADE;\nDROP TABLE\nDROP ROLE IF EXISTS test_role_bug29001;\nDROP ROLE\nHARNESS_META release=2.20.12.0 rc=0 secs=0 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "d4873c153b89"
+    },
     "2025.1.1.2": {
      "verdict": "BUG",
      "secs": 1,
@@ -11411,8 +11538,8 @@
     "2026.1.3.2": {
      "verdict": "OK",
      "secs": 1,
-     "excerpt": "-- Setup\nDROP TABLE IF EXISTS foo CASCADE;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:2: NOTICE:  table \"foo\" does not exist, skipping\nDROP TABLE\nDROP ROLE IF EXISTS test_role_bug29001;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:3: NOTICE:  role \"test_role_bug29001\" does not exist, skipping\nDROP ROLE\nCREATE ROLE test_role_bug29001;\nCREATE ROLE\nCREATE TABLE foo(id int, PRIMARY KEY(id));\nCREATE TABLE\n-- This should either succeed or give a reasonable error (not OBJECT_NOT_FOUND)\n-- On buggy versions it throws: ERROR: Table with identifier ... not found: OBJECT_NOT_FOUND\nALTER INDEX foo_pkey OWNER TO test_role_bug29001;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:11: ERROR:  cannot alter the primary key index \"foo_pkey\" owner directly\nHINT:  Alter the table instead.\n-- Check the result\nDO $$\nDECLARE\n    idx_owner text;\nBEGIN\n    SELECT pg_get_userbyid(i.indrelid) INTO idx_owner\n    FROM pg_index i\n    JOIN pg_class c ON c.oid = i.indexrelid\n    WHERE c.relname = 'foo_pkey';\n    -- Actually check the owner of the index class\n    SELECT pg_get_userbyid(c.relowner) INTO idx_owner\n    FROM pg_class c\n    WHERE c.relname = 'foo_pkey';\n    IF idx_owner = 'test_role_bug29001' THEN\n        RAISE NOTICE 'RESULT: OK - index owner changed successfully to test_role_bug29001';\n    ELSE\n        RAISE NOTICE 'RESULT: UNCLEAR - index owner is: %', idx_owner;\n    END IF;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:32: NOTICE:  RESULT: UNCLEAR - index owner is: yugabyte\nDO\n-- Also try the ALTER COLUMN SET STATISTICS variant mentioned in comments\nALTER INDEX foo_pkey ALTER COLUMN 1 SET STATISTICS 100;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:35: ERROR:  Table with identifier 00004020000030008000000000004003 not found: OBJECT_NOT_FOUND\nSELECT\n    c.relname AS index_name,\n    pg_get_userbyid(c.relowner) AS owner\nFROM pg_class c\nWHERE c.relname = 'foo_pkey';\n index_name |  owner   \n------------+----------\n foo_pkey   | yugabyte\n(1 row)\n\n-- Cleanup\nDROP TABLE IF EXISTS foo CASCADE;\nDROP TABLE\nDROP ROLE IF EXISTS test_role_bug29001;\nDROP ROLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s1",
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS foo CASCADE;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:2: NOTICE:  table \"foo\" does not exist, skipping\nDROP TABLE\nDROP ROLE IF EXISTS test_role_bug29001;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:3: NOTICE:  role \"test_role_bug29001\" does not exist, skipping\nDROP ROLE\nCREATE ROLE test_role_bug29001;\nCREATE ROLE\nCREATE TABLE foo(id int, PRIMARY KEY(id));\nCREATE TABLE\n-- This should either succeed or give a reasonable error (not OBJECT_NOT_FOUND)\n-- On buggy versions it throws: ERROR: Table with identifier ... not found: OBJECT_NOT_FOUND\nALTER INDEX foo_pkey OWNER TO test_role_bug29001;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:11: ERROR:  cannot alter the primary key index \"foo_pkey\" owner directly\nHINT:  Alter the table instead.\n-- Check the result\nDO $$\nDECLARE\n    idx_owner text;\nBEGIN\n    SELECT pg_get_userbyid(i.indrelid) INTO idx_owner\n    FROM pg_index i\n    JOIN pg_class c ON c.oid = i.indexrelid\n    WHERE c.relname = 'foo_pkey';\n    -- Actually check the owner of the index class\n    SELECT pg_get_userbyid(c.relowner) INTO idx_owner\n    FROM pg_class c\n    WHERE c.relname = 'foo_pkey';\n    IF idx_owner = 'test_role_bug29001' THEN\n        RAISE NOTICE 'RESULT: OK - index owner changed successfully to test_role_bug29001';\n    ELSE\n        RAISE NOTICE 'RESULT: UNCLEAR - index owner is: %', idx_owner;\n    END IF;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:32: NOTICE:  RESULT: UNCLEAR - index owner is: yugabyte\nDO\n-- Also try the ALTER COLUMN SET STATISTICS variant mentioned in comments\nALTER INDEX foo_pkey ALTER COLUMN 1 SET STATISTICS 100;\nysqlsh:/home/daytona/w/sql/29001-a1.sql:35: ERROR:  Table with identifier 00004012000030008000000000004003 not found: OBJECT_NOT_FOUND\nSELECT\n    c.relname AS index_name,\n    pg_get_userbyid(c.relowner) AS owner\nFROM pg_class c\nWHERE c.relname = 'foo_pkey';\n index_name |  owner   \n------------+----------\n foo_pkey   | yugabyte\n(1 row)\n\n-- Cleanup\nDROP TABLE IF EXISTS foo CASCADE;\nDROP TABLE\nDROP ROLE IF EXISTS test_role_bug29001;\nDROP ROLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "d4873c153b89"
     }
    },
@@ -11429,6 +11556,7 @@
     }
    ],
    "proven": {
+    "2.20.12.0": "BUG",
     "2025.1.1.2": "BUG",
     "2025.1.2.0": "OK",
     "2026.1.3.2": "OK"
@@ -13569,6 +13697,13 @@
    "ran_as_intended": true,
    "batch": "up3/corpus/s2",
    "runs": {
+    "2.16.0.0": {
+     "verdict": "OK",
+     "secs": 3,
+     "excerpt": "-- Repro for issue #20709: Index Scan with aggregate push down returns wrong result\n-- when there are multiple contradictory search conditions on the same index key\nDROP TABLE IF EXISTS G CASCADE;\nysqlsh:/home/daytona/w/sql/20709-a1.sql:4: NOTICE:  table \"g\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS CC CASCADE;\nysqlsh:/home/daytona/w/sql/20709-a1.sql:5: NOTICE:  table \"cc\" does not exist, skipping\nDROP TABLE\nCREATE TABLE G (\n    pk SERIAL,\n    col_int int,\n    col_int_key int,\n    col_varchar_100 varchar(100),\n    col_char_100 char(100),\n    col_char_100_key char(100),\n    col_varchar_100_key varchar(100),\n    primary key (pk ASC)\n);\nCREATE TABLE\nCREATE INDEX idx_G_col_int_key ON G(col_int_key ASC);\nCREATE INDEX\nINSERT INTO G VALUES\n   (DEFAULT, -1304428544, NULL, 'zoqxfpxnxorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzcn', 'oqxfpxnxorfjqedekgmj', 'reject', 'error'),\n   (DEFAULT, 3, 7, 'qxfpxnxorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzcn', 'o', 'hope', 'u'),\n   (DEFAULT, -1119879168, -1920991232, 'g', 'xfpxnxorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzcnvfivnpaeqmcphwm', 'assume', 'q'),\n   (DEFAULT, NULL, 4, 'fpxnxorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzcnvfivnpae', 'pxnxorfjqedekgmjudcf', 'q', 'r'),\n   (DEFAULT, 817561600, 778371072, 'xnxorfjqedekgmjudcfncnkheiooxdjkne', 'aside', 'nxorfjqedekgmjudcfncnkheiooxdjknewni', 'xorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfn'),\n   (DEFAULT, -2097152000, NULL, 'orfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzc', 'feed', 'rfjq\n... [6065 characters cut] ...\n=8)\n   ->  Index Scan using pg_type_oid_index on pg_type  (cost=0.00..4.12 rows=1 width=0)\n         Index Cond: ((oid < '0'::oid) AND (oid = '21'::oid))\n(3 rows)\n\nSELECT count(*) FROM pg_type WHERE oid = 21 AND oid < 0;\n count \n-------\n     0\n(1 row)\n\nSELECT\n    cnt,\n    CASE\n        WHEN cnt = 0 THEN 'OK: count=0 as expected for impossible condition'\n        WHEN cnt > 0 THEN 'BUG: count=' || cnt || ' should be 0 for impossible condition oid=21 AND oid<0'\n    END AS verdict\nFROM (SELECT count(*) AS cnt FROM pg_type WHERE oid = 21 AND oid < 0) t;\n cnt |                     verdict                      \n-----+--------------------------------------------------\n   0 | OK: count=0 as expected for impossible condition\n(1 row)\n\nHARNESS_META release=2.16.0.0 rc=0 secs=3 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "6b4c0caa9aaf"
+    },
     "2.20.1.3": {
      "verdict": "BUG",
      "secs": 2,
@@ -13585,9 +13720,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 1,
-     "excerpt": "-- Repro for issue #20709: Index Scan with aggregate push down returns wrong result\n-- when there are multiple contradictory search conditions on the same index key\nDROP TABLE IF EXISTS G CASCADE;\nysqlsh:/home/daytona/w/sql/20709-a1.sql:4: NOTICE:  table \"g\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS CC CASCADE;\nysqlsh:/home/daytona/w/sql/20709-a1.sql:5: NOTICE:  table \"cc\" does not exist, skipping\nDROP TABLE\nCREATE TABLE G (\n    pk SERIAL,\n    col_int int,\n    col_int_key int,\n    col_varchar_100 varchar(100),\n    col_char_100 char(100),\n    col_char_100_key char(100),\n    col_varchar_100_key varchar(100),\n    primary key (pk ASC)\n);\nCREATE TABLE\nCREATE INDEX idx_G_col_int_key ON G(col_int_key ASC);\nCREATE INDEX\nINSERT INTO G VALUES\n   (DEFAULT, -1304428544, NULL, 'zoqxfpxnxorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzcn', 'oqxfpxnxorfjqedekgmj', 'reject', 'error'),\n   (DEFAULT, 3, 7, 'qxfpxnxorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzcn', 'o', 'hope', 'u'),\n   (DEFAULT, -1119879168, -1920991232, 'g', 'xfpxnxorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzcnvfivnpaeqmcphwm', 'assume', 'q'),\n   (DEFAULT, NULL, 4, 'fpxnxorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzcnvfivnpae', 'pxnxorfjqedekgmjudcf', 'q', 'r'),\n   (DEFAULT, 817561600, 778371072, 'xnxorfjqedekgmjudcfncnkheiooxdjkne', 'aside', 'nxorfjqedekgmjudcfncnkheiooxdjknewni', 'xorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfn'),\n   (DEFAULT, -2097152000, NULL, 'orfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzc', 'feed', 'rfjq\n... [6143 characters cut] ...\n   ->  Index Scan using pg_type_oid_index on pg_type  (cost=21.07..21.17 rows=1 width=0)\n         Index Cond: ((oid < '0'::oid) AND (oid = '21'::oid))\n(3 rows)\n\nSELECT count(*) FROM pg_type WHERE oid = 21 AND oid < 0;\n count \n-------\n     0\n(1 row)\n\nSELECT\n    cnt,\n    CASE\n        WHEN cnt = 0 THEN 'OK: count=0 as expected for impossible condition'\n        WHEN cnt > 0 THEN 'BUG: count=' || cnt || ' should be 0 for impossible condition oid=21 AND oid<0'\n    END AS verdict\nFROM (SELECT count(*) AS cnt FROM pg_type WHERE oid = 21 AND oid < 0) t;\n cnt |                     verdict                      \n-----+--------------------------------------------------\n   0 | OK: count=0 as expected for impossible condition\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s2",
+     "secs": 16,
+     "excerpt": "-- Repro for issue #20709: Index Scan with aggregate push down returns wrong result\n-- when there are multiple contradictory search conditions on the same index key\nDROP TABLE IF EXISTS G CASCADE;\nysqlsh:/home/daytona/w/sql/20709-a1.sql:4: NOTICE:  table \"g\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS CC CASCADE;\nysqlsh:/home/daytona/w/sql/20709-a1.sql:5: NOTICE:  table \"cc\" does not exist, skipping\nDROP TABLE\nCREATE TABLE G (\n    pk SERIAL,\n    col_int int,\n    col_int_key int,\n    col_varchar_100 varchar(100),\n    col_char_100 char(100),\n    col_char_100_key char(100),\n    col_varchar_100_key varchar(100),\n    primary key (pk ASC)\n);\nCREATE TABLE\nCREATE INDEX idx_G_col_int_key ON G(col_int_key ASC);\nCREATE INDEX\nINSERT INTO G VALUES\n   (DEFAULT, -1304428544, NULL, 'zoqxfpxnxorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzcn', 'oqxfpxnxorfjqedekgmj', 'reject', 'error'),\n   (DEFAULT, 3, 7, 'qxfpxnxorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzcn', 'o', 'hope', 'u'),\n   (DEFAULT, -1119879168, -1920991232, 'g', 'xfpxnxorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzcnvfivnpaeqmcphwm', 'assume', 'q'),\n   (DEFAULT, NULL, 4, 'fpxnxorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzcnvfivnpae', 'pxnxorfjqedekgmjudcf', 'q', 'r'),\n   (DEFAULT, 817561600, 778371072, 'xnxorfjqedekgmjudcfncnkheiooxdjkne', 'aside', 'nxorfjqedekgmjudcfncnkheiooxdjknewni', 'xorfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfn'),\n   (DEFAULT, -2097152000, NULL, 'orfjqedekgmjudcfncnkheiooxdjknewniqbftqgrwijihojjnazfnuimwwtzc', 'feed', 'rfjq\n... [6144 characters cut] ...\n  ->  Index Scan using pg_type_oid_index on pg_type  (cost=21.07..21.17 rows=1 width=0)\n         Index Cond: ((oid < '0'::oid) AND (oid = '21'::oid))\n(3 rows)\n\nSELECT count(*) FROM pg_type WHERE oid = 21 AND oid < 0;\n count \n-------\n     0\n(1 row)\n\nSELECT\n    cnt,\n    CASE\n        WHEN cnt = 0 THEN 'OK: count=0 as expected for impossible condition'\n        WHEN cnt > 0 THEN 'BUG: count=' || cnt || ' should be 0 for impossible condition oid=21 AND oid<0'\n    END AS verdict\nFROM (SELECT count(*) AS cnt FROM pg_type WHERE oid = 21 AND oid < 0) t;\n cnt |                     verdict                      \n-----+--------------------------------------------------\n   0 | OK: count=0 as expected for impossible condition\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=16 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "6b4c0caa9aaf"
     }
    },
@@ -13604,6 +13739,7 @@
     }
    ],
    "proven": {
+    "2.16.0.0": "OK",
     "2.20.1.3": "BUG",
     "2.20.2.0": "OK",
     "2026.1.3.2": "OK"
@@ -14057,6 +14193,13 @@
    "ran_as_intended": true,
    "batch": "up3/corpus/s2",
    "runs": {
+    "2.18.5.1": {
+     "verdict": "BUG",
+     "secs": 15,
+     "excerpt": "-- Drop and recreate colocated database\nDROP DATABASE IF EXISTS colocated_repro;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:2: NOTICE:  database \"colocated_repro\" does not exist, skipping\nDROP DATABASE\nCREATE DATABASE colocated_repro WITH colocation = on;\nCREATE DATABASE\n\\c colocated_repro\nYou are now connected to database \"colocated_repro\" as user \"yugabyte\".\n-- Create tables\nDROP TABLE IF EXISTS x;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:7: NOTICE:  table \"x\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS xnc;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:8: NOTICE:  table \"xnc\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS y;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:9: NOTICE:  table \"y\" does not exist, skipping\nDROP TABLE\nCREATE TABLE x (a int, b int, v char(100)) WITH (colocation = on);\nCREATE TABLE\nCREATE INDEX x_a_b_idx ON x (a ASC) INCLUDE (b);\nCREATE INDEX\nCREATE TABLE xnc (a int, b int, v char(100)) WITH (colocation = off);\nCREATE TABLE\nCREATE INDEX xnc_a_b_idx ON xnc (a ASC) INCLUDE (b);\nCREATE INDEX\nCREATE TABLE y (c int);\nCREATE TABLE\nCREATE INDEX y_c_idx ON y (c ASC);\nCREATE INDEX\n-- Insert data: x has 1..10000, y has 5001..10000 (so first 5000 rows of x won't match)\nINSERT INTO x SELECT i, i, lpad(i::text, 100, '*') FROM generate_series(1, 10000) i;\nINSERT 0 10000\nINSERT INTO xnc SELECT * FROM x;\nINSERT 0 10000\nINSERT INTO y SELECT i FROM generate_series(5001, 10000) i;\nINSERT 0 5000\nANALYZE x, xnc, y;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:25: WARNING:  'analyze' is a beta feature!\nLINE 1: ANALYZE x, xnc, y;\n        ^\nHINT:  Set 'ysql_beta_featur\n... [6574 characters cut] ...\n--------------------\n CHECK: See Storage Index Read Requests for Index Scan using x_a_b_idx in Query 1 above\n(1 row)\n\nSELECT 'BUG if Storage Index Read Requests for x_a_b_idx index scan >= 1000' AS bug_condition;\n                            bug_condition                            \n---------------------------------------------------------------------\n BUG if Storage Index Read Requests for x_a_b_idx index scan >= 1000\n(1 row)\n\nSELECT 'OK if Storage Index Read Requests for x_a_b_idx index scan <= 10' AS ok_condition;\n                           ok_condition                           \n------------------------------------------------------------------\n OK if Storage Index Read Requests for x_a_b_idx index scan <= 10\n(1 row)\n\nHARNESS_META release=2.18.5.1 rc=0 secs=15 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "735d0c0a2d09"
+    },
     "2.20.7.2": {
      "verdict": "BUG",
      "secs": 14,
@@ -14101,9 +14244,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 6,
-     "excerpt": "-- Drop and recreate colocated database\nDROP DATABASE IF EXISTS colocated_repro;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:2: NOTICE:  database \"colocated_repro\" does not exist, skipping\nDROP DATABASE\nCREATE DATABASE colocated_repro WITH colocation = on;\nCREATE DATABASE\n\\c colocated_repro\nYou are now connected to database \"colocated_repro\" as user \"yugabyte\".\n-- Create tables\nDROP TABLE IF EXISTS x;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:7: NOTICE:  table \"x\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS xnc;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:8: NOTICE:  table \"xnc\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS y;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:9: NOTICE:  table \"y\" does not exist, skipping\nDROP TABLE\nCREATE TABLE x (a int, b int, v char(100)) WITH (colocation = on);\nCREATE TABLE\nCREATE INDEX x_a_b_idx ON x (a ASC) INCLUDE (b);\nCREATE INDEX\nCREATE TABLE xnc (a int, b int, v char(100)) WITH (colocation = off);\nCREATE TABLE\nCREATE INDEX xnc_a_b_idx ON xnc (a ASC) INCLUDE (b);\nCREATE INDEX\nCREATE TABLE y (c int);\nCREATE TABLE\nCREATE INDEX y_c_idx ON y (c ASC);\nCREATE INDEX\n-- Insert data: x has 1..10000, y has 5001..10000 (so first 5000 rows of x won't match)\nINSERT INTO x SELECT i, i, lpad(i::text, 100, '*') FROM generate_series(1, 10000) i;\nINSERT 0 10000\nINSERT INTO xnc SELECT * FROM x;\nINSERT 0 10000\nINSERT INTO y SELECT i FROM generate_series(5001, 10000) i;\nINSERT 0 5000\nANALYZE x, xnc, y;\nANALYZE\n-- Query 1: Index Scan on colocated table (buggy case)\n-- BUG: Storage Index Read Requests for x will be ~5000 (one per row)\n-- OK:  Storage\n... [6896 characters cut] ...\n-------------------\n CHECK: See Storage Index Read Requests for Index Scan using x_a_b_idx in Query 1 above\n(1 row)\n\nSELECT 'BUG if Storage Index Read Requests for x_a_b_idx index scan >= 1000' AS bug_condition;\n                            bug_condition                            \n---------------------------------------------------------------------\n BUG if Storage Index Read Requests for x_a_b_idx index scan >= 1000\n(1 row)\n\nSELECT 'OK if Storage Index Read Requests for x_a_b_idx index scan <= 10' AS ok_condition;\n                           ok_condition                           \n------------------------------------------------------------------\n OK if Storage Index Read Requests for x_a_b_idx index scan <= 10\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=6 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s2",
+     "secs": 8,
+     "excerpt": "-- Drop and recreate colocated database\nDROP DATABASE IF EXISTS colocated_repro;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:2: NOTICE:  database \"colocated_repro\" does not exist, skipping\nDROP DATABASE\nCREATE DATABASE colocated_repro WITH colocation = on;\nCREATE DATABASE\n\\c colocated_repro\nYou are now connected to database \"colocated_repro\" as user \"yugabyte\".\n-- Create tables\nDROP TABLE IF EXISTS x;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:7: NOTICE:  table \"x\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS xnc;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:8: NOTICE:  table \"xnc\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS y;\nysqlsh:/home/daytona/w/sql/24560-a1.sql:9: NOTICE:  table \"y\" does not exist, skipping\nDROP TABLE\nCREATE TABLE x (a int, b int, v char(100)) WITH (colocation = on);\nCREATE TABLE\nCREATE INDEX x_a_b_idx ON x (a ASC) INCLUDE (b);\nCREATE INDEX\nCREATE TABLE xnc (a int, b int, v char(100)) WITH (colocation = off);\nCREATE TABLE\nCREATE INDEX xnc_a_b_idx ON xnc (a ASC) INCLUDE (b);\nCREATE INDEX\nCREATE TABLE y (c int);\nCREATE TABLE\nCREATE INDEX y_c_idx ON y (c ASC);\nCREATE INDEX\n-- Insert data: x has 1..10000, y has 5001..10000 (so first 5000 rows of x won't match)\nINSERT INTO x SELECT i, i, lpad(i::text, 100, '*') FROM generate_series(1, 10000) i;\nINSERT 0 10000\nINSERT INTO xnc SELECT * FROM x;\nINSERT 0 10000\nINSERT INTO y SELECT i FROM generate_series(5001, 10000) i;\nINSERT 0 5000\nANALYZE x, xnc, y;\nANALYZE\n-- Query 1: Index Scan on colocated table (buggy case)\n-- BUG: Storage Index Read Requests for x will be ~5000 (one per row)\n-- OK:  Storage\n... [6897 characters cut] ...\n-------------------\n CHECK: See Storage Index Read Requests for Index Scan using x_a_b_idx in Query 1 above\n(1 row)\n\nSELECT 'BUG if Storage Index Read Requests for x_a_b_idx index scan >= 1000' AS bug_condition;\n                            bug_condition                            \n---------------------------------------------------------------------\n BUG if Storage Index Read Requests for x_a_b_idx index scan >= 1000\n(1 row)\n\nSELECT 'OK if Storage Index Read Requests for x_a_b_idx index scan <= 10' AS ok_condition;\n                           ok_condition                           \n------------------------------------------------------------------\n OK if Storage Index Read Requests for x_a_b_idx index scan <= 10\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=8 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "735d0c0a2d09"
     }
    },
@@ -14140,6 +14283,7 @@
     }
    ],
    "proven": {
+    "2.18.5.1": "BUG",
     "2.20.7.2": "BUG",
     "2.20.8.0": "OK",
     "2024.1.3.1": "BUG",
@@ -14424,6 +14568,13 @@
    "ran_as_intended": true,
    "batch": "up3/corpus/s2",
    "runs": {
+    "2024.2.2.0": {
+     "verdict": "UNCLEAR",
+     "secs": null,
+     "excerpt": "HARNESS: release 2024.2.2.0-b70 failed to boot\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "792112f131bf"
+    },
     "2024.2.2.5": {
      "verdict": "BUG",
      "secs": 1,
@@ -14441,9 +14592,9 @@
     "2026.1.3.2": {
      "verdict": "OK",
      "secs": 1,
-     "excerpt": "-- Repro for YugabyteDB issue #26454\n-- Bug: early transaction abort fires inside savepoint on write conflict (40001)\n-- Strategy: use dblink to create a concurrent write conflict from within one script\n-- Enable dblink\nCREATE EXTENSION IF NOT EXISTS dblink;\nCREATE EXTENSION\nDROP TABLE IF EXISTS tbl;\nysqlsh:/home/daytona/w/sql/26454-a3.sql:8: NOTICE:  table \"tbl\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbl(k INT PRIMARY KEY, v INT);\nCREATE TABLE\nINSERT INTO tbl SELECT i, i FROM generate_series(1, 10) i;\nINSERT 0 10\n-- We need to simulate the scenario:\n-- s1: BEGIN RR; SELECT * FROM tbl; SAVEPOINT pt;\n-- s2: UPDATE tbl SET v=2 WHERE k=1;  (commits)\n-- s1: UPDATE tbl SET v=3 WHERE k=1;  -- conflict -> 40001 inside savepoint\n-- s1: ROLLBACK TO pt;\n-- s1: UPDATE tbl SET v=3 WHERE k=2;  -- should succeed\n-- s1: COMMIT;  -- should commit\n-- Step 1: s1 opens RR transaction and reads the table (establishes snapshot)\nBEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;\nBEGIN\nSELECT * FROM tbl WHERE k = 1; -- establish snapshot at this point\n k | v \n---+---\n 1 | 1\n(1 row)\n\nSAVEPOINT pt;\nSAVEPOINT\n-- Step 2: via dblink (separate connection), update k=1 to simulate s2\nSELECT dblink_exec(\n  'host=localhost port=5433 dbname=' || current_database() || ' user=yugabyte',\n  'UPDATE tbl SET v = 2 WHERE k = 1'\n) AS s2_update;\n s2_update \n-----------\n UPDATE 1\n(1 row)\n\n-- Step 3: s1 tries to update k=1 inside savepoint -> should get 40001 conflict\nUPDATE tbl SET v = 3 WHERE k = 1;\nysqlsh:/home/daytona/w/sql/26454-a3.sql:32: ERROR:  could not serialize access due to concurrent update (que\n... [525 characters cut] ...\nACK\n-- Step 5: s1 updates a different row (no conflict)\nUPDATE tbl SET v = 3 WHERE k = 2;\nUPDATE 1\n-- Step 6: commit\nCOMMIT;\nCOMMIT\n-- Check result: k=2 should be 3 if commit succeeded\nSELECT\n  CASE\n    WHEN v = 3 THEN 'OK: outer txn committed after savepoint conflict rollback (RR)'\n    ELSE 'BUG: outer txn aborted/not committed after savepoint conflict rollback (RR)'\n  END AS result\nFROM tbl WHERE k = 2;\n                             result                             \n----------------------------------------------------------------\n OK: outer txn committed after savepoint conflict rollback (RR)\n(1 row)\n\n-- Also show actual values\nSELECT k, v FROM tbl WHERE k IN (1, 2) ORDER BY k;\n k | v \n---+---\n 1 | 2\n 2 | 3\n(2 rows)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s2",
-     "script_sha": "f9b5755b0ea2"
+     "excerpt": "-- Repro for YugabyteDB issue #26454\n-- Bug: early transaction abort fires inside savepoint on write conflict (40001)\n-- Strategy: use dblink to create a concurrent write conflict from within one script\n-- Enable dblink\nCREATE EXTENSION IF NOT EXISTS dblink;\nCREATE EXTENSION\nDROP TABLE IF EXISTS tbl;\nysqlsh:/home/daytona/w/sql/26454-a2.sql:8: NOTICE:  table \"tbl\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbl(k INT PRIMARY KEY, v INT);\nCREATE TABLE\nINSERT INTO tbl SELECT i, i FROM generate_series(1, 10) i;\nINSERT 0 10\n-- Scenario:\n-- s1: BEGIN RR; SELECT * FROM tbl; SAVEPOINT pt;\n-- s2: UPDATE tbl SET v=2 WHERE k=1;  (commits)\n-- s1: UPDATE tbl SET v=3 WHERE k=1;  -- conflict -> 40001 inside savepoint\n-- s1: ROLLBACK TO pt;\n-- s1: UPDATE tbl SET v=3 WHERE k=2;  -- should succeed\n-- s1: COMMIT;  -- should commit\n-- Step 1: s1 opens RR transaction and reads the table (establishes snapshot)\nBEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;\nBEGIN\nSELECT * FROM tbl WHERE k = 1;\n k | v \n---+---\n 1 | 1\n(1 row)\n\nSAVEPOINT pt;\nSAVEPOINT\n-- Step 2: via dblink (separate connection), update k=1 to simulate s2\nSELECT dblink_exec(\n  'host=localhost port=5433 dbname=' || current_database() || ' user=yugabyte',\n  'UPDATE tbl SET v = 2 WHERE k = 1'\n) AS s2_update;\n s2_update \n-----------\n UPDATE 1\n(1 row)\n\n-- Step 3: s1 tries to update k=1 inside savepoint -> should get 40001 conflict\nUPDATE tbl SET v = 3 WHERE k = 1;\nysqlsh:/home/daytona/w/sql/26454-a2.sql:32: ERROR:  could not serialize access due to concurrent update (query layer retry isn't possible because this is not the first \n... [465 characters cut] ...\nACK\n-- Step 5: s1 updates a different row (no conflict)\nUPDATE tbl SET v = 3 WHERE k = 2;\nUPDATE 1\n-- Step 6: commit\nCOMMIT;\nCOMMIT\n-- Check result: k=2 should be 3 if commit succeeded\nSELECT\n  CASE\n    WHEN v = 3 THEN 'OK: outer txn committed after savepoint conflict rollback (RR)'\n    ELSE 'BUG: outer txn aborted/not committed after savepoint conflict rollback (RR)'\n  END AS result\nFROM tbl WHERE k = 2;\n                             result                             \n----------------------------------------------------------------\n OK: outer txn committed after savepoint conflict rollback (RR)\n(1 row)\n\n-- Also show actual values\nSELECT k, v FROM tbl WHERE k IN (1, 2) ORDER BY k;\n k | v \n---+---\n 1 | 2\n 2 | 3\n(2 rows)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "792112f131bf"
     }
    },
    "release_notes": [
@@ -17078,6 +17229,13 @@
      "batch": "up3/corpus/s3",
      "script_sha": "a3918662d114"
     },
+    "2024.2.2.2": {
+     "verdict": "BUG",
+     "secs": 1,
+     "excerpt": "-- Reproduce #22087: Seek and nexts are over-estimated in index skip-scan\nCREATE TABLE test (k1 int, k2 int, k3 int, PRIMARY KEY (k1 ASC, k2 ASC, k3 ASC));\nCREATE TABLE\nINSERT INTO test SELECT s, s, s FROM generate_series(1, 10000) s;\nINSERT 0 10000\nANALYZE test;\nysqlsh:/home/daytona/w/sql/22087-a1.sql:4: WARNING:  'analyze' is a beta feature!\nLINE 1: ANALYZE test;\n        ^\nHINT:  Set 'ysql_beta_features' yb-tserver gflag to true to suppress the warning for all beta features.\nANALYZE\nSET yb_enable_base_scans_cost_model = ON;\nSET\n-- Capture EXPLAIN output for the index scan with skip-scan\n-- Bug: Estimated Seeks ~10001000, Estimated Nexts ~10001901 (massively over-estimated)\n-- Fixed: Estimated Seeks and Nexts should be in the low thousands, not millions\n-- First, baseline seq scan (for reference)\nEXPLAIN (ANALYZE, DIST, DEBUG) SELECT * FROM test WHERE k1 > 9000 AND k3 > 1000;\n                                               QUERY PLAN                                                \n---------------------------------------------------------------------------------------------------------\n Seq Scan on test  (cost=180.00..7630.42 rows=900 width=12) (actual time=7.479..7.632 rows=1000 loops=1)\n   Storage Filter: ((k1 > 9000) AND (k3 > 1000))\n   Storage Table Read Requests: 1\n   Storage Table Read Execution Time: 7.068 ms\n   Storage Table Rows Scanned: 10000\n   Metric rocksdb_number_db_seek: 1.000\n   Metric rocksdb_number_db_next: 10000.000\n   Metric rocksdb_number_db_seek_found: 1.000\n   Metric rocksdb_number_db_next_found: 9999.000\n   Metric rocksdb_iter_bytes_read: 538712.000\n \n... [4902 characters cut] ...\n: IndexScan cost <= SeqScan cost (planner picks index)\n-- Summary message\nSELECT 'Check the EXPLAIN (ANALYZE, DIST, DEBUG) output above.' AS instruction,\n       'BUG if IndexScan Estimated Seeks > 1000000' AS bug_condition,\n       'OK if IndexScan Estimated Seeks < 10000' AS ok_condition;\n                      instruction                       |               bug_condition                |              ok_condition               \n--------------------------------------------------------+--------------------------------------------+-----------------------------------------\n Check the EXPLAIN (ANALYZE, DIST, DEBUG) output above. | BUG if IndexScan Estimated Seeks > 1000000 | OK if IndexScan Estimated Seeks < 10000\n(1 row)\n\nHARNESS_META release=2024.2.2.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "a3918662d114"
+    },
     "2024.2.2.5": {
      "verdict": "BUG",
      "secs": 1,
@@ -17094,9 +17252,9 @@
     },
     "2026.1.3.2": {
      "verdict": "OK",
-     "secs": 2,
-     "excerpt": "-- Reproduce #22087: Seek and nexts are over-estimated in index skip-scan\nCREATE TABLE test (k1 int, k2 int, k3 int, PRIMARY KEY (k1 ASC, k2 ASC, k3 ASC));\nCREATE TABLE\nINSERT INTO test SELECT s, s, s FROM generate_series(1, 10000) s;\nINSERT 0 10000\nANALYZE test;\nANALYZE\nSET yb_enable_base_scans_cost_model = ON;\nSET\n-- Capture EXPLAIN output for the index scan with skip-scan\n-- Bug: Estimated Seeks ~10001000, Estimated Nexts ~10001901 (massively over-estimated)\n-- Fixed: Estimated Seeks and Nexts should be in the low thousands, not millions\n-- First, baseline seq scan (for reference)\nEXPLAIN (ANALYZE, DIST, DEBUG) SELECT * FROM test WHERE k1 > 9000 AND k3 > 1000;\n                                                       QUERY PLAN                                                        \n-------------------------------------------------------------------------------------------------------------------------\n Index Scan using test_pkey on test  (cost=21.08..213.60 rows=900 width=12) (actual time=0.615..0.854 rows=1000 loops=1)\n   Index Cond: ((k1 > 9000) AND (k3 > 1000))\n   Storage Table Read Requests: 1\n   Storage Table Read Execution Time: 0.561 ms\n   Storage Table Read Ops: 1\n   Storage Table Rows Scanned: 1000\n     Metric rocksdb_number_db_seek: 1.000\n     Metric rocksdb_number_db_next: 1000.000\n     Metric rocksdb_number_db_seek_found: 1.000\n     Metric rocksdb_number_db_next_found: 999.000\n     Metric rocksdb_iter_bytes_read: 53736.000\n     Metric docdb_keys_found: 1000.000\n     Metric ql_read_latency: sum: 461.000, count: 1.000\n   Estimated Seeks: 1001\n   Estimated Nexts A\n... [5085 characters cut] ...\n: IndexScan cost <= SeqScan cost (planner picks index)\n-- Summary message\nSELECT 'Check the EXPLAIN (ANALYZE, DIST, DEBUG) output above.' AS instruction,\n       'BUG if IndexScan Estimated Seeks > 1000000' AS bug_condition,\n       'OK if IndexScan Estimated Seeks < 10000' AS ok_condition;\n                      instruction                       |               bug_condition                |              ok_condition               \n--------------------------------------------------------+--------------------------------------------+-----------------------------------------\n Check the EXPLAIN (ANALYZE, DIST, DEBUG) output above. | BUG if IndexScan Estimated Seeks > 1000000 | OK if IndexScan Estimated Seeks < 10000\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s3",
+     "secs": 1,
+     "excerpt": "-- Reproduce #22087: Seek and nexts are over-estimated in index skip-scan\nCREATE TABLE test (k1 int, k2 int, k3 int, PRIMARY KEY (k1 ASC, k2 ASC, k3 ASC));\nCREATE TABLE\nINSERT INTO test SELECT s, s, s FROM generate_series(1, 10000) s;\nINSERT 0 10000\nANALYZE test;\nANALYZE\nSET yb_enable_base_scans_cost_model = ON;\nSET\n-- Capture EXPLAIN output for the index scan with skip-scan\n-- Bug: Estimated Seeks ~10001000, Estimated Nexts ~10001901 (massively over-estimated)\n-- Fixed: Estimated Seeks and Nexts should be in the low thousands, not millions\n-- First, baseline seq scan (for reference)\nEXPLAIN (ANALYZE, DIST, DEBUG) SELECT * FROM test WHERE k1 > 9000 AND k3 > 1000;\n                                                       QUERY PLAN                                                        \n-------------------------------------------------------------------------------------------------------------------------\n Index Scan using test_pkey on test  (cost=21.08..213.60 rows=900 width=12) (actual time=0.795..1.088 rows=1000 loops=1)\n   Index Cond: ((k1 > 9000) AND (k3 > 1000))\n   Storage Table Read Requests: 1\n   Storage Table Read Execution Time: 0.726 ms\n   Storage Table Read Ops: 1\n   Storage Table Rows Scanned: 1000\n     Metric rocksdb_number_db_seek: 1.000\n     Metric rocksdb_number_db_next: 1000.000\n     Metric rocksdb_number_db_seek_found: 1.000\n     Metric rocksdb_number_db_next_found: 999.000\n     Metric rocksdb_iter_bytes_read: 53736.000\n     Metric docdb_keys_found: 1000.000\n     Metric ql_read_latency: sum: 514.000, count: 1.000\n   Estimated Seeks: 1001\n   Estimated Nexts A\n... [5085 characters cut] ...\n: IndexScan cost <= SeqScan cost (planner picks index)\n-- Summary message\nSELECT 'Check the EXPLAIN (ANALYZE, DIST, DEBUG) output above.' AS instruction,\n       'BUG if IndexScan Estimated Seeks > 1000000' AS bug_condition,\n       'OK if IndexScan Estimated Seeks < 10000' AS ok_condition;\n                      instruction                       |               bug_condition                |              ok_condition               \n--------------------------------------------------------+--------------------------------------------+-----------------------------------------\n Check the EXPLAIN (ANALYZE, DIST, DEBUG) output above. | BUG if IndexScan Estimated Seeks > 1000000 | OK if IndexScan Estimated Seeks < 10000\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
      "script_sha": "a3918662d114"
     }
    },
@@ -17125,6 +17283,7 @@
    "proven": {
     "2024.1.5.0": "BUG",
     "2024.1.6.0": "OK",
+    "2024.2.2.2": "BUG",
     "2024.2.2.5": "BUG",
     "2024.2.3.0": "OK",
     "2026.1.3.2": "OK"
@@ -19868,12 +20027,19 @@
      "batch": "up3/corpus/s3",
      "script_sha": "2a74cc6e99a6"
     },
+    "2025.2.9.1": {
+     "verdict": "UNCLEAR",
+     "secs": 2,
+     "excerpt": "-- Memory leak test for COPY FROM ... WHERE filtering\n-- Bug: each filtered-out row leaks ~270 bytes\n-- 500k rows * 270 bytes = ~135 MB leak expected in buggy version\n-- We compare mem delta: buggy >> fixed\nSELECT current_database();\n current_database \n------------------\n j1\n(1 row)\n\nDROP TABLE IF EXISTS t;\nysqlsh:/home/daytona/w/sql/34829-a2.sql:8: NOTICE:  table \"t\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t (a int, b int, c text);\nCREATE TABLE\n-- Capture baseline memory\nSELECT yb_mem_usage_kb() AS mem_before_kb;\n mem_before_kb \n---------------\n         48804\n(1 row)\n\n-- COPY 500k rows, WHERE filters ALL of them out\n-- Each row: i, (i%2)+1, 200 'y' chars\n-- Expected: 0 rows inserted, but memory grows if bug present\nCOPY t FROM PROGRAM $prog$python3 -c \"\nimport sys\ny200 = 'y' * 200\nfor i in range(500000):\n    sys.stdout.write(str(i) + ',' + str((i%2)+1) + ',' + y200 + '\\n')\n\"$prog$ (FORMAT csv) WHERE (a < 0);\nCOPY 0\n-- Should be 0 rows inserted\nSELECT count(*) AS rows_inserted FROM t;\n rows_inserted \n---------------\n             0\n(1 row)\n\n-- Memory after COPY\nSELECT yb_mem_usage_kb() AS mem_after_kb;\n mem_after_kb \n--------------\n        49188\n(1 row)\n\n-- Delta and verdict\n-- With bug: ~135 MB growth (500k * 270 bytes)\n-- Without bug: minimal growth (<5 MB)\nWITH mem AS (\n  SELECT yb_mem_usage_kb() AS after_kb\n)\nSELECT\n  after_kb,\n  CASE\n    WHEN after_kb > 100000 THEN 'BUG: memory leak detected (>100MB after filtering 500k rows)'\n    ELSE 'OK: memory usage acceptable (<100MB)'\n  END AS verdict\nFROM mem;\n after_kb |               verdict                \n----------+--------------------------------------\n    49188 | OK: memory usage acceptable (<100MB)\n(1 row)\n\nDROP TABLE t;\nDROP TABLE\nHARNESS_META release=2025.2.9.1 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "01e791f2616e"
+    },
     "2026.1.3.2": {
-     "verdict": "OK",
+     "verdict": "UNCLEAR",
      "secs": 1,
-     "excerpt": "-- Memory leak test for COPY FROM ... WHERE filtering\n-- Bug: each filtered-out row leaks ~270 bytes; with 100k rows that's ~27 MB extra\n-- Ensure yb_mem_usage_kb() exists (YSQL-only function)\nSELECT current_database();\n current_database \n------------------\n j48\n(1 row)\n\nDROP TABLE IF EXISTS t;\nysqlsh:/home/daytona/w/sql/34829-a1.sql:7: NOTICE:  table \"t\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t (a int, b int, c text);\nCREATE TABLE\n-- Check memory before COPY\nSELECT yb_mem_usage_kb() AS mem_before_kb;\n mem_before_kb \n---------------\n         49052\n(1 row)\n\n-- COPY ~100k rows from a program generating CSV, WHERE clause filters ALL rows\n-- Each row: i, (i%2)+1, 200 'y' characters => ~205 bytes per row\n-- Total input ~20 MB, all filtered out\nCOPY t FROM PROGRAM $prog$python3 -c \"\nimport sys\ny200 = 'y' * 200\nfor i in range(100000):\n    sys.stdout.write(str(i) + ',' + str((i%2)+1) + ',' + y200 + '\\n')\n\"$prog$ (FORMAT csv) WHERE (a < 0);\nCOPY 0\n-- Check how many rows were inserted (should be 0)\nSELECT count(*) AS rows_inserted FROM t;\n rows_inserted \n---------------\n             0\n(1 row)\n\n-- Check memory after COPY - if buggy, this will be very high\nSELECT yb_mem_usage_kb() AS mem_after_kb;\n mem_after_kb \n--------------\n        49712\n(1 row)\n\n-- Compute the ratio: if mem_after > mem_before + 50MB equivalent, it's a leak\n-- 100k rows * 270 bytes = ~27 MB leak expected in buggy version\n-- We flag BUG if mem_after_kb > 30000 (30 MB above baseline is suspicious)\nSELECT\n  yb_mem_usage_kb() AS current_mem_kb,\n  CASE\n    WHEN yb_mem_usage_kb() > 50000 THEN 'BUG: memory leak detected (>50MB after filtering 100k rows)'\n    ELSE 'OK: memory usage acceptable'\n  END AS verdict;\n current_mem_kb |           verdict           \n----------------+-----------------------------\n          49844 | OK: memory usage acceptable\n(1 row)\n\nDROP TABLE t;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s3",
-     "script_sha": "2a74cc6e99a6"
+     "excerpt": "-- Memory leak test for COPY FROM ... WHERE filtering\n-- Bug: each filtered-out row leaks ~270 bytes\n-- 500k rows * 270 bytes = ~135 MB leak expected in buggy version\n-- We compare mem delta: buggy >> fixed\nSELECT current_database();\n current_database \n------------------\n j4\n(1 row)\n\nDROP TABLE IF EXISTS t;\nysqlsh:/home/daytona/w/sql/34829-a2.sql:8: NOTICE:  table \"t\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t (a int, b int, c text);\nCREATE TABLE\n-- Capture baseline memory\nSELECT yb_mem_usage_kb() AS mem_before_kb;\n mem_before_kb \n---------------\n         48760\n(1 row)\n\n-- COPY 500k rows, WHERE filters ALL of them out\n-- Each row: i, (i%2)+1, 200 'y' chars\n-- Expected: 0 rows inserted, but memory grows if bug present\nCOPY t FROM PROGRAM $prog$python3 -c \"\nimport sys\ny200 = 'y' * 200\nfor i in range(500000):\n    sys.stdout.write(str(i) + ',' + str((i%2)+1) + ',' + y200 + '\\n')\n\"$prog$ (FORMAT csv) WHERE (a < 0);\nCOPY 0\n-- Should be 0 rows inserted\nSELECT count(*) AS rows_inserted FROM t;\n rows_inserted \n---------------\n             0\n(1 row)\n\n-- Memory after COPY\nSELECT yb_mem_usage_kb() AS mem_after_kb;\n mem_after_kb \n--------------\n        49272\n(1 row)\n\n-- Delta and verdict\n-- With bug: ~135 MB growth (500k * 270 bytes)\n-- Without bug: minimal growth (<5 MB)\nWITH mem AS (\n  SELECT yb_mem_usage_kb() AS after_kb\n)\nSELECT\n  after_kb,\n  CASE\n    WHEN after_kb > 100000 THEN 'BUG: memory leak detected (>100MB after filtering 500k rows)'\n    ELSE 'OK: memory usage acceptable (<100MB)'\n  END AS verdict\nFROM mem;\n after_kb |               verdict                \n----------+--------------------------------------\n    49272 | OK: memory usage acceptable (<100MB)\n(1 row)\n\nDROP TABLE t;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "01e791f2616e"
     }
    },
    "release_notes": [
@@ -19890,8 +20056,7 @@
    ],
    "proven": {
     "2025.2.8.1": "BUG",
-    "2025.2.9.0": "OK",
-    "2026.1.3.2": "OK"
+    "2025.2.9.0": "OK"
    }
   },
   "35476": {
@@ -20067,6 +20232,154 @@
     }
    ],
    "proven": {}
+  },
+  "29500": {
+   "issue": 29500,
+   "title": "[CDC][DBZ] Publish both the debezium connectors to maven central",
+   "url": "https://github.com/yugabyte/yugabyte-db/issues/29500",
+   "filed": "2025-11-26T11:46:14Z",
+   "closed": null,
+   "labels": [
+    "kind/new-feature",
+    "priority/low",
+    "area/cdc",
+    "area/cdcsdk",
+    "jira-originated"
+   ],
+   "script": "-- This GitHub issue (#29500) is a feature request to publish Debezium CDC connectors\n-- to Maven Central. It has no SQL-level repro scenario.\n-- We emit a marker so the harness has output to process.\nSELECT 'NA: not a SQL/YSQL issue - CDC connector Maven publishing task' AS verdict;\n",
+   "script_sha": "8df8761dc1bd",
+   "signature": "NA: this is a packaging/CI feature request with no SQL repro possible; output will always show NA",
+   "attempts": 1,
+   "why": "This is a Maven/packaging feature request with no SQL repro; 2024.2.2.0 failed to boot (unrelated infrastructure issue), reference shows NA as expected.",
+   "ran_as_intended": true,
+   "batch": "up3/queue/q202612112211",
+   "runs": {
+    "2024.2.2.0": {
+     "verdict": "NA",
+     "secs": null,
+     "excerpt": "HARNESS: release 2024.2.2.0-b70 failed to boot\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "8df8761dc1bd"
+    },
+    "2026.1.3.2": {
+     "verdict": "NA",
+     "secs": 1,
+     "excerpt": "-- This GitHub issue (#29500) is a feature request to publish Debezium CDC connectors\n-- to Maven Central. It has no SQL-level repro scenario.\n-- We emit a marker so the harness has output to process.\nSELECT 'NA: not a SQL/YSQL issue - CDC connector Maven publishing task' AS verdict;\n                            verdict                             \n----------------------------------------------------------------\n NA: not a SQL/YSQL issue - CDC connector Maven publishing task\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "8df8761dc1bd"
+    }
+   },
+   "release_notes": [],
+   "proven": {}
+  },
+  "1002": {
+   "issue": 1002,
+   "title": "[YSQL] Add support for ALTER SEQUENCE",
+   "url": "https://github.com/yugabyte/yugabyte-db/issues/1002",
+   "filed": "2019-03-14T22:29:32Z",
+   "closed": "2019-05-23T23:14:13Z",
+   "labels": [
+    "kind/enhancement"
+   ],
+   "script": "-- Test ALTER SEQUENCE support (issue #1002)\n\\set ON_ERROR_STOP 0\n\nDROP SEQUENCE IF EXISTS test_seq CASCADE;\nDROP TABLE IF EXISTS test_table CASCADE;\n\n-- Step 1: Create a sequence with CACHE\nCREATE SEQUENCE test_seq CACHE 100000;\nSELECT 'CREATE SEQUENCE with CACHE: OK' AS result;\n\n-- Step 2: Create a table using nextval\nCREATE TABLE test_table (\n    colname integer NOT NULL DEFAULT nextval('test_seq')\n);\nSELECT 'CREATE TABLE with nextval: OK' AS result;\n\n-- Step 3: ALTER SEQUENCE OWNED BY (the key use case from the issue)\nALTER SEQUENCE test_seq OWNED BY test_table.colname;\nSELECT 'ALTER SEQUENCE OWNED BY: OK' AS result;\n\n-- Step 4: ALTER SEQUENCE INCREMENT BY\nALTER SEQUENCE test_seq INCREMENT BY 2;\nSELECT 'ALTER SEQUENCE INCREMENT BY: OK' AS result;\n\n-- Step 5: ALTER SEQUENCE MINVALUE / MAXVALUE\nALTER SEQUENCE test_seq MINVALUE 1 MAXVALUE 1000000;\nSELECT 'ALTER SEQUENCE MINVALUE MAXVALUE: OK' AS result;\n\n-- Step 6: ALTER SEQUENCE CYCLE\nALTER SEQUENCE test_seq CYCLE;\nSELECT 'ALTER SEQUENCE CYCLE: OK' AS result;\n\n-- Step 7: ALTER SEQUENCE NO CYCLE\nALTER SEQUENCE test_seq NO CYCLE;\nSELECT 'ALTER SEQUENCE NO CYCLE: OK' AS result;\n\n-- Step 8: ALTER SEQUENCE RESTART\nALTER SEQUENCE test_seq RESTART WITH 1;\nSELECT 'ALTER SEQUENCE RESTART WITH: OK' AS result;\n\n-- Step 9: ALTER SEQUENCE CACHE\nALTER SEQUENCE test_seq CACHE 500;\nSELECT 'ALTER SEQUENCE CACHE: OK' AS result;\n\n-- Step 10: Verify the sequence works after alterations\nSELECT nextval('test_seq') AS first_val;\nSELECT nextval('test_seq') AS second_val;\n\n-- Step 11: Check sequence attributes via pg_sequences\nSELECT\n    increment_by,\n    min_value,\n    max_value,\n    cycle_option,\n    cache_size\nFROM pg_sequences\nWHERE sequencename = 'test_seq';\n\n-- Step 12: ALTER SEQUENCE RENAME TO (mentioned in comments as potentially unsupported)\nDROP SEQUENCE IF EXISTS test_seq2 CASCADE;\nALTER SEQUENCE test_seq RENAME TO test_seq2;\nSELECT 'ALTER SEQUENCE RENAME TO: OK' AS result;\n\n-- Verify renamed sequence works\nSELECT nextval('test_seq2') AS renamed_val;\n\n-- Cleanup\nDROP TABLE IF EXISTS test_table CASCADE;\nDROP SEQUENCE IF EXISTS test_seq2 CASCADE;\nDROP SEQUENCE IF EXISTS test_seq CASCADE;\n\nSELECT 'ALL ALTER SEQUENCE TESTS DONE' AS final_result;\n",
+   "script_sha": "f41910c1a91f",
+   "signature": "BUG if any ALTER SEQUENCE statement produces an ERROR (especially 'ALTER SEQUENCE OWNED BY', 'ALTER SEQUENCE INCREMENT BY', or 'ALTER SEQUENCE RENAME TO') and the corresponding 'OK' message is not printed; OK if all ALTER SEQUENCE statements succeed and print their OK messages",
+   "attempts": 1,
+   "why": "On 2.14.5.0, ALTER SEQUENCE RENAME TO fails with 'ALTER SEQUENCE not supported yet'; on 2026.1.3.2 it succeeds. All other ALTER SEQUENCE sub-commands work on both releases.",
+   "ran_as_intended": true,
+   "batch": "up3/queue/q202612112211",
+   "runs": {
+    "2.14.5.0": {
+     "verdict": "BUG",
+     "secs": 1,
+     "excerpt": "-- Test ALTER SEQUENCE support (issue #1002)\n\\set ON_ERROR_STOP 0\nDROP SEQUENCE IF EXISTS test_seq CASCADE;\nysqlsh:/home/daytona/w/sql/1002-a1.sql:4: NOTICE:  sequence \"test_seq\" does not exist, skipping\nDROP SEQUENCE\nDROP TABLE IF EXISTS test_table CASCADE;\nysqlsh:/home/daytona/w/sql/1002-a1.sql:5: NOTICE:  table \"test_table\" does not exist, skipping\nDROP TABLE\n-- Step 1: Create a sequence with CACHE\nCREATE SEQUENCE test_seq CACHE 100000;\nCREATE SEQUENCE\nSELECT 'CREATE SEQUENCE with CACHE: OK' AS result;\n             result             \n--------------------------------\n CREATE SEQUENCE with CACHE: OK\n(1 row)\n\n-- Step 2: Create a table using nextval\nCREATE TABLE test_table (\n    colname integer NOT NULL DEFAULT nextval('test_seq')\n);\nCREATE TABLE\nSELECT 'CREATE TABLE with nextval: OK' AS result;\n            result             \n-------------------------------\n CREATE TABLE with nextval: OK\n(1 row)\n\n-- Step 3: ALTER SEQUENCE OWNED BY (the key use case from the issue)\nALTER SEQUENCE test_seq OWNED BY test_table.colname;\nALTER SEQUENCE\nSELECT 'ALTER SEQUENCE OWNED BY: OK' AS result;\n           result            \n-----------------------------\n ALTER SEQUENCE OWNED BY: OK\n(1 row)\n\n-- Step 4: ALTER SEQUENCE INCREMENT BY\nALTER SEQUENCE test_seq INCREMENT BY 2;\nALTER SEQUENCE\nSELECT 'ALTER SEQUENCE INCREMENT BY: OK' AS result;\n             result              \n---------------------------------\n ALTER SEQUENCE INCREMENT BY: OK\n(1 row)\n\n-- Step 5: ALTER SEQUENCE MINVALUE / MAXVALUE\nALTER SEQUENCE test_seq MINVALUE 1 MAXVALUE 1000000;\nALTER SEQUENCE\nSELECT 'ALTER SEQUENCE MINVALUE MAXV\n... [2339 characters cut] ...\nnextval('test_seq2') AS renamed_val;\nysqlsh:/home/daytona/w/sql/1002-a1.sql:65: ERROR:  relation \"test_seq2\" does not exist\nLINE 1: SELECT nextval('test_seq2') AS renamed_val;\n                       ^\n-- Cleanup\nDROP TABLE IF EXISTS test_table CASCADE;\nDROP TABLE\nDROP SEQUENCE IF EXISTS test_seq2 CASCADE;\nysqlsh:/home/daytona/w/sql/1002-a1.sql:69: NOTICE:  sequence \"test_seq2\" does not exist, skipping\nDROP SEQUENCE\nDROP SEQUENCE IF EXISTS test_seq CASCADE;\nysqlsh:/home/daytona/w/sql/1002-a1.sql:70: NOTICE:  sequence \"test_seq\" does not exist, skipping\nDROP SEQUENCE\nSELECT 'ALL ALTER SEQUENCE TESTS DONE' AS final_result;\n         final_result          \n-------------------------------\n ALL ALTER SEQUENCE TESTS DONE\n(1 row)\n\nHARNESS_META release=2.14.5.0 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "f41910c1a91f"
+    },
+    "2026.1.3.2": {
+     "verdict": "OK",
+     "secs": 0,
+     "excerpt": "-- Test ALTER SEQUENCE support (issue #1002)\n\\set ON_ERROR_STOP 0\nDROP SEQUENCE IF EXISTS test_seq CASCADE;\nysqlsh:/home/daytona/w/sql/1002-a1.sql:4: NOTICE:  sequence \"test_seq\" does not exist, skipping\nDROP SEQUENCE\nDROP TABLE IF EXISTS test_table CASCADE;\nysqlsh:/home/daytona/w/sql/1002-a1.sql:5: NOTICE:  table \"test_table\" does not exist, skipping\nDROP TABLE\n-- Step 1: Create a sequence with CACHE\nCREATE SEQUENCE test_seq CACHE 100000;\nCREATE SEQUENCE\nSELECT 'CREATE SEQUENCE with CACHE: OK' AS result;\n             result             \n--------------------------------\n CREATE SEQUENCE with CACHE: OK\n(1 row)\n\n-- Step 2: Create a table using nextval\nCREATE TABLE test_table (\n    colname integer NOT NULL DEFAULT nextval('test_seq')\n);\nCREATE TABLE\nSELECT 'CREATE TABLE with nextval: OK' AS result;\n            result             \n-------------------------------\n CREATE TABLE with nextval: OK\n(1 row)\n\n-- Step 3: ALTER SEQUENCE OWNED BY (the key use case from the issue)\nALTER SEQUENCE test_seq OWNED BY test_table.colname;\nALTER SEQUENCE\nSELECT 'ALTER SEQUENCE OWNED BY: OK' AS result;\n           result            \n-----------------------------\n ALTER SEQUENCE OWNED BY: OK\n(1 row)\n\n-- Step 4: ALTER SEQUENCE INCREMENT BY\nALTER SEQUENCE test_seq INCREMENT BY 2;\nALTER SEQUENCE\nSELECT 'ALTER SEQUENCE INCREMENT BY: OK' AS result;\n             result              \n---------------------------------\n ALTER SEQUENCE INCREMENT BY: OK\n(1 row)\n\n-- Step 5: ALTER SEQUENCE MINVALUE / MAXVALUE\nALTER SEQUENCE test_seq MINVALUE 1 MAXVALUE 1000000;\nALTER SEQUENCE\nSELECT 'ALTER SEQUENCE MINVALUE MAXV\n... [1988 characters cut] ...\n \n------------------------------\n ALTER SEQUENCE RENAME TO: OK\n(1 row)\n\n-- Verify renamed sequence works\nSELECT nextval('test_seq2') AS renamed_val;\n renamed_val \n-------------\n           5\n(1 row)\n\n-- Cleanup\nDROP TABLE IF EXISTS test_table CASCADE;\nDROP TABLE\nDROP SEQUENCE IF EXISTS test_seq2 CASCADE;\nysqlsh:/home/daytona/w/sql/1002-a1.sql:69: NOTICE:  sequence \"test_seq2\" does not exist, skipping\nDROP SEQUENCE\nDROP SEQUENCE IF EXISTS test_seq CASCADE;\nysqlsh:/home/daytona/w/sql/1002-a1.sql:70: NOTICE:  sequence \"test_seq\" does not exist, skipping\nDROP SEQUENCE\nSELECT 'ALL ALTER SEQUENCE TESTS DONE' AS final_result;\n         final_result          \n-------------------------------\n ALL ALTER SEQUENCE TESTS DONE\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=0 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "f41910c1a91f"
+    }
+   },
+   "release_notes": [],
+   "proven": {
+    "2.14.5.0": "BUG",
+    "2026.1.3.2": "OK"
+   }
+  },
+  "20000": {
+   "issue": 20000,
+   "title": "[CDCSDK] DBZ: Connector fails with Apache Kafka 3.5 and 3.6",
+   "url": "https://github.com/yugabyte/yugabyte-db/issues/20000",
+   "filed": "2023-11-21T10:09:59Z",
+   "closed": "2024-01-10T07:55:07Z",
+   "labels": [
+    "kind/new-feature",
+    "priority/high",
+    "area/cdcsdk",
+    "jira-originated"
+   ],
+   "script": "-- Issue #20000: CDCSDK connector fails with Apache Kafka 3.5/3.6\n-- This is a Kafka connector-level issue, not a SQL-level issue.\n-- We cannot reproduce it via ysqlsh. Mark as NA.\n\n\\echo 'Issue #20000: CDCSDK/Kafka connector compatibility'\n\\echo 'This issue involves the Debezium connector behavior with Apache Kafka 3.5/3.6'\n\\echo 'It is not reproducible via SQL alone - requires Kafka + Debezium connector setup'\n\n-- Check if basic CDC-related functions are available\nSELECT 'Checking yb_server_region function availability' AS test;\nSELECT current_setting('yb_enable_replication_commands', true) AS replication_commands_setting;\n\n-- Create a test table to verify basic DB operations work\nCREATE TABLE IF NOT EXISTS test_cdc_table (id INT PRIMARY KEY, val TEXT);\nINSERT INTO test_cdc_table VALUES (1, 'hello'), (2, 'world');\nSELECT COUNT(*) AS row_count FROM test_cdc_table;\n\n-- Try to check if CDC stream creation is available via SQL\n-- (actual CDC stream creation requires yb-admin tool, not SQL)\nSELECT 'NA: Kafka connector compatibility cannot be tested via SQL' AS verdict;\n\nDROP TABLE IF EXISTS test_cdc_table;\n",
+   "script_sha": "9aa1bbba02ca",
+   "signature": "This issue cannot produce a BUG/OK verdict via SQL; output will show NA because Kafka connector compatibility requires Kafka+Debezium infrastructure not available in ysqlsh",
+   "attempts": 1,
+   "why": "Issue #20000 is about CDCSDK/Debezium connector compatibility with Apache Kafka 3.5/3.6, which requires Kafka+Debezium infrastructure and cannot be tested via ysqlsh SQL alone. The 2.20.1.0 release download also failed. Both releases correctly return NA.",
+   "ran_as_intended": true,
+   "batch": "up3/queue/q202612112211",
+   "runs": {
+    "2.20.1.0": {
+     "verdict": "NA",
+     "secs": null,
+     "excerpt": "HARNESS: release 2.20.1.0-b97 download failed\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "9aa1bbba02ca"
+    },
+    "2026.1.3.2": {
+     "verdict": "NA",
+     "secs": 1,
+     "excerpt": "-- Issue #20000: CDCSDK connector fails with Apache Kafka 3.5/3.6\n-- This is a Kafka connector-level issue, not a SQL-level issue.\n-- We cannot reproduce it via ysqlsh. Mark as NA.\n\\echo 'Issue #20000: CDCSDK/Kafka connector compatibility'\nIssue #20000: CDCSDK/Kafka connector compatibility\n\\echo 'This issue involves the Debezium connector behavior with Apache Kafka 3.5/3.6'\nThis issue involves the Debezium connector behavior with Apache Kafka 3.5/3.6\n\\echo 'It is not reproducible via SQL alone - requires Kafka + Debezium connector setup'\nIt is not reproducible via SQL alone - requires Kafka + Debezium connector setup\n-- Check if basic CDC-related functions are available\nSELECT 'Checking yb_server_region function availability' AS test;\n                      test                       \n-------------------------------------------------\n Checking yb_server_region function availability\n(1 row)\n\nSELECT current_setting('yb_enable_replication_commands', true) AS replication_commands_setting;\n replication_commands_setting \n------------------------------\n on\n(1 row)\n\n-- Create a test table to verify basic DB operations work\nCREATE TABLE IF NOT EXISTS test_cdc_table (id INT PRIMARY KEY, val TEXT);\nCREATE TABLE\nINSERT INTO test_cdc_table VALUES (1, 'hello'), (2, 'world');\nINSERT 0 2\nSELECT COUNT(*) AS row_count FROM test_cdc_table;\n row_count \n-----------\n         2\n(1 row)\n\n-- Try to check if CDC stream creation is available via SQL\n-- (actual CDC stream creation requires yb-admin tool, not SQL)\nSELECT 'NA: Kafka connector compatibility cannot be tested via SQL' AS verdict;\n                          verdict                           \n------------------------------------------------------------\n NA: Kafka connector compatibility cannot be tested via SQL\n(1 row)\n\nDROP TABLE IF EXISTS test_cdc_table;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "9aa1bbba02ca"
+    }
+   },
+   "release_notes": [],
+   "proven": {}
+  },
+  "40820": {
+   "issue": 40820,
+   "title": "[YSQL] SELECT DISTINCT over a join returns too few rows",
+   "url": "https://github.com/yugabyte/yugabyte-db/issues/40820",
+   "filed": "2026-12-10T14:24:32Z",
+   "closed": null,
+   "labels": [
+    "kind/bug",
+    "area/ysql",
+    "priority/medium",
+    "status/awaiting-triage"
+   ],
+   "script": "-- Setup\nDROP TABLE IF EXISTS t2;\nDROP TABLE IF EXISTS t1;\n\nCREATE TABLE t1 (k int PRIMARY KEY, x int, y text);\nINSERT INTO t1 SELECT g, g % 777, 'y' || (g % 97) FROM generate_series(1, 20000) g;\nCREATE INDEX t1_x_y ON t1 (x ASC, y);\n\nCREATE TABLE t2 (k int PRIMARY KEY, i int);\nINSERT INTO t2 SELECT g, g % 1000 FROM generate_series(1, 20000) g;\nCREATE INDEX t2_i ON t2 (i ASC);\n\nANALYZE t1, t2;\n\n-- Main check: BUG if count = 91, OK if count = 154\nSELECT count(*) AS distinct_count,\n       CASE WHEN count(*) = 154 THEN 'OK: correct 154 rows'\n            WHEN count(*) = 91  THEN 'BUG: only 91 rows (too few)'\n            ELSE 'UNCLEAR: unexpected count ' || count(*)::text\n       END AS verdict\nFROM (\n  SELECT DISTINCT t1.y, t1.x FROM t1 JOIN t2 ON t2.i = t1.x\n  WHERE t1.x IN (676, 34, 152, 390, 658, 64) ORDER BY t1.y, t1.x\n) s;\n\n-- Show first 8 rows (expected: each y appears with multiple x values)\nSELECT DISTINCT t1.y, t1.x FROM t1 JOIN t2 ON t2.i = t1.x\nWHERE t1.x IN (676, 34, 152, 390, 658, 64) ORDER BY t1.y, t1.x LIMIT 8;\n\n-- Workaround: disable merge scan streams\nSET yb_max_merge_scan_streams = 0;\n\nSELECT count(*) AS distinct_count_no_merge,\n       CASE WHEN count(*) = 154 THEN 'OK: workaround gives 154 rows'\n            ELSE 'UNEXPECTED: ' || count(*)::text\n       END AS workaround_verdict\nFROM (\n  SELECT DISTINCT t1.y, t1.x FROM t1 JOIN t2 ON t2.i = t1.x\n  WHERE t1.x IN (676, 34, 152, 390, 658, 64) ORDER BY t1.y, t1.x\n) s;\n\nRESET yb_max_merge_scan_streams;\n\n-- Show plan\nEXPLAIN (COSTS OFF)\nSELECT DISTINCT t1.y, t1.x FROM t1 JOIN t2 ON t2.i = t1.x\nWHERE t1.x IN (676, 34, 152, 390, 658, 64) ORDER BY t1.y, t1.x;\n",
+   "script_sha": "62a763166f26",
+   "signature": "distinct_count = 91 and verdict shows 'BUG: only 91 rows (too few)'; correct output is distinct_count = 154",
+   "attempts": 1,
+   "why": "The query returned 154 rows (correct) on 2026.1.3.2, and the plan did not use the buggy Merge Sort path (no YB Batched Nested Loop with Unique over merge-sorted Distinct Index Only Scan), so the bug is not present in this release.",
+   "ran_as_intended": true,
+   "batch": "up3/queue/q202612112211",
+   "runs": {
+    "2026.1.3.2": {
+     "verdict": "OK",
+     "secs": 3,
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS t2;\nysqlsh:/home/daytona/w/sql/40820-a1.sql:2: NOTICE:  table \"t2\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS t1;\nysqlsh:/home/daytona/w/sql/40820-a1.sql:3: NOTICE:  table \"t1\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t1 (k int PRIMARY KEY, x int, y text);\nCREATE TABLE\nINSERT INTO t1 SELECT g, g % 777, 'y' || (g % 97) FROM generate_series(1, 20000) g;\nINSERT 0 20000\nCREATE INDEX t1_x_y ON t1 (x ASC, y);\nCREATE INDEX\nCREATE TABLE t2 (k int PRIMARY KEY, i int);\nCREATE TABLE\nINSERT INTO t2 SELECT g, g % 1000 FROM generate_series(1, 20000) g;\nINSERT 0 20000\nCREATE INDEX t2_i ON t2 (i ASC);\nCREATE INDEX\nANALYZE t1, t2;\nANALYZE\n-- Main check: BUG if count = 91, OK if count = 154\nSELECT count(*) AS distinct_count,\n       CASE WHEN count(*) = 154 THEN 'OK: correct 154 rows'\n            WHEN count(*) = 91  THEN 'BUG: only 91 rows (too few)'\n            ELSE 'UNCLEAR: unexpected count ' || count(*)::text\n       END AS verdict\nFROM (\n  SELECT DISTINCT t1.y, t1.x FROM t1 JOIN t2 ON t2.i = t1.x\n  WHERE t1.x IN (676, 34, 152, 390, 658, 64) ORDER BY t1.y, t1.x\n) s;\n distinct_count |       verdict        \n----------------+----------------------\n            154 | OK: correct 154 rows\n(1 row)\n\n-- Show first 8 rows (expected: each y appears with multiple x values)\nSELECT DISTINCT t1.y, t1.x FROM t1 JOIN t2 ON t2.i = t1.x\nWHERE t1.x IN (676, 34, 152, 390, 658, 64) ORDER BY t1.y, t1.x LIMIT 8;\n  y  |  x  \n-----+-----\n y0  | 658\n y0  | 676\n y1  | 658\n y1  | 676\n y10 | 390\n y10 | 676\n y11 | 390\n y11 | 676\n(8 rows)\n\n-- Workaround: disable merge s\n... [685 characters cut] ...\n2.i = t1.x\nWHERE t1.x IN (676, 34, 152, 390, 658, 64) ORDER BY t1.y, t1.x;\n                                       QUERY PLAN                                       \n----------------------------------------------------------------------------------------\n Sort\n   Sort Key: t1.y, t1.x\n   ->  Merge Join\n         Merge Cond: (t2.i = t1.x)\n         ->  Unique\n               ->  Distinct Index Only Scan using t2_i on t2\n                     Distinct Keys: t2.i\n         ->  Materialize\n               ->  Unique\n                     ->  Distinct Index Only Scan using t1_x_y on t1\n                           Index Cond: (x = ANY ('{676,34,152,390,658,64}'::integer[]))\n                           Distinct Keys: t1.x, t1.y\n(12 rows)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=3 alive_after=1 restarted=0\n",
+     "batch": "up3/queue/q202612112211",
+     "script_sha": "62a763166f26"
+    }
+   },
+   "release_notes": [],
+   "proven": {
+    "2026.1.3.2": "OK"
+   }
   }
  }
 }

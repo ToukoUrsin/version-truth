@@ -1,6 +1,6 @@
 {
- "commit": "f0bc5c475fec2ded4590107f8cfadbd75096af80",
- "measured_at": "2026-12-11T21:26Z",
+ "commit": "bb602415c944f296184dcec02337ec3bfb0e5272",
+ "measured_at": "2026-12-11T23:54Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -32,11 +32,11 @@
   "acc": 0.4296
  },
  "corpus": {
-  "issues_run": 274,
-  "issues_with_proof": 173,
-  "proven_pairs": 678,
-  "runs": 1144,
-  "releases_run": 86
+  "issues_run": 278,
+  "issues_with_proof": 175,
+  "proven_pairs": 698,
+  "runs": 1172,
+  "releases_run": 99
  },
  "meko": {
   "n_pairs": 55,
@@ -115,6 +115,18 @@
    "accuracy": 0.8727272727272727
   },
   "source": "eval/first-vs-repeat.json"
+ },
+ "lessons": null,
+ "curation": {
+  "at": "2026-12-11T23:54:50.635Z",
+  "current_learnings": 175,
+  "promoted": 18,
+  "promoted_by_checker": 16,
+  "promoted_on_curator_page": 2,
+  "private_waiting": 157,
+  "rejected": 0,
+  "lessons": 18,
+  "lessons_promoted": 18
  },
  "fine": "Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a capped relay."
 }

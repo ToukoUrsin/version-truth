@@ -7,7 +7,7 @@ Theme: **Challenge 2, Never Solve It Twice** (one agent proves a fix once; every
 You give a yugabyte-db issue (number, link, or a pasted bug report) and the release you run. Version Truth answers one of two ways:
 
 - **PROVEN.** An agent ran a script built from the reporter's own SQL (plus a self-check) on that exact YugabyteDB release build (the public release tarball, one node) and a judge read the output. The answer shows the run log, the script, and the release strip of every build that script ran on. It is read back from a Meko Learning, not from a model.
-- **UNPROVEN.** No run covers that release yet. You still get the model's answer, marked as a proposal, and a prover job is queued in Postgres. When the run lands it becomes a private Meko Learning. A curator approves it (memory_promote) and it enters Collective Memory, where a second agent, the team agent, can use it. On the live site you are the curator: you type your name and it signs the decision. Each Learning shows who promoted it: 15 of them were approved by the build's own checker (rule: at least 3 proven builds, the bug shows on earlier builds and is gone on later builds of the same line, run output read) and say so.
+- **UNPROVEN.** No run covers that release yet. You still get the model's answer, marked as a proposal, and a prover job is queued in Postgres. When the run lands it becomes a private Meko Learning. A curator approves it (memory_promote) and it enters Collective Memory, where a second agent, the team agent, can use it. On the live site you are the curator: you type your name and it signs the decision. Each Learning shows who promoted it: {{curation.promoted_by_checker}} of the {{curation.promoted}} promoted now were approved by the build's own checker (rule: at least 3 proven builds, the bug shows on earlier builds and is gone on later builds of the same line, run output read) and say so.
 
 ## Does it work?
 
@@ -32,7 +32,7 @@ Release notes are not perfect labels: a note can name the wrong release, and som
 
 Each row is a public yugabyte-db issue whose reporter SQL was run on the public release tarballs (https://downloads.yugabyte.com/releases/<version>/yugabyte-<version>-<build>-linux-x86_64.tar.gz). Labels for the test come from the release notes at https://docs.yugabyte.com/preview/releases/ybdb-releases/ .
 
-| issue | what the reporter saw | bug shows on | bug gone on |
+| issue | what the reporter saw | bug shows on | bug absent on |
 |---|---|---|---|
 | [#24819](https://github.com/yugabyte/yugabyte-db/issues/24819) | "WARNING:  relcache reference leak: relation "t_expr_idx" not closed" from a que | 2024.1.5.0, 2024.2.2.5 | 2024.1.6.0, 2024.2.3.0, 2026.1.3.2 |
 | [#35565](https://github.com/yugabyte/yugabyte-db/issues/35565) | DISTINCT under a batched nested loop join returns duplicate keys | 2025.2.8.1, 2026.1.3.2 | 2025.2.9.0 |

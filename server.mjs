@@ -52,6 +52,11 @@ http.createServer(async (req, res) => {
         if (limited('t' + ipOf(req), 40)) return send(res, 429, { error: 'Forty questions an hour per visitor. Try again later.' });
         return send(res, 200, await X.team.teamAsk(b.question));
       }
+      if (u.pathname === '/api/lessons') {
+        const [rows, all] = await Promise.all([X.q("select memory_id, text, from_n, state, decided_by, written_at, decided_at from vt_lessons order by from_n desc nulls last").then(r => r.rows).catch(() => []), X.col.collective(X.DP, '').catch(() => [])]);
+        const inCol = new Set(all.filter(m => String(m.text).startsWith('Prover lesson: ')).map(m => m.id));
+        return send(res, 200, { lessons: rows.map(r => ({ ...r, text: r.text.replace(/^Prover lesson: /, ''), in_collective: inCol.has(r.memory_id) })) });
+      }
       if (u.pathname === '/api/queue') return send(res, 200, { jobs: (await X.q("select id, at, issue, release, state, done_at, result, case when issue is null then left(text, 140) end as text from vt_queue order by id desc limit 50")).rows });
       if (u.pathname === '/api/activity') {
         const [asks, events] = await Promise.all([X.recentAsks(15), X.q("select at, agent, action, issue, memory_id from vt_events order by id desc limit 15").then(r => r.rows)]);

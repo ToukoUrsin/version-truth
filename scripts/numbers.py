@@ -37,6 +37,8 @@ out = {
     'proven_n': len(keep), 'proven_correct': sum(1 for x in keep if x['with_meko'] == x['label']), 'dropped': [[x['issue'], x['release']] for x in M['rows'] if x not in keep]})(
     [x for x in M['rows'] if str(x['issue']) in P and x['release'] in P[str(x['issue'])]['proven']]))(json.load(open(R + '/eval/meko-with-without.json'))),
   'first_vs_repeat': (lambda X: {k: X[k] for k in ('n_issues', 'n_pairs', 'first_time', 'repeat')} | {'source': 'eval/first-vs-repeat.json'})(json.load(open(R + '/eval/first-vs-repeat.json'))),
+  'lessons': json.load(open(R + '/eval/lessons.json')) if os.path.exists(R + '/eval/lessons.json') else None,
+  'curation': json.load(open(R + '/eval/curation.json')) if os.path.exists(R + '/eval/curation.json') else None,
   'fine': 'Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a capped relay.',
 }
 json.dump(out, open(R + '/public/numbers.json', 'w'), indent=1)
