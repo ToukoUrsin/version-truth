@@ -22,6 +22,11 @@ SYSTEM=("You are a repro agent for YugabyteDB (YSQL) bug reports. You turn a rea
 "Make the script self-checking where you can: print a clear line showing the bug state (for example SELECT count(*) ..., or a query whose result differs between buggy and correct behaviour), so the output alone tells BUG from OK.\n"
 "Verdict per release, decided ONLY from that release's run output (not from what the issue text says about fix versions): BUG = the reported misbehaviour shows; OK = the script ran the reported scenario as intended and the misbehaviour is absent; NA = the release lacks a feature/syntax/GUC the test needs; UNCLEAR = the script did not run as intended or the output cannot tell BUG from OK.\n"
 "Always answer with ONE JSON object and nothing else.")
+# Prover lessons: what earlier repro agents learned, read from the team's Meko Collective Memory (empty when PROVER_LESSONS is unset)
+LESSONS=''
+if os.environ.get('PROVER_LESSONS'):
+    _L=json.load(open(os.environ['PROVER_LESSONS']))
+    LESSONS='LESSONS FROM EARLIER REPRO AGENTS (team memory; read before writing the script):\n'+''.join(f'- {x["text"]}\n' for x in _L['lessons'])+'\n'
 GENQ='\nWrite the repro script now. Answer JSON: {"plan":"one line","script":"<full SQL script>","bug_signature":"what in the output means BUG"}'
 def parse(t):
     t=t.strip()
@@ -36,7 +41,7 @@ if cmd=='gen':
     with open(W+'/llm/gen.in.jsonl','w') as out:
         for n in ORDER:
             if str(n) in s['att']: continue  # queue batches: issues that already have a proven script reuse it
-            out.write(json.dumps({'id':f'{n}|g','system':SYSTEM,'prompt':head(n)+thread(n)+GENQ})+'\n')
+            out.write(json.dumps({'id':f'{n}|g','system':SYSTEM,'prompt':LESSONS+head(n)+thread(n)+GENQ})+'\n')
 elif cmd=='ingest_gen':
     for l in open(W+'/llm/gen.out.jsonl'):
         r=json.loads(l); n=r['id'].split('|')[0]
