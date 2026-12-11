@@ -123,9 +123,13 @@ async function loadProofs() {
   $('#proofStats').innerHTML = [['issues run', stats.issues], ['issues with a proof', stats.issues_with_proof], ['release builds run', stats.releases_run], ['script runs', stats.runs], ['proven (issue, release) verdicts', stats.proven_pairs]].map(([k, v]) => '<div><b>' + v + '</b>' + k + '</div>').join('');
   const rows = proofs.filter(p => p.strip.length).sort((a, b) => (b.windows.length - a.windows.length) || (b.strip.filter(s => s.verdict === 'BUG' || s.verdict === 'OK').length - a.strip.filter(s => s.verdict === 'BUG' || s.verdict === 'OK').length));
   const settled = p => p.strip.some(s => s.verdict === 'BUG' || s.verdict === 'OK');
-  const rowHtml = p => '<a class="mrow" href="/issue/' + p.issue + '" data-nav><span class="n">#' + p.issue + '</span><span class="t" title="' + esc(p.title) + '">' + esc(p.title) + '</span>' + stripHtml(p.strip, null, true) + '</a>';
+  const LN = [...new Set(rows.flatMap(p => p.strip.map(s => s.line)))].sort((a, b) => cmpV(a + '.0.0', b + '.0.0'));
+  const MX = Object.fromEntries(LN.map(l => [l, Math.max(1, ...rows.map(p => p.strip.filter(s => s.line === l).length))]));
+  const cols = '64px minmax(0,1fr) ' + LN.map(l => Math.max(MX[l] * 19 + 4, 52) + 'px').join(' ');
+  const head = '<div class="mhead" style="grid-template-columns:' + cols + '"><span></span><span>Issue</span>' + LN.map(l => '<span>' + esc(l) + '</span>').join('') + '</div>';
+  const rowHtml = p => '<a class="mrow g" style="grid-template-columns:' + cols + '" href="/issue/' + p.issue + '" data-nav><span class="n">#' + p.issue + '</span><span class="t" title="' + esc(p.title) + '">' + esc(p.title) + '</span>' + LN.map(l => '<span class="gc">' + p.strip.filter(s => s.line === l).sort((a, b) => cmpV(a.release, b.release)).map(s => '<i class="cell ' + s.verdict + '" title="' + esc(s.release + ': ' + (VWORD[s.verdict] || s.verdict)) + '"></i>').join('') + '</span>').join('') + '<span class="mob">' + stripHtml(p.strip, null, true) + '</span></a>';
   const rest = rows.filter(p => !settled(p));
-  $('#matrix').innerHTML = rows.filter(settled).map(rowHtml).join('') + (rest.length ? '<details class="fold"><summary>' + rest.length + ' more issues where no run could settle it</summary>' + rest.map(rowHtml).join('') + '</details>' : '');
+  $('#matrix').innerHTML = head + rows.filter(settled).map(rowHtml).join('') + (rest.length ? '<details class="fold"><summary>' + rest.length + ' more issues where no run could settle it</summary>' + rest.map(rowHtml).join('') + '</details>' : '');
 }
 async function loadIssue(n) {
   $('#issueView').innerHTML = '<div class="spinner"><i></i>Loading #' + n + '...</div>';

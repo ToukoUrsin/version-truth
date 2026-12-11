@@ -289,3 +289,16 @@ table.q td.mono{font-family:var(--mono)}
 .waiting b{font-size:40px;font-weight:750;font-stretch:80%;color:var(--ink);margin-right:8px;vertical-align:-6px}
 
 .numbers{margin-top:0;min-height:calc(100vh - 120px)}
+
+.mhead{display:grid;gap:14px;padding:8px 8px;position:sticky;top:58px;background:var(--bg);z-index:2;border-bottom:1px solid var(--rule);font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.mrow.g{gap:14px}
+.mrow .gc{display:flex;gap:3px}
+.mrow.g .mob{display:none}
+.mrow .gc .cell{width:16px;height:20px;font-size:0;padding:0;border-radius:2px}
+.proof-stats b{font-size:40px;font-weight:700}
+@media (max-width:600px){
+  .mhead{display:none}
+  .mrow.g{grid-template-columns:56px 1fr !important;row-gap:6px}
+  .mrow.g .gc{display:none}
+  .mrow.g .mob{display:block;grid-column:1/-1}
+}
