@@ -69,7 +69,7 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { ...head, 'content-length': size }); return fs.createReadStream(f).pipe(res);
     }
     let p = decodeURIComponent(u.pathname);
-    if (p === '/' || p === '/curator' || p === '/team' || p === '/proofs' || /^\/issue\/\d+$/.test(p)) p = '/index.html';
+    if (p === '/' || p === '/curator' || p === '/team' || p === '/proofs' || p === '/numbers' || /^\/issue\/\d+$/.test(p)) p = '/index.html';
     const f = path.join(PUB, path.normalize(p));
     if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': p === '/index.html' ? 'no-cache' : 'public, max-age=300' });

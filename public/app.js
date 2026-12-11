@@ -13,9 +13,9 @@ let N = null;
 const views = ['ask', 'proofs', 'issue', 'curator', 'team'];
 function route() {
   const p = location.pathname; let v = 'ask';
-  if (p === '/proofs') v = 'proofs'; else if (p === '/curator') v = 'curator'; else if (p === '/team') v = 'team'; else if (/^\/issue\/\d+$/.test(p)) v = 'issue';
+  if (p === '/numbers' || (p === '/' && location.hash === '#numbers')) v = 'numbers'; else if (p === '/proofs') v = 'proofs'; else if (p === '/curator') v = 'curator'; else if (p === '/team') v = 'team'; else if (/^\/issue\/\d+$/.test(p)) v = 'issue';
   for (const x of views) $('#v-' + x).hidden = x !== v;
-  $('#numbers').hidden = v !== 'ask';
+  $('#numbers').hidden = v !== 'numbers';
   document.querySelectorAll('nav.tabs a').forEach(a => { if (a.dataset.tab === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (v === 'proofs') loadProofs();
   if (v === 'issue') loadIssue(+p.split('/')[2]);
@@ -55,15 +55,16 @@ async function run() {
   finally { busy = false; $('#askBtn').disabled = false; }
 }
 
-function stripHtml(strip, ask, small) {
+function stripHtml(strip, ask, small, big) {
   const byLine = new Map();
   for (const s of strip) { if (!byLine.has(s.line)) byLine.set(s.line, []); byLine.get(s.line).push(s); }
   if (ask && !strip.some(s => s.release === ask)) { const l = lineOf(ask); if (!byLine.has(l)) byLine.set(l, []); byLine.get(l).push({ release: ask, line: l, verdict: 'GAP' }); byLine.get(l).sort((a, b) => cmpV(a.release, b.release)); }
   const lines = [...byLine.entries()].sort((a, b) => cmpV(a[0] + '.0.0', b[0] + '.0.0'));
   let k = 0;
-  return '<div class="strip">' + lines.map(([l, a]) => '<div class="line">' + '<span class="lname">' + esc(l) + '</span>' + '<div class="cells">' + a.map(s =>
-    '<span class="cell ' + (s.verdict === 'GAP' ? 'gap' : s.verdict) + (s.release === ask ? ' ask' : '') + '" style="--i:' + (k++) + '" title="' + esc(s.release + ': ' + (s.verdict === 'GAP' ? 'never run, your release' : VWORD[s.verdict] || s.verdict) + (s.secs != null ? ' (' + s.secs + ' s run)' : '')) + '">' + (small ? '' : esc(s.release.split('.').slice(2).join('.'))) + '</span>').join('') + '</div></div>').join('') + '</div>';
+  return '<div class="strip' + (big ? ' big' : '') + '">' + lines.map(([l, a]) => '<div class="line">' + '<span class="lname">' + esc(l) + '</span>' + '<div class="cells">' + a.map(s =>
+    '<span class="cell ' + (s.verdict === 'GAP' ? 'gap' : s.verdict) + (s.release === ask ? ' ask' : '') + '" style="--i:' + (k++) + '" title="' + esc(s.release + ': ' + (s.verdict === 'GAP' ? 'never run, your release' : VWORD[s.verdict] || s.verdict) + (s.secs != null ? ' (' + s.secs + ' s run)' : '')) + '">' + (small ? '' : esc(s.release.split('.').slice(big ? 1 : 2).join('.'))) + '</span>').join('') + '</div></div>').join('') + '</div>';
 }
+function fixChips(w) { return w && w.length ? '<div class="fixes">' + w.map(x => '<span class="fix"><span class="fl">' + esc(x.line) + ' line</span> bug gone in <b>' + esc(x.first_ok) + '</b></span>').join('') + '</div>' : ''; }
 function windowsHtml(w) { return (w || []).map(x => '<div class="window">Fixed on the <b>' + esc(x.line) + '</b> line between <b>' + esc(x.last_bug) + '</b> (bug shows) and <b>' + esc(x.first_ok) + '</b> (bug gone).</div>').join(''); }
 
 function card(r) {
@@ -74,16 +75,16 @@ function card(r) {
   let verdict, sub;
   if (r.outcome === 'PROVEN') {
     verdict = r.verdict === 'BUG' ? 'Bug present in <span class="rel">' + esc(r.release) + '</span>' : 'Not in <span class="rel">' + esc(r.release) + '</span>: the bug is gone there';
-    sub = 'The reporter\'s SQL ran on the real ' + esc(r.release) + ' build and the bug ' + (r.verdict === 'BUG' ? 'showed' : 'did not show') + '. ' + title;
+    sub = 'The reporter\'s SQL ran on the real ' + esc(r.release) + ' build and the bug ' + (r.verdict === 'BUG' ? 'showed' : 'did not show') + '.';
   } else {
     const w = r.verdict === 'present' ? 'probably present in' : r.verdict === 'absent' ? 'probably not in' : 'no answer for';
     verdict = 'Unproven: ' + w + ' <span class="rel">' + esc(r.release) + '</span>';
-    sub = 'No run on ' + esc(r.release) + ' yet' + (r.rejected ? ' (a curator rejected the last proof)' : '') + '. ' + title;
+    sub = 'No run on ' + esc(r.release) + ' yet' + (r.rejected ? ' (a curator rejected the last proof)' : '') + '.';
   }
   if (r.matched) sub += '<br><span class="hint">' + (r.matched.issue ? 'Your report matched #' + r.matched.issue + ': ' + esc(r.matched.why) : 'Not the same bug as any proven issue: ' + esc(r.matched.why)) + '</span>';
   const left = [];
-  if (r.strip) left.push('<section class="block"><p class="eyebrow">Release strip: every build this script ran on</p>' + stripHtml(r.strip, r.release) +
-    '<div class="strip-legend"><span><i class="c BUG"></i>bug shows</span><span><i class="c OK"></i>bug gone</span><span><i class="c NA"></i>can\'t test there</span><span><i class="c UNCLEAR"></i>run didn\'t tell</span>' + (r.outcome === 'UNPROVEN' ? '<span><i class="c" style="border:2px dashed var(--unp)"></i>your release, never run</span>' : '') + '</div>' + windowsHtml(iss?.windows) + '</section>');
+  if (r.strip) left.push('<section class="block"><p class="eyebrow">Every release we ran it on</p>' + stripHtml(r.strip, r.release, false, true) +
+    '<div class="strip-legend">' + [['BUG','bug shows'],['OK','bug gone'],['NA','can\'t test there'],['UNCLEAR','run didn\'t tell']].filter(([k]) => r.strip.some(s => s.verdict === k)).map(([k, w]) => '<span><i class="c ' + k + '"></i>' + w + '</span>').join('') + (r.outcome === 'UNPROVEN' ? '<span><i class="c" style="border:2px dashed var(--unp)"></i>your release, never run</span>' : '') + '</div>' + fixChips(iss?.windows) + '</section>');
   const how = [];
   if (r.outcome === 'PROVEN') {
     how.push('<section class="block"><p class="eyebrow">The run on ' + esc(r.release) + (r.run.secs != null ? ' · ' + r.run.secs + ' s' : '') + '</p><pre class="log">' + logHtml(r.run.excerpt, r.verdict) + '</pre>' +
@@ -106,7 +107,7 @@ function card(r) {
   const L_ = r.learning;
   const prov = L_ ? '<p class="prov"><span class="zone ' + (L_.state === 'promoted' ? 'promoted' : L_.state === 'rejected' ? 'rejected' : 'private') + '">' + (L_.state === 'promoted' ? 'Collective Memory' : L_.state === 'rejected' ? 'rejected' : 'private memory') + '</span> ' + (r.outcome === 'PROVEN' ? 'Answer read from Meko Learning' : 'Meko remembers this issue:') + ' <span class="mono">' + esc(L_.memory_id.slice(0, 8)) + '</span> · ' + (r.tokens ? r.tokens + ' model tokens' : '0 model tokens') + '</p>' : '';
   return '<article class="card"><div class="card-head"><div class="stamp ' + r.outcome + '">' + r.outcome + '</div><div><div class="verdict ' + esc(r.verdict) + '">' + verdict + '</div><div class="sub">' + sub + '</div></div>' +
-    '<div class="speed"><b>' + fmtMs(r.ms) + '</b>' + (r.tokens ? r.tokens + ' model tokens' : 'no model call') + '</div></div><div class="card-main">' + left.join('') + prov +
+    '<div class="speed"><b>' + fmtMs(r.ms) + '</b>' + (r.tokens ? r.tokens + ' model tokens' : 'no model call') + '</div></div><div class="card-main">' + left.join('') + '<p class="issue-line">' + title + '</p>' + prov +
     '<details class="how"><summary>How we know: ' + (r.outcome === 'PROVEN' ? 'the run, ' : '') + 'the Meko Learning, the decision trace</summary><div class="how-body">' + how.join('') + '</div></details></div></article>';
 }
 
@@ -131,10 +132,9 @@ async function loadIssue(n) {
   try {
     const p = await api('/api/proof/' + n);
     $('#issueView').innerHTML = '<div class="issue-head"><span class="n">yugabyte-db #' + n + '</span><h2 style="margin-top:6px">' + esc(p.title) + '</h2><p class="hint"><a href="' + esc(p.url) + '" target="_blank" rel="noopener">GitHub ↗</a> · Filed ' + esc(p.filed.slice(0, 10)) + (p.closed ? ' · closed ' + esc(p.closed.slice(0, 10)) : '') + ' · ' + p.attempts + ' prover attempt' + (p.attempts > 1 ? 's' : '') + '</p></div>' +
-      '<div style="margin-top:18px">' + stripHtml(p.strip) + windowsHtml(p.windows) + '</div>' +
-      '<details class="script"><summary>The SQL the prover built from the issue thread</summary><pre class="log">' + esc(p.script) + '</pre></details>' +
+      '<div class="issue-strip">' + stripHtml(p.strip, null, false, true) + fixChips(p.windows) + '</div>' +
       (p.signature ? '<p class="hint">What means "bug shows" in the output: ' + esc(p.signature) + '</p>' : '') +
-      '<h3 class="mt">Every run, newest release first</h3><div class="runs">' + (() => { const seen = new Set(); return p.strip.slice().reverse().map(s => { const open = (s.verdict === 'BUG' || s.verdict === 'OK') && !seen.has(s.verdict) && seen.add(s.verdict); return '<details class="run"' + (open ? ' open' : '') + '><summary class="rh"><span class="v ' + s.verdict + '">' + s.verdict + '</span>' + esc(s.release) + '<span class="hint dur">' + (s.secs != null ? s.secs + ' s' : '') + '</span><a class="askrel" href="/?issue=' + n + '&release=' + esc(s.release) + '" data-nav>Ask</a></summary><pre class="log">' + logHtml(p.runs[s.release].excerpt, s.verdict) + '</pre></details>'; }).join(''); })() + '</div>';
+      '<h3 class="mt">Every run, newest release first</h3><div class="runs">' + (() => { const seen = new Set(); return p.strip.slice().reverse().map(s => { const open = s.verdict === 'BUG' && !seen.has(s.verdict) && seen.add(s.verdict); return '<details class="run"' + (open ? ' open' : '') + '><summary class="rh"><span class="v ' + s.verdict + '">' + s.verdict + '</span>' + esc(s.release) + '<span class="hint dur">' + (s.secs ? s.secs + ' s' : '') + '</span><a class="askrel" href="/?issue=' + n + '&release=' + esc(s.release) + '" data-nav>Ask about ' + esc(s.release) + '</a></summary><pre class="log">' + logHtml(p.runs[s.release].excerpt, s.verdict) + '</pre></details>'; }).join(''); })() + '</div>';
     scrollLogs($('#issueView'));
   } catch (e) { $('#issueView').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
 }
@@ -147,8 +147,8 @@ async function loadCurator() {
   setPending(pend.length);
   const ord = { private: 0, promoted: 1, rejected: 2 }; learnings.sort((a, b) => (ord[a.state] ?? 3) - (ord[b.state] ?? 3));
   const SHOW = 5; const shown = curatorAll ? learnings : learnings.slice(0, SHOW);
-  const short = t => String(t || '').replace(/^yugabyte-db #\d+ "[\s\S]*?": (?=verdicts)/, '').replace(/^verdicts proven by running the reporter's SQL on real YugabyteDB release builds\. /, '');
-  $('#curatorList').innerHTML = (pend.length ? '' : '<p class="empty">Nothing waiting. Every Learning has been decided.</p>') + shown.map(l => {
+  const short = t => String(t || '').replace(/^yugabyte-db #\d+ "[\s\S]*?": (?=verdicts)/, '').replace(/^verdicts proven by running the reporter's SQL on real YugabyteDB release builds\. /, '').replace(/\s*Scope:[^]*$/, '');
+  $('#curatorList').innerHTML = (pend.length ? '<p class="waiting"><b>' + pend.length + '</b> waiting for a curator</p>' : '<p class="empty">Nothing waiting. Every Learning has been decided.</p>') + shown.map(l => {
     const zone = l.state === 'promoted' ? '<span class="zone promoted">in Collective Memory</span>' : l.state === 'rejected' ? '<span class="zone rejected">rejected</span>' : '<span class="zone private">private</span>';
     return '<div class="lcard" data-id="' + l.memory_id + '"><div><div class="ltitle">' + zone + ' <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + ' ' + esc(l.title || '') + '</a></div><div class="ltext">' + esc(short(l.text)) + '</div><div class="meta">memory ' + l.memory_id.slice(0, 8) + ' · written by prover ' + ago(l.written_at) + (l.supersedes ? ' · supersedes ' + l.supersedes.slice(0, 8) : '') + (l.decided_at ? ' · ' + l.state + ' ' + ago(l.decided_at) + ' by ' + esc(l.decided_by) : '') + (l.note ? ' · note: ' + esc(l.note) : '') + '</div></div>' +
       (l.state === 'private' ? '<div class="acts"><a class="hint" href="/issue/' + l.issue + '" data-nav>read the runs</a><button class="approve" data-act="approve">Approve for the team</button><button class="reject" data-act="reject">Reject</button></div>' : '<div></div>') + '</div>';
@@ -186,18 +186,13 @@ async function loadNumbers() {
   const h = N.headline;
   $('#numbersBody').innerHTML = '<h2>Does it work?</h2><p class="lede">A pre-registered test on ' + h.n_pairs + ' (issue, release) questions from ' + h.n_issues + ' real yugabyte-db issues, scored against what Yugabyte\'s own public release notes say, labels this build did not make.</p>' +
     '<div class="bignums"><div class="bignum hero-n"><b>+' + h.diff_pts + '<small>pts</small></b><span>more answers right than the plain model (95% CI ' + h.ci[0] + ' to ' + h.ci[1] + ')</span></div><div class="bignum"><b>' + pct(h.product_acc) + '</b><span>right: Version Truth, proven or flagged</span></div><div class="bignum"><b>' + pct(h.baseline_acc) + '</b><span>right: the same model reading the same thread, no runs</span></div></div>' +
-    '<div class="bars"><div class="bar ours"><span>Proven answers (' + N.proven.n + ')</span><div class="track"><div class="fill" style="width:' + N.proven.acc * 100 + '%"></div></div><span class="v">' + pct(N.proven.acc) + '</span></div>' +
-    '<div class="bar"><span>Unproven, flagged (' + N.unproven.n + ')</span><div class="track"><div class="fill" style="width:' + N.unproven.acc * 100 + '%"></div></div><span class="v">' + pct(N.unproven.acc) + '</span></div>' +
-    '<div class="bar"><span>Plain model on the proven ones</span><div class="track"><div class="fill" style="width:' + N.proven.baseline_acc * 100 + '%"></div></div><span class="v">' + pct(N.proven.baseline_acc) + '</span></div></div>' +
     (N.meko ? '<h3 class="mh">With and without Meko, on the ' + N.meko.n_pairs + ' proven questions</h3><div class="bars">' +
       '<div class="bar ours"><span>Answer read back from the Meko Learning, ' + N.meko.with_model_tokens + ' model tokens</span><div class="track"><div class="fill" style="width:' + N.meko.with_acc * 100 + '%"></div></div><span class="v">' + pct(N.meko.with_acc) + '</span></div>' +
       '<div class="bar"><span>Same model, same thread, no Learning</span><div class="track"><div class="fill" style="width:' + N.meko.without_acc * 100 + '%"></div></div><span class="v">' + pct(N.meko.without_acc) + '</span></div></div>' : '') +
-    '<p class="fine">' + esc(N.fine || '') + ' Every number on this page comes from <a href="/numbers.json">numbers.json</a> (commit ' + esc((N.commit || '').slice(0, 7)) + ').</p>';
+    '<p class="hint unp-line">Questions not proven yet are answered by the model and flagged as a guess: ' + pct(N.unproven.acc) + ' right on ' + N.unproven.n + '.</p>' + '<p class="fine">' + esc(N.fine || '') + ' Every number on this page comes from <a href="/numbers.json">numbers.json</a> (commit ' + esc((N.commit || '').slice(0, 7)) + ').</p>';
   if (location.hash === '#numbers') $('#numbers').scrollIntoView();
 }
 
-const numTab = document.querySelector('nav.tabs a[data-tab=numbers]');
-new IntersectionObserver(es => es.forEach(e => { if ($('#v-ask').hidden) return; const askTab = document.querySelector('nav.tabs a[data-tab=ask]'); if (e.isIntersecting) { numTab.setAttribute('aria-current', 'page'); askTab.removeAttribute('aria-current'); } else { numTab.removeAttribute('aria-current'); askTab.setAttribute('aria-current', 'page'); } }), { threshold: 0.35 }).observe($('#numbers'));
 (async () => {
   route(); loadNumbers();
   try { const r = await api('/api/releases'); const ran = new Set(r.run); $('#releases').innerHTML = r.releases.slice().reverse().filter(v => cmpV(v, '2.14.0.0') >= 0).map(v => '<option value="' + v + '">' + (ran.has(v) ? 'has runs' : '') + '</option>').join(''); } catch {}
