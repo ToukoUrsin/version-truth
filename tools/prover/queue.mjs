@@ -7,9 +7,7 @@ import { migrate } from '../../lib/store.mjs';
 const [cmd, D] = process.argv.slice(2);
 await migrate();
 if (cmd === 'pull') {
-  await q("update vt_queue set state='queued' where state='running' and coalesce(started_at, at) < now() - interval '3 hours'");
-  const lim = +(process.env.QUEUE_LIMIT || 1000);
-  const r = await q("update vt_queue set state='running', started_at=now(), run_url=$2 where id in (select id from vt_queue where state='queued' and issue is not null order by id limit $1) returning id, issue, release", [lim, process.env.RUN_URL || null]);
+  const r = await q("update vt_queue set state='running' where state='queued' and issue is not null returning id, issue, release");
   fs.mkdirSync(D, { recursive: true }); fs.writeFileSync(D + '/jobs.json', JSON.stringify(r.rows, null, 1));
   console.log(r.rows.length, 'jobs');
 } else if (cmd === 'done') {
@@ -17,7 +15,7 @@ if (cmd === 'pull') {
   for (const j of jobs) {
     const f = s.final[String(j.issue)];
     const v = f?.verdicts?.[j.release] ?? null;
-    await q("update vt_queue set state=$1, done_at=now(), result=$2 where id=$3", [f ? 'done' : 'failed', { verdict: v, ran_as_intended: f?.ran ?? null, why: f?.why ?? null, attempts: f?.attempts ?? null, batch: process.env.BATCH_LABEL || D.split('/').slice(-2).join('/'), run_url: process.env.RUN_URL || null }, j.id]);
+    await q("update vt_queue set state=$1, done_at=now(), result=$2 where id=$3", [f ? 'done' : 'failed', { verdict: v, ran_as_intended: f?.ran ?? null, why: f?.why ?? null, attempts: f?.attempts ?? null, batch: D.split('/').slice(-2).join('/') }, j.id]);
     console.log('#' + j.id, j.issue, j.release, f ? v : 'no final verdict');
   }
 } else if (cmd === 'requeue') {
