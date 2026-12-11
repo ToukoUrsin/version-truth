@@ -1,8 +1,8 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-let L = null; const lib = () => (L ||= Promise.all([import('./lib/vt.mjs'), import('./lib/curator.mjs'), import('./lib/proofs.mjs'), import('./lib/collective.mjs'), import('./lib/store.mjs')])
-  .then(([vt, cur, pr, col, st]) => ({ ...vt, ...cur, pr, col, q: st.q })));
+let L = null; const lib = () => (L ||= Promise.all([import('./lib/vt.mjs'), import('./lib/curator.mjs'), import('./lib/proofs.mjs'), import('./lib/collective.mjs'), import('./lib/store.mjs'), import('./lib/team.mjs')])
+  .then(([vt, cur, pr, col, st, team]) => ({ ...vt, ...cur, pr, col, q: st.q, team })));
 const PORT = process.env.PORT || 8080;
 const PUB = path.join(import.meta.dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.mp4': 'video/mp4', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8' };
@@ -37,12 +37,20 @@ http.createServer(async (req, res) => {
         const b = await body(req);
         if (!['approve', 'reject'].includes(b.action)) return send(res, 400, { error: 'action must be approve or reject' });
         if (!/^[0-9a-f-]{36}$/.test(String(b.memory_id))) return send(res, 400, { error: 'memory_id must be a UUID' });
+        const who = String(b.curator || '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 40);
+        if (who.length < 2) return send(res, 400, { error: 'Type your name first: every decision is signed.' });
         if (limited('c' + ipOf(req), 30)) return send(res, 429, { error: 'Too many decisions from you this hour.' });
-        return send(res, 200, await X.decide(b.memory_id, b.action, b.note));
+        return send(res, 200, await X.decide(b.memory_id, b.action, b.note, 'curator: ' + who));
       }
       if (u.pathname === '/api/collective') {
         const all = await X.col.collective(X.DP, '');
-        return send(res, 200, { learnings: all.filter(m => /^yugabyte-db #/.test(m.text)).map(m => ({ id: m.id, text: m.text, agent: m.agent, created_at: m.created_at, promoted_at: m.promoted_at, ...X.col.parseLearning(m.text) })) });
+        return send(res, 200, { learnings: all.filter(m => /^yugabyte-db #/.test(m.text) && !X.team.NOT_BUGS.has(X.col.parseLearning(m.text).issue)).map(m => ({ id: m.id, text: m.text, agent: m.agent, created_at: m.created_at, promoted_at: m.promoted_at, ...X.col.parseLearning(m.text) })) });
+      }
+      if (u.pathname === '/api/team-ask' && req.method === 'POST') {
+        const b = await body(req);
+        if (!String(b.question || '').trim()) return send(res, 400, { error: 'Ask a question, for example: is #24819 in 2024.1.5.0?' });
+        if (limited('t' + ipOf(req), 40)) return send(res, 429, { error: 'Forty questions an hour per visitor. Try again later.' });
+        return send(res, 200, await X.team.teamAsk(b.question));
       }
       if (u.pathname === '/api/queue') return send(res, 200, { jobs: (await X.q("select id, at, issue, release, state, done_at, result, case when issue is null then left(text, 140) end as text from vt_queue order by id desc limit 50")).rows });
       if (u.pathname === '/api/activity') {

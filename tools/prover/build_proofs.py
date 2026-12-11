@@ -13,12 +13,15 @@ def vkey(v): return tuple(int(x) for x in v.split('.'))
 def excerpt(t, n=2400):
     t = t.replace('\r', '')
     return t if len(t) <= n else t[:n*2//3] + f'\n... [{len(t)-n} characters cut] ...\n' + t[-n//3:]
+# issues whose "fix" is a feature being added, not a bug being fixed: kept out of the proofs (reason shown in README)
+NOT_BUGS = {29831: 'asks for a new flag; the runs show the flag missing, then added, which is not a bug fix'}
 proofs = {}
 for d in dirs:
     st, ss = d+'/state.json', d+'/sample.json'
     if not (os.path.exists(st) and os.path.exists(ss)): continue
     s = json.load(open(st)); iss = json.load(open(d+'/issues.json'))
     for n, A in s['att'].items():
+        if int(n) in NOT_BUGS: continue
         fin = s['final'].get(n)
         if not fin: continue
         a = A[-1]
@@ -29,6 +32,8 @@ for d in dirs:
             v = (fin.get('verdicts') or {}).get(rel)
             if v is None and rel == '2026.1.3.2': v = fin.get('ref')
             meta = re.search(r'HARNESS_META release=(\S+) rc=(\S+) secs=(\d+)', out or '')
+            # a run that hit the harness timeout (rc=124) did not show the reported error: it tells us nothing
+            if meta and meta.group(2) == '124' and v in ('BUG', 'OK'): v = 'UNCLEAR'
             runs[rel] = {'verdict': v or 'UNCLEAR', 'secs': int(meta.group(3)) if meta else None, 'excerpt': excerpt(out or '')}
         import hashlib
         sh = hashlib.sha256(a['script'].encode()).hexdigest()[:12]

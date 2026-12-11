@@ -1,6 +1,6 @@
 {
- "commit": "f2ccdf14c979558f312cf7e6ae1c9309977be78c",
- "measured_at": "2026-12-11T18:50Z",
+ "commit": "522477ef1c0d6c13f36506111ef9b33bb9d6c076",
+ "measured_at": "2026-12-11T19:13Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -32,10 +32,10 @@
   "acc": 0.4296
  },
  "corpus": {
-  "issues_run": 275,
-  "issues_with_proof": 174,
-  "proven_pairs": 688,
-  "runs": 1151,
+  "issues_run": 274,
+  "issues_with_proof": 173,
+  "proven_pairs": 678,
+  "runs": 1144,
   "releases_run": 86
  },
  "meko": {
@@ -80,6 +80,41 @@
     "model_alone": "absent"
    }
   ]
+ },
+ "post_test": {
+  "rule": "after the test: a run that hit the 150 s timeout counts as \"run didn't tell\", and #29831 (a request for a new flag, not a bug) is left out",
+  "proven_n": 53,
+  "proven_correct": 47,
+  "dropped": [
+   [
+    24824,
+    "2.20.8.1"
+   ],
+   [
+    24824,
+    "2.20.9.0"
+   ]
+  ]
+ },
+ "first_vs_repeat": {
+  "n_issues": 15,
+  "n_pairs": 55,
+  "first_time": {
+   "median_model_tokens": 11750,
+   "median_model_calls": 2,
+   "median_release_runs": 5,
+   "median_steps": 7,
+   "median_seconds": 71.6,
+   "note": "seconds = model latency + script run time on the builds; installing and starting each release build is not counted"
+  },
+  "repeat": {
+   "model_tokens": 0,
+   "steps": 2,
+   "steps_are": "conversation_create, then the Learning read (memory_get_by_id or memory_get_all(promoted))",
+   "median_seconds": 0.93,
+   "accuracy": 0.8727272727272727
+  },
+  "source": "eval/first-vs-repeat.json"
  },
  "fine": "Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a capped relay."
 }

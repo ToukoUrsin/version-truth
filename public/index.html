@@ -6,7 +6,7 @@
 <title>Version Truth: is this yugabyte-db bug in my release?</title>
 <meta name="description" content="Ask whether a yugabyte-db bug is in the release you run. Agents run the reporter's own SQL on the real YugabyteDB release build; proven verdicts become Meko Learnings a human approves. Anything not proven is answered and clearly flagged.">
 <link rel="preload" href="/fonts/Archivo-100_900.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css?v=1797014959">
+<link rel="stylesheet" href="/app.css?v=1797016397">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='9' width='6' height='14' fill='%23B3261E'/%3E%3Crect x='10' y='9' width='6' height='14' fill='%23B3261E'/%3E%3Crect x='18' y='9' width='6' height='14' fill='%231E6B3A'/%3E%3Crect x='26' y='9' width='4' height='14' fill='%231E6B3A'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -72,7 +72,7 @@
 <section class="view" id="v-curator" hidden>
   <div class="wrap">
     <h2>Curator: what becomes team truth</h2>
-    <p class="lede">Each proof starts as a private Meko memory. <b>Approve</b> promotes it to the whole team (one-way); <b>Reject</b> keeps it private. Here, you are the curator.</p>
+    <p class="lede">Each proof starts as a private Meko memory. <b>Approve</b> promotes it to the whole team (one-way); <b>Reject</b> keeps it private. Here, you are the curator: your name signs each decision.</p>
     <div id="curatorList"></div>
   </div>
 </section>
@@ -80,7 +80,15 @@
 <section class="view" id="v-team" hidden>
   <div class="wrap">
     <h2>Team memory</h2>
-    <p class="lede">What every agent connected to the <code>release-proofs</code> datapack reads: the Learnings a curator promoted, read live from Meko's Collective Memory. A second agent in another harness answers from exactly this list (<a href="#" id="agentLink">agents/team-agent.mjs</a>).</p>
+    <p class="lede">What every agent connected to the <code>release-proofs</code> datapack reads: the Learnings a curator promoted, read live from Meko's Collective Memory.</p>
+    <form class="teamask" id="teamAsk" novalidate>
+      <p class="ask-title">Ask the team agent</p>
+      <p class="hint">A second agent with its own Meko conversation. It sees only the approved Learnings below, never private memory, and makes no model call. If no approved Learning covers your question, it says so instead of guessing. The same agent runs from a terminal: <a href="https://github.com/ToukoUrsin/version-truth/blob/main/agents/team-agent.mjs" target="_blank" rel="noopener">agents/team-agent.mjs</a>.</p>
+      <div class="ask-row"><div class="field grow"><label for="tq">Question</label><input id="tq" type="text" autocomplete="off" placeholder="is #24819 in 2024.1.5.0?"></div><button type="submit" id="tqBtn">Ask</button></div>
+      <p class="err" id="tqErr" role="alert"></p>
+      <div id="tqOut" aria-live="polite"></div>
+    </form>
+    <h3 class="mt">Approved Learnings</h3>
     <div id="teamList"></div>
     <h3 class="mt">Prover queue</h3>
     <p class="hint">Every unproven answer queues a run for that issue on that release. Queued runs are executed in batches on real release builds; a proven result is written as a new private Learning for the curator.</p>
@@ -95,8 +103,8 @@
 
 <footer class="foot"><div class="wrap">
   <span>Built by AI agents (Claude) run by Touko Ursin, for ContextCon: Remember Everything.</span>
-  <span><a href="/video">Film</a> · <a id="repoFoot" href="https://github.com/ToukoUrsin/already-solved/tree/upgrade-3">Code</a> · <a href="/numbers.json">numbers.json</a></span>
+  <span><a href="/video">Film</a> · <a id="repoFoot" href="https://github.com/ToukoUrsin/version-truth">Code</a> · <a href="/numbers.json">numbers.json</a></span>
 </div></footer>
-<script src="/app.js?v=1797014959" type="module"></script>
+<script src="/app.js?v=1797016397" type="module"></script>
 </body>
 </html>

@@ -33,6 +33,10 @@ out = {
   'flagship': (lambda rows: {'issue': 24819, 'source': 'eval/first-run/results.json (rows)', 'baseline_model': 'claude-sonnet-4-6, no runs',
     'pairs': [{'release': x['release'], 'label': x['label'], 'run': x['verdicts'].get(x['release']), 'model_alone': x['baseline']} for x in rows]})(
     [x for x in F['rows'] if x.get('issue') == 24819]),
+  'post_test': (lambda M: (lambda keep: {'rule': 'after the test: a run that hit the 150 s timeout counts as "run didn\'t tell", and #29831 (a request for a new flag, not a bug) is left out',
+    'proven_n': len(keep), 'proven_correct': sum(1 for x in keep if x['with_meko'] == x['label']), 'dropped': [[x['issue'], x['release']] for x in M['rows'] if x not in keep]})(
+    [x for x in M['rows'] if str(x['issue']) in P and x['release'] in P[str(x['issue'])]['proven']]))(json.load(open(R + '/eval/meko-with-without.json'))),
+  'first_vs_repeat': (lambda X: {k: X[k] for k in ('n_issues', 'n_pairs', 'first_time', 'repeat')} | {'source': 'eval/first-vs-repeat.json'})(json.load(open(R + '/eval/first-vs-repeat.json'))),
   'fine': 'Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a capped relay.',
 }
 json.dump(out, open(R + '/public/numbers.json', 'w'), indent=1)

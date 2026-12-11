@@ -3,7 +3,7 @@
 import json, os, re, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 N = json.load(open(R + '/public/numbers.json'))
-N.setdefault('film', N.get('film') or 'coming')
+N['film'] = N.get('film') or 'https://version-truth-yb.fly.dev/video'
 def get(path):
     pct = path.endswith('%'); path = path.rstrip('%'); v = N
     for k in path.split('.'):

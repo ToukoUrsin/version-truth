@@ -4534,21 +4534,21 @@
    "batch": "up3/baseline/hybrid",
    "runs": {
     "2.20.7.0": {
-     "verdict": "BUG",
+     "verdict": "UNCLEAR",
      "secs": 150,
      "excerpt": "-- Repro for YugabyteDB issue #24824\n-- Key is not tablet tombstone error on tables with rows >= 100000\n-- upon select query with ORDER BY DESC\n\\set ON_ERROR_STOP 0\nDROP TABLE IF EXISTS customer_accounts;\nysqlsh:/home/daytona/w/sql/24824-a1.sql:7: NOTICE:  table \"customer_accounts\" does not exist, skipping\nDROP TABLE\nCREATE TABLE customer_accounts (\n    account_id bigint,\n    customer_id bigint,\n    account_balance bigint,\n    account_number bigint,\n    account_type varchar(20),\n    currency varchar(5),\n    status varchar(10),\n    country varchar(20),\n    created_at bigint,\n    updated_at bigint,\n    PRIMARY KEY(customer_id ASC, account_id ASC)\n);\nCREATE TABLE\nINSERT INTO customer_accounts (account_id, customer_id, account_balance, account_number,\n                               account_type, currency, status, country, created_at, updated_at)\nSELECT\n    i,\n    i,\n    i * 1000,\n    i * 100000::bigint,\n    CASE WHEN i % 2 = 0 THEN 'Savings' ELSE 'Checking' END,\n    CASE WHEN i % 3 = 0 THEN 'USD' ELSE 'EUR' END,\n    CASE WHEN i % 5 = 0 THEN 'Active' ELSE 'Inactive' END,\n    'Country_' || (i % 10),\n    i * 10000::bigint,\n    (i * 10000 + 1000)::bigint\nFROM generate_series(1, 100000) AS i;\nINSERT 0 100000\nSELECT COUNT(*) AS row_count FROM customer_accounts;\n row_count \n-----------\n    100000\n(1 row)\n\n-- This query should trigger the bug (no LIMIT)\n-- BUG: ERROR: Key ... is not table tombstone key.\n-- OK: returns results without error\n\\echo 'Running query that triggers bug (no LIMIT):'\nRunning query that triggers bug (no LIMIT):\nSELECT COUNT(*) FROM (\n    SELECT account_id FROM customer_accounts\n    WHERE account_id > 1 ORDER BY customer_id DESC\n) sub;\nHARNESS_META release=2.20.7.0 rc=124 secs=150 alive_after=1 restarted=0\n",
      "batch": "up3/queue/q202612111822",
      "script_sha": "c25c85d980c7"
     },
     "2.20.8.1": {
-     "verdict": "BUG",
+     "verdict": "UNCLEAR",
      "secs": 150,
      "excerpt": "-- Repro for YugabyteDB issue #24824\n-- Key is not tablet tombstone error on tables with rows >= 100000\n-- upon select query with ORDER BY DESC\n\\set ON_ERROR_STOP 0\nDROP TABLE IF EXISTS customer_accounts;\nysqlsh:/home/daytona/w/sql/24824-a1.sql:7: NOTICE:  table \"customer_accounts\" does not exist, skipping\nDROP TABLE\nCREATE TABLE customer_accounts (\n    account_id bigint,\n    customer_id bigint,\n    account_balance bigint,\n    account_number bigint,\n    account_type varchar(20),\n    currency varchar(5),\n    status varchar(10),\n    country varchar(20),\n    created_at bigint,\n    updated_at bigint,\n    PRIMARY KEY(customer_id ASC, account_id ASC)\n);\nCREATE TABLE\nINSERT INTO customer_accounts (account_id, customer_id, account_balance, account_number,\n                               account_type, currency, status, country, created_at, updated_at)\nSELECT\n    i,\n    i,\n    i * 1000,\n    i * 100000::bigint,\n    CASE WHEN i % 2 = 0 THEN 'Savings' ELSE 'Checking' END,\n    CASE WHEN i % 3 = 0 THEN 'USD' ELSE 'EUR' END,\n    CASE WHEN i % 5 = 0 THEN 'Active' ELSE 'Inactive' END,\n    'Country_' || (i % 10),\n    i * 10000::bigint,\n    (i * 10000 + 1000)::bigint\nFROM generate_series(1, 100000) AS i;\nINSERT 0 100000\nSELECT COUNT(*) AS row_count FROM customer_accounts;\n row_count \n-----------\n    100000\n(1 row)\n\n-- This query should trigger the bug (no LIMIT)\n-- BUG: ERROR: Key ... is not table tombstone key.\n-- OK: returns results without error\n\\echo 'Running query that triggers bug (no LIMIT):'\nRunning query that triggers bug (no LIMIT):\nSELECT COUNT(*) FROM (\n    SELECT account_id FROM customer_accounts\n    WHERE account_id > 1 ORDER BY customer_id DESC\n) sub;\nHARNESS_META release=2.20.8.1 rc=124 secs=150 alive_after=1 restarted=0\n",
      "batch": "up3/baseline/hybrid",
      "script_sha": "c25c85d980c7"
     },
     "2.20.9.0": {
-     "verdict": "BUG",
+     "verdict": "UNCLEAR",
      "secs": 150,
      "excerpt": "-- Repro for YugabyteDB issue #24824\n-- Key is not tablet tombstone error on tables with rows >= 100000\n-- upon select query with ORDER BY DESC\n\\set ON_ERROR_STOP 0\nDROP TABLE IF EXISTS customer_accounts;\nysqlsh:/home/daytona/w/sql/24824-a1.sql:7: NOTICE:  table \"customer_accounts\" does not exist, skipping\nDROP TABLE\nCREATE TABLE customer_accounts (\n    account_id bigint,\n    customer_id bigint,\n    account_balance bigint,\n    account_number bigint,\n    account_type varchar(20),\n    currency varchar(5),\n    status varchar(10),\n    country varchar(20),\n    created_at bigint,\n    updated_at bigint,\n    PRIMARY KEY(customer_id ASC, account_id ASC)\n);\nCREATE TABLE\nINSERT INTO customer_accounts (account_id, customer_id, account_balance, account_number,\n                               account_type, currency, status, country, created_at, updated_at)\nSELECT\n    i,\n    i,\n    i * 1000,\n    i * 100000::bigint,\n    CASE WHEN i % 2 = 0 THEN 'Savings' ELSE 'Checking' END,\n    CASE WHEN i % 3 = 0 THEN 'USD' ELSE 'EUR' END,\n    CASE WHEN i % 5 = 0 THEN 'Active' ELSE 'Inactive' END,\n    'Country_' || (i % 10),\n    i * 10000::bigint,\n    (i * 10000 + 1000)::bigint\nFROM generate_series(1, 100000) AS i;\nINSERT 0 100000\nSELECT COUNT(*) AS row_count FROM customer_accounts;\n row_count \n-----------\n    100000\n(1 row)\n\n-- This query should trigger the bug (no LIMIT)\n-- BUG: ERROR: Key ... is not table tombstone key.\n-- OK: returns results without error\n\\echo 'Running query that triggers bug (no LIMIT):'\nRunning query that triggers bug (no LIMIT):\nSELECT COUNT(*) FROM (\n    SELECT account_id FROM customer_accounts\n    WHERE account_id > 1 ORDER BY customer_id DESC\n) sub;\nHARNESS_META release=2.20.9.0 rc=124 secs=150 alive_after=1 restarted=0\n",
      "batch": "up3/baseline/hybrid",
@@ -4623,9 +4623,6 @@
     }
    ],
    "proven": {
-    "2.20.7.0": "BUG",
-    "2.20.8.1": "BUG",
-    "2.20.9.0": "BUG",
     "2024.1.3.1": "BUG",
     "2024.1.4.0": "OK",
     "2024.2.0.0": "BUG",
@@ -7979,124 +7976,6 @@
     "2025.2.6.0": "OK",
     "2026.1.1.2": "BUG",
     "2026.1.2.0": "OK",
-    "2026.1.3.2": "OK"
-   }
-  },
-  "29831": {
-   "issue": 29831,
-   "title": "[YSQL] create GFLAG for GUC yb_ignore_bool_cond_for_legacy_estimate",
-   "url": "https://github.com/yugabyte/yugabyte-db/issues/29831",
-   "filed": "2025-12-30T07:38:19Z",
-   "closed": "2026-01-01T18:35:39Z",
-   "labels": [
-    "kind/bug",
-    "area/ysql",
-    "priority/medium",
-    "2024.2 Backport Required",
-    "2025.1 Backport Required",
-    "2025.2_blocker",
-    "2025.2.1_blocker",
-    "2024.2.7_blocker",
-    "2025.2 Backport Required",
-    "2025.1.3_blocker"
-   ],
-   "script": "-- Test for yb_ignore_bool_cond_for_legacy_estimate GUC/GFlag\n-- If the GUC does not exist or cannot be set, that indicates BUG\n\n\\set ON_ERROR_STOP 0\n\n-- Check if the GUC exists\nSELECT name, setting, unit, category, short_desc, context\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n\n-- Try to set the GUC\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'true', false);\n    RAISE NOTICE 'GUC SET TO TRUE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\n\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'false', false);\n    RAISE NOTICE 'GUC SET TO FALSE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\n\n-- Create a test table with a boolean column\nCREATE TABLE test_bool_estimate (\n  id SERIAL PRIMARY KEY,\n  flag BOOLEAN,\n  val INT\n);\n\n-- Insert some data\nINSERT INTO test_bool_estimate (flag, val)\nSELECT (i % 2 = 0), i\nFROM generate_series(1, 1000) i;\n\nANALYZE test_bool_estimate;\n\n-- Check row estimates with the GUC OFF (default legacy behavior considers bool cond)\nSET yb_ignore_bool_cond_for_legacy_estimate = false;\nEXPLAIN SELECT * FROM test_bool_estimate WHERE flag = true;\n\n-- Check row estimates with the GUC ON (ignore bool cond in legacy estimate)\nSET yb_ignore_bool_cond_for_legacy_estimate = true;\nEXPLAIN SELECT * FROM test_bool_estimate WHERE flag = true;\n\n-- Summary check: does the GUC exist?\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 THEN 'GUC_EXISTS: OK'\n    ELSE 'GUC_MISSING: BUG'\n  END AS result\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n\n-- Check default value - with the GFlag fix, the default should be OFF (false)\n-- so that legacy estimates use boolean conditions by default\nSELECT\n  name,\n  setting,\n  boot_val,\n  reset_val\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n\nDROP TABLE test_bool_estimate;\n",
-   "script_sha": "466d96bb767c",
-   "signature": "'GUC_MISSING: BUG' in result or 'GUC SET FAILED' in NOTICE output, or the GUC is absent from pg_settings (0 rows returned for the name query); in buggy releases the GUC may not exist or SET may fail because there is no backing GFlag",
-   "attempts": 1,
-   "why": "In 2025.1.2.2 and 2025.2.0.1 the GUC yb_ignore_bool_cond_for_legacy_estimate is absent from pg_settings (0 rows) and SET fails with 'unrecognized configuration parameter'; all other releases including the reference show GUC_EXISTS: OK and SET succeeds.",
-   "ran_as_intended": true,
-   "batch": "up3/corpus/s0",
-   "runs": {
-    "2024.2.7.0": {
-     "verdict": "OK",
-     "secs": 2,
-     "excerpt": "-- Test for yb_ignore_bool_cond_for_legacy_estimate GUC/GFlag\n-- If the GUC does not exist or cannot be set, that indicates BUG\n\\set ON_ERROR_STOP 0\n-- Check if the GUC exists\nSELECT name, setting, unit, category, short_desc, context\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n                  name                   | setting | unit |                             category                              |                              short_desc                               | context \n-----------------------------------------+---------+------+-------------------------------------------------------------------+-----------------------------------------------------------------------+---------\n yb_ignore_bool_cond_for_legacy_estimate | off     |      | Version and Platform Compatibility / Previous PostgreSQL Versions | Ignore boolean condition for row count estimate in legacy cost model. | user\n(1 row)\n\n-- Try to set the GUC\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'true', false);\n    RAISE NOTICE 'GUC SET TO TRUE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:21: NOTICE:  GUC SET TO TRUE: OK\nDO\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'false', false);\n    RAISE NOTICE 'GUC SET TO FALSE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:32: NOTICE:  GUC SET TO FALSE: OK\nDO\n-- Create a test\n... [1267 characters cut] ...\nHEN 'GUC_EXISTS: OK'\n    ELSE 'GUC_MISSING: BUG'\n  END AS result\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n     result     \n----------------\n GUC_EXISTS: OK\n(1 row)\n\n-- Check default value - with the GFlag fix, the default should be OFF (false)\n-- so that legacy estimates use boolean conditions by default\nSELECT\n  name,\n  setting,\n  boot_val,\n  reset_val\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n                  name                   | setting | boot_val | reset_val \n-----------------------------------------+---------+----------+-----------\n yb_ignore_bool_cond_for_legacy_estimate | on      | off      | off\n(1 row)\n\nDROP TABLE test_bool_estimate;\nDROP TABLE\nHARNESS_META release=2024.2.7.0 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "466d96bb767c"
-    },
-    "2024.2.7.1": {
-     "verdict": "OK",
-     "secs": 2,
-     "excerpt": "-- Test for yb_ignore_bool_cond_for_legacy_estimate GUC/GFlag\n-- If the GUC does not exist or cannot be set, that indicates BUG\n\\set ON_ERROR_STOP 0\n-- Check if the GUC exists\nSELECT name, setting, unit, category, short_desc, context\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n                  name                   | setting | unit |                             category                              |                              short_desc                               | context \n-----------------------------------------+---------+------+-------------------------------------------------------------------+-----------------------------------------------------------------------+---------\n yb_ignore_bool_cond_for_legacy_estimate | off     |      | Version and Platform Compatibility / Previous PostgreSQL Versions | Ignore boolean condition for row count estimate in legacy cost model. | user\n(1 row)\n\n-- Try to set the GUC\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'true', false);\n    RAISE NOTICE 'GUC SET TO TRUE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:21: NOTICE:  GUC SET TO TRUE: OK\nDO\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'false', false);\n    RAISE NOTICE 'GUC SET TO FALSE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:32: NOTICE:  GUC SET TO FALSE: OK\nDO\n-- Create a test\n... [1267 characters cut] ...\nHEN 'GUC_EXISTS: OK'\n    ELSE 'GUC_MISSING: BUG'\n  END AS result\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n     result     \n----------------\n GUC_EXISTS: OK\n(1 row)\n\n-- Check default value - with the GFlag fix, the default should be OFF (false)\n-- so that legacy estimates use boolean conditions by default\nSELECT\n  name,\n  setting,\n  boot_val,\n  reset_val\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n                  name                   | setting | boot_val | reset_val \n-----------------------------------------+---------+----------+-----------\n yb_ignore_bool_cond_for_legacy_estimate | on      | off      | off\n(1 row)\n\nDROP TABLE test_bool_estimate;\nDROP TABLE\nHARNESS_META release=2024.2.7.1 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "466d96bb767c"
-    },
-    "2025.1.2.2": {
-     "verdict": "BUG",
-     "secs": 0,
-     "excerpt": "-- Test for yb_ignore_bool_cond_for_legacy_estimate GUC/GFlag\n-- If the GUC does not exist or cannot be set, that indicates BUG\n\\set ON_ERROR_STOP 0\n-- Check if the GUC exists\nSELECT name, setting, unit, category, short_desc, context\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n name | setting | unit | category | short_desc | context \n------+---------+------+----------+------------+---------\n(0 rows)\n\n-- Try to set the GUC\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'true', false);\n    RAISE NOTICE 'GUC SET TO TRUE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:21: NOTICE:  GUC SET FAILED: unrecognized configuration parameter \"yb_ignore_bool_cond_for_legacy_estimate\"\nDO\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'false', false);\n    RAISE NOTICE 'GUC SET TO FALSE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:32: NOTICE:  GUC SET FAILED: unrecognized configuration parameter \"yb_ignore_bool_cond_for_legacy_estimate\"\nDO\n-- Create a test table with a boolean column\nCREATE TABLE test_bool_estimate (\n  id SERIAL PRIMARY KEY,\n  flag BOOLEAN,\n  val INT\n);\nCREATE TABLE\n-- Insert some data\nINSERT INTO test_bool_estimate (flag, val)\nSELECT (i % 2 = 0), i\nFROM generate_series(1, 1000) i;\nINSERT 0 1000\nANALYZE test_bool_estimate;\nANALYZE\n-- Check row estimates with the GUC OFF (default legacy beh\n... [1033 characters cut] ...\n00 rows=1000 width=9)\n   Storage Filter: flag\n(2 rows)\n\n-- Summary check: does the GUC exist?\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 THEN 'GUC_EXISTS: OK'\n    ELSE 'GUC_MISSING: BUG'\n  END AS result\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n      result      \n------------------\n GUC_MISSING: BUG\n(1 row)\n\n-- Check default value - with the GFlag fix, the default should be OFF (false)\n-- so that legacy estimates use boolean conditions by default\nSELECT\n  name,\n  setting,\n  boot_val,\n  reset_val\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n name | setting | boot_val | reset_val \n------+---------+----------+-----------\n(0 rows)\n\nDROP TABLE test_bool_estimate;\nDROP TABLE\nHARNESS_META release=2025.1.2.2 rc=0 secs=0 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "466d96bb767c"
-    },
-    "2025.1.3.0": {
-     "verdict": "OK",
-     "secs": 2,
-     "excerpt": "-- Test for yb_ignore_bool_cond_for_legacy_estimate GUC/GFlag\n-- If the GUC does not exist or cannot be set, that indicates BUG\n\\set ON_ERROR_STOP 0\n-- Check if the GUC exists\nSELECT name, setting, unit, category, short_desc, context\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n                  name                   | setting | unit |                             category                              |                              short_desc                               | context \n-----------------------------------------+---------+------+-------------------------------------------------------------------+-----------------------------------------------------------------------+---------\n yb_ignore_bool_cond_for_legacy_estimate | off     |      | Version and Platform Compatibility / Previous PostgreSQL Versions | Ignore boolean condition for row count estimate in legacy cost model. | user\n(1 row)\n\n-- Try to set the GUC\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'true', false);\n    RAISE NOTICE 'GUC SET TO TRUE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:21: NOTICE:  GUC SET TO TRUE: OK\nDO\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'false', false);\n    RAISE NOTICE 'GUC SET TO FALSE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:32: NOTICE:  GUC SET TO FALSE: OK\nDO\n-- Create a test\n... [1267 characters cut] ...\nHEN 'GUC_EXISTS: OK'\n    ELSE 'GUC_MISSING: BUG'\n  END AS result\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n     result     \n----------------\n GUC_EXISTS: OK\n(1 row)\n\n-- Check default value - with the GFlag fix, the default should be OFF (false)\n-- so that legacy estimates use boolean conditions by default\nSELECT\n  name,\n  setting,\n  boot_val,\n  reset_val\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n                  name                   | setting | boot_val | reset_val \n-----------------------------------------+---------+----------+-----------\n yb_ignore_bool_cond_for_legacy_estimate | on      | off      | off\n(1 row)\n\nDROP TABLE test_bool_estimate;\nDROP TABLE\nHARNESS_META release=2025.1.3.0 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "466d96bb767c"
-    },
-    "2025.2.0.1": {
-     "verdict": "BUG",
-     "secs": 1,
-     "excerpt": "-- Test for yb_ignore_bool_cond_for_legacy_estimate GUC/GFlag\n-- If the GUC does not exist or cannot be set, that indicates BUG\n\\set ON_ERROR_STOP 0\n-- Check if the GUC exists\nSELECT name, setting, unit, category, short_desc, context\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n name | setting | unit | category | short_desc | context \n------+---------+------+----------+------------+---------\n(0 rows)\n\n-- Try to set the GUC\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'true', false);\n    RAISE NOTICE 'GUC SET TO TRUE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:21: NOTICE:  GUC SET FAILED: unrecognized configuration parameter \"yb_ignore_bool_cond_for_legacy_estimate\"\nDO\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'false', false);\n    RAISE NOTICE 'GUC SET TO FALSE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:32: NOTICE:  GUC SET FAILED: unrecognized configuration parameter \"yb_ignore_bool_cond_for_legacy_estimate\"\nDO\n-- Create a test table with a boolean column\nCREATE TABLE test_bool_estimate (\n  id SERIAL PRIMARY KEY,\n  flag BOOLEAN,\n  val INT\n);\nCREATE TABLE\n-- Insert some data\nINSERT INTO test_bool_estimate (flag, val)\nSELECT (i % 2 = 0), i\nFROM generate_series(1, 1000) i;\nINSERT 0 1000\nANALYZE test_bool_estimate;\nANALYZE\n-- Check row estimates with the GUC OFF (default legacy beh\n... [1033 characters cut] ...\n.10 rows=500 width=9)\n   Storage Filter: flag\n(2 rows)\n\n-- Summary check: does the GUC exist?\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 THEN 'GUC_EXISTS: OK'\n    ELSE 'GUC_MISSING: BUG'\n  END AS result\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n      result      \n------------------\n GUC_MISSING: BUG\n(1 row)\n\n-- Check default value - with the GFlag fix, the default should be OFF (false)\n-- so that legacy estimates use boolean conditions by default\nSELECT\n  name,\n  setting,\n  boot_val,\n  reset_val\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n name | setting | boot_val | reset_val \n------+---------+----------+-----------\n(0 rows)\n\nDROP TABLE test_bool_estimate;\nDROP TABLE\nHARNESS_META release=2025.2.0.1 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "466d96bb767c"
-    },
-    "2025.2.1.0": {
-     "verdict": "OK",
-     "secs": 1,
-     "excerpt": "-- Test for yb_ignore_bool_cond_for_legacy_estimate GUC/GFlag\n-- If the GUC does not exist or cannot be set, that indicates BUG\n\\set ON_ERROR_STOP 0\n-- Check if the GUC exists\nSELECT name, setting, unit, category, short_desc, context\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n                  name                   | setting | unit |                             category                              |                              short_desc                               | context \n-----------------------------------------+---------+------+-------------------------------------------------------------------+-----------------------------------------------------------------------+---------\n yb_ignore_bool_cond_for_legacy_estimate | off     |      | Version and Platform Compatibility / Previous PostgreSQL Versions | Ignore boolean condition for row count estimate in legacy cost model. | user\n(1 row)\n\n-- Try to set the GUC\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'true', false);\n    RAISE NOTICE 'GUC SET TO TRUE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:21: NOTICE:  GUC SET TO TRUE: OK\nDO\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'false', false);\n    RAISE NOTICE 'GUC SET TO FALSE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:32: NOTICE:  GUC SET TO FALSE: OK\nDO\n-- Create a test\n... [1267 characters cut] ...\nHEN 'GUC_EXISTS: OK'\n    ELSE 'GUC_MISSING: BUG'\n  END AS result\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n     result     \n----------------\n GUC_EXISTS: OK\n(1 row)\n\n-- Check default value - with the GFlag fix, the default should be OFF (false)\n-- so that legacy estimates use boolean conditions by default\nSELECT\n  name,\n  setting,\n  boot_val,\n  reset_val\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n                  name                   | setting | boot_val | reset_val \n-----------------------------------------+---------+----------+-----------\n yb_ignore_bool_cond_for_legacy_estimate | on      | off      | off\n(1 row)\n\nDROP TABLE test_bool_estimate;\nDROP TABLE\nHARNESS_META release=2025.2.1.0 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "466d96bb767c"
-    },
-    "2026.1.3.2": {
-     "verdict": "OK",
-     "secs": 0,
-     "excerpt": "-- Test for yb_ignore_bool_cond_for_legacy_estimate GUC/GFlag\n-- If the GUC does not exist or cannot be set, that indicates BUG\n\\set ON_ERROR_STOP 0\n-- Check if the GUC exists\nSELECT name, setting, unit, category, short_desc, context\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n                  name                   | setting | unit |                             category                              |                              short_desc                               | context \n-----------------------------------------+---------+------+-------------------------------------------------------------------+-----------------------------------------------------------------------+---------\n yb_ignore_bool_cond_for_legacy_estimate | off     |      | Version and Platform Compatibility / Previous PostgreSQL Versions | Ignore boolean condition for row count estimate in legacy cost model. | user\n(1 row)\n\n-- Try to set the GUC\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'true', false);\n    RAISE NOTICE 'GUC SET TO TRUE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:21: NOTICE:  GUC SET TO TRUE: OK\nDO\nDO $$\nBEGIN\n  BEGIN\n    PERFORM set_config('yb_ignore_bool_cond_for_legacy_estimate', 'false', false);\n    RAISE NOTICE 'GUC SET TO FALSE: OK';\n  EXCEPTION WHEN OTHERS THEN\n    RAISE NOTICE 'GUC SET FAILED: %', SQLERRM;\n  END;\nEND;\n$$;\nysqlsh:/home/daytona/w/sql/29831-a1.sql:32: NOTICE:  GUC SET TO FALSE: OK\nDO\n-- Create a test\n... [1261 characters cut] ...\nHEN 'GUC_EXISTS: OK'\n    ELSE 'GUC_MISSING: BUG'\n  END AS result\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n     result     \n----------------\n GUC_EXISTS: OK\n(1 row)\n\n-- Check default value - with the GFlag fix, the default should be OFF (false)\n-- so that legacy estimates use boolean conditions by default\nSELECT\n  name,\n  setting,\n  boot_val,\n  reset_val\nFROM pg_settings\nWHERE name = 'yb_ignore_bool_cond_for_legacy_estimate';\n                  name                   | setting | boot_val | reset_val \n-----------------------------------------+---------+----------+-----------\n yb_ignore_bool_cond_for_legacy_estimate | on      | off      | off\n(1 row)\n\nDROP TABLE test_bool_estimate;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=0 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "466d96bb767c"
-    }
-   },
-   "release_notes": [
-    {
-     "release": "2024.2.7.0",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:391 (fixed in 2024.2.7.1, Bug fix); P = newest tarball release in 2024.2 line before 2024.2.7.1, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2024.2.7.1",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:391 (fixed in 2024.2.7.1, Bug fix)"
-    },
-    {
-     "release": "2025.1.2.2",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:220 (fixed in 2025.1.3.0, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.3.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2025.1.3.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:220 (fixed in 2025.1.3.0, Bug fixes)"
-    },
-    {
-     "release": "2025.2.0.1",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1530 (fixed in 2025.2.1.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.1.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2025.2.1.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1530 (fixed in 2025.2.1.0, Bug fixes)"
-    }
-   ],
-   "proven": {
-    "2024.2.7.0": "OK",
-    "2024.2.7.1": "OK",
-    "2025.1.2.2": "BUG",
-    "2025.1.3.0": "OK",
-    "2025.2.0.1": "BUG",
-    "2025.2.1.0": "OK",
     "2026.1.3.2": "OK"
    }
   },
