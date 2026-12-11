@@ -1,0 +1,33 @@
+# The live prover: every 15 minutes a GitHub-hosted runner takes the questions the app could not prove
+# (UNPROVEN answers queue a job) and runs the reporter's SQL on that exact YugabyteDB release.
+name: prover
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}
+concurrency:
+  group: prover
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev
+      - run: sudo locale-gen en_US.UTF-8 >/dev/null || true
+      - run: bash tools/prover/gha.sh
+        env:
+          AMP_VT_PG_PASSWORD: ${{ secrets.AMP_VT_PG_PASSWORD }}
+          MEKO_API_KEY: ${{ secrets.MEKO_API_KEY }}
+          MEKO_DATAPACK: ${{ secrets.MEKO_DATAPACK }}
+          LLM_BASE_URL: https://hk-llm-relay.fly.dev/v1
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          QUEUE_LIMIT: '8'
+          GITHUB_TOKEN: ${{ github.token }}

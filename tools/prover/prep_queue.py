@@ -12,7 +12,7 @@ build = {r['v']: r['b'] for r in rel}
 proofs = json.load(open(os.path.join(HERE, '..', '..', 'data', 'proofs.json')))['proofs']
 pairs, iss = [], {}
 want = {j['issue'] for j in jobs if j.get('issue')}
-for line in open(B + '/data/yb-issues.jsonl'):
+for line in (open(B + '/data/yb-issues.jsonl') if os.path.exists(B + '/data/yb-issues.jsonl') else []):
     d = json.loads(line)
     if d['number'] in want:
         iss[d['number']] = dict(number=d['number'], title=d['title'], body=d.get('body') or '', created=d.get('createdAt'), closed=d.get('closedAt'), state=d.get('state'),

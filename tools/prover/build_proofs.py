@@ -2,11 +2,16 @@
 """Collect every prover run (state.json of each batch) into data/proofs.json.
 A release counts as PROVEN only when the final attempt's judge gave BUG or OK for that exact release from that release's own output."""
 import json, os, sys, re
-B = sys.argv[1]            # event work dir
-OUT = sys.argv[2]          # data/proofs.json
 import glob
-dirs = [B+'/up3/baseline', B+'/up3/baseline/hybrid'] + [B+f'/up3/corpus/s{k}' for k in range(8)] + [B+'/up3/corpus/demo'] + sorted(glob.glob(B+'/up3/queue/q*'))
-cases = [json.loads(l) for l in open(B+'/up3/baseline/cases.jsonl')]
+BATCH = None
+if sys.argv[1] == '--batch':  # one live queue batch (GitHub Actions): merge it into the current proofs
+    BATCH, PREV, OUT = sys.argv[2], sys.argv[3], sys.argv[4]
+    B = os.path.dirname(BATCH); dirs = [BATCH]; cases = []
+else:
+    B = sys.argv[1]            # event work dir
+    OUT = sys.argv[2]          # data/proofs.json
+    dirs = [B+'/up3/baseline', B+'/up3/baseline/hybrid'] + [B+f'/up3/corpus/s{k}' for k in range(8)] + [B+'/up3/corpus/demo'] + sorted(glob.glob(B+'/up3/queue/q*'))
+    cases = [json.loads(l) for l in open(B+'/up3/baseline/cases.jsonl')]
 notes = {}
 for c in cases: notes.setdefault(c['issue'], []).append(c)
 def vkey(v): return tuple(int(x) for x in v.split('.'))
@@ -15,7 +20,9 @@ def excerpt(t, n=2400):
     return t if len(t) <= n else t[:n*2//3] + f'\n... [{len(t)-n} characters cut] ...\n' + t[-n//3:]
 # issues whose "fix" is a feature being added, not a bug being fixed: kept out of the proofs (reason shown in README)
 NOT_BUGS = {29831: 'asks for a new flag; the runs show the flag missing, then added, which is not a bug fix'}
-proofs = {}
+_prev = json.load(open(PREV)) if BATCH else {}
+proofs = {int(k): v for k, v in _prev.get('proofs', _prev).items()} if BATCH else {}
+changed = set()
 for d in dirs:
     st, ss = d+'/state.json', d+'/sample.json'
     if not (os.path.exists(st) and os.path.exists(ss)): continue
@@ -38,6 +45,9 @@ for d in dirs:
         import hashlib
         sh = hashlib.sha256(a['script'].encode()).hexdigest()[:12]
         for v in runs.values(): v['batch'] = os.path.relpath(d, B); v['script_sha'] = sh
+        changed.add(int(n))
+        if BATCH:
+            for v in runs.values(): v['batch'] = os.environ.get('BATCH_LABEL', v['batch'])
         p = proofs.get(int(n))
         if p:  # a later batch adds or re-runs releases: merge by release, later batch wins
             if a.get('reused_from') or len(runs) < len(p['runs']):
@@ -49,10 +59,14 @@ for d in dirs:
             'script': a['script'], 'script_sha': sh, 'signature': a.get('sig', ''), 'attempts': len(A), 'why': fin.get('why'),
             'ran_as_intended': fin.get('ran'), 'batch': os.path.relpath(d, B),
             'runs': dict(sorted(runs.items(), key=lambda kv: vkey(kv[0]))),
-            'release_notes': [{'release': c['release'], 'label': c['label'], 'source': c['source']} for c in notes.get(int(n), [])],
+            'release_notes': [{'release': c['release'], 'label': c['label'], 'source': c['source']} for c in notes.get(int(n), [])] or (p or {}).get('release_notes', []),
         }
 for p in proofs.values():
     p['proven'] = {r: v['verdict'] for r, v in p['runs'].items() if v['verdict'] in ('BUG', 'OK')}
+if BATCH:
+    json.dump({'generated_from': ['live queue'], 'proofs': proofs}, open(OUT, 'w'))
+    open(os.path.join(BATCH, 'changed.txt'), 'w').write(' '.join(str(n) for n in sorted(changed)))
+    print(len(changed), 'issues changed by this batch'); sys.exit(0)
 threads = {}
 for d in dirs:
     if os.path.exists(d+'/issues.json'):
