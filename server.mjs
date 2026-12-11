@@ -7,7 +7,7 @@ const PORT = process.env.PORT || 8080;
 const PUB = path.join(import.meta.dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.mp4': 'video/mp4', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8' };
 const send = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
-const body = req => new Promise((ok, bad) => { let s = ''; req.on('data', c => { s += c; if (s.length > 100000) req.destroy(); }); req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch { bad(Object.assign(new Error('Body must be JSON.'), { user: true })); } }); });
+const body = req => new Promise((ok, bad) => { let s = '', big = false; req.on('data', c => { if (big) return; s += c; if (s.length > 100000) { big = true; s = ''; } }); req.on('end', () => { if (big) return bad(Object.assign(new Error('That is too long. Paste at most about 20,000 characters of the report.'), { user: true, code: 413 })); try { ok(s ? JSON.parse(s) : {}); } catch { bad(Object.assign(new Error('Body must be JSON.'), { user: true })); } }); });
 const hits = new Map();
 function limited(key, max) { const now = Date.now(); const a = (hits.get(key) || []).filter(t => now - t < 3600e3); a.push(now); hits.set(key, a); return a.length > max; }
 const ipOf = req => req.headers['fly-client-ip'] || req.socket.remoteAddress;

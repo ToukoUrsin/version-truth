@@ -105,6 +105,7 @@ i.c.BUG{background:var(--bug)} i.c.OK{background:var(--ok)} i.c.NA{background:va
 .window b{font-family:var(--mono);font-weight:600}
 pre.log{margin:0;background:#1A1814;color:#E9E4D6;border-radius:8px;padding:14px;font:12.5px/1.5 var(--mono);max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word}
 pre.log .hit{background:#5C1D18;color:#fff}
+.judge-read{margin:10px 0 0;font-size:13.5px}
 details.script summary{cursor:pointer;font-size:14px;color:var(--ink-2);margin-top:10px}
 details.script pre{margin-top:8px;max-height:260px}
 .mem{font-size:14px}

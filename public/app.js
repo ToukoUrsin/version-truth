@@ -68,6 +68,8 @@ function stripHtml(strip, ask, small) {
 function windowsHtml(w) { return (w || []).map(x => '<div class="window">Fixed on the <b>' + esc(x.line) + '</b> line between <b>' + esc(x.last_bug) + '</b> (bug shows) and <b>' + esc(x.first_ok) + '</b> (bug gone).</div>').join(''); }
 
 function card(r) {
+  if (r.outcome === 'NO_MATCH') return '<article class="card"><div class="card-head"><div class="stamp UNPROVEN">NO MATCH</div><div><div class="verdict unknown">Not a bug we have run</div><div class="sub">' + esc(r.message) +
+    (r.matched?.why ? '<br><span class="hint">' + esc(r.matched.why) + '</span>' : '') + '</div></div><div class="speed"><b>' + fmtMs(r.ms) + '</b>' + (r.tokens ? r.tokens + ' model tokens' : 'no model call') + '</div></div></article>';
   const iss = r.issue, n = iss?.issue;
   const title = iss?.title ? '<a href="' + esc(iss.url) + '" target="_blank" rel="noopener">#' + n + ' ' + esc(iss.title) + '</a>' : n ? '#' + n : 'your pasted report';
   let verdict, sub;
@@ -85,9 +87,10 @@ function card(r) {
     '<div class="strip-legend"><span><i class="c BUG"></i>bug shows</span><span><i class="c OK"></i>bug gone</span><span><i class="c NA"></i>can\'t test there</span><span><i class="c UNCLEAR"></i>run didn\'t tell</span>' + (r.outcome === 'UNPROVEN' ? '<span><i class="c" style="border:2px dashed var(--unp)"></i>your release, never run</span>' : '') + '</div>' + windowsHtml(iss?.windows) + '</section>');
   if (r.outcome === 'PROVEN') {
     left.push('<section class="block"><p class="eyebrow">The run on ' + esc(r.release) + (r.run.secs != null ? ' · ' + r.run.secs + ' s' : '') + '</p><pre class="log">' + logHtml(r.run.excerpt) + '</pre>' +
+      (r.judge_read ? '<p class="hint judge-read"><b>What the judge read in the runs:</b> ' + esc(r.judge_read) + '</p>' : '') +
       (r.script ? '<details class="script"><summary>The SQL the prover built from the issue thread</summary><pre class="log">' + esc(r.script) + '</pre></details>' : '') + '</section>');
   } else {
-    left.push('<section class="block"><div class="model-answer"><span class="warn">MODEL\'S READING OF THE THREAD · NOT PROVEN</span><p><b>' + esc(r.verdict) + '</b>: ' + esc(r.why) + '</p>' +
+    left.push('<section class="block"><div class="model-answer"><span class="warn">A GUESS, NOT A RUN · THE MODEL READ THE THREAD</span><p><b>Model\'s guess: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p>' +
       '<p class="hint">' + (N?.unproven ? 'In our test, answers like this were right ' + Math.round(N.unproven.acc * 100) + '% of the time; proven ones ' + Math.round(N.proven.acc * 100) + '%.' : '') + '</p></div>' +
       (r.job ? '<div class="queued"><span class="dot"></span>Queued prover job <b class="mono">#' + esc(r.job) + '</b>: run ' + (n ? '#' + n : 'this report') + ' on ' + esc(r.release) + '. <a href="/team" data-nav>See the queue</a></div>' : '') +
       (r.nearest && (r.nearest.below || r.nearest.above) ? '<p class="hint" style="margin-top:12px">Nearest proven runs on the ' + esc(lineOf(r.release)) + ' line: ' + [r.nearest.below && esc(r.nearest.below[0]) + ' ' + VWORD[r.nearest.below[1]], r.nearest.above && esc(r.nearest.above[0]) + ' ' + VWORD[r.nearest.above[1]]].filter(Boolean).join(', ') + '. Version Truth does not guess between them.</p>' : '') + '</section>');
