@@ -173,6 +173,9 @@ async function loadNumbers() {
     '<div class="bars"><div class="bar ours"><span>Proven answers (' + N.proven.n + ')</span><div class="track"><div class="fill" style="width:' + N.proven.acc * 100 + '%"></div></div><span class="v">' + pct(N.proven.acc) + '</span></div>' +
     '<div class="bar"><span>Unproven, flagged (' + N.unproven.n + ')</span><div class="track"><div class="fill" style="width:' + N.unproven.acc * 100 + '%"></div></div><span class="v">' + pct(N.unproven.acc) + '</span></div>' +
     '<div class="bar"><span>Plain model on the proven ones</span><div class="track"><div class="fill" style="width:' + N.proven.baseline_acc * 100 + '%"></div></div><span class="v">' + pct(N.proven.baseline_acc) + '</span></div></div>' +
+    (N.meko ? '<h3 class="mh">With and without Meko, on the ' + N.meko.n_pairs + ' proven questions</h3><div class="bars">' +
+      '<div class="bar ours"><span>Answer read back from the Meko Learning, ' + N.meko.with_model_tokens + ' model tokens</span><div class="track"><div class="fill" style="width:' + N.meko.with_acc * 100 + '%"></div></div><span class="v">' + pct(N.meko.with_acc) + '</span></div>' +
+      '<div class="bar"><span>Same model, same thread, no Learning</span><div class="track"><div class="fill" style="width:' + N.meko.without_acc * 100 + '%"></div></div><span class="v">' + pct(N.meko.without_acc) + '</span></div></div>' : '') +
     '<p class="fine">' + esc(N.fine || '') + ' Every number on this page comes from <a href="/numbers.json">numbers.json</a> (commit ' + esc((N.commit || '').slice(0, 7)) + ').</p>';
 }
 

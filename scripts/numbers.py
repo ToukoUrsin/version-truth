@@ -27,6 +27,9 @@ out = {
     'proven_pairs': sum(len(p['proven']) for p in P.values()), 'runs': sum(len(p['runs']) for p in P.values()),
     'releases_run': len({r for p in P.values() for r in p['runs']}),
   },
+  'meko': (lambda M: {'n_pairs': M['n_pairs'], 'n_issues': M['n_issues'], 'with_acc': r1(M['with_meko']['accuracy']), 'with_correct': M['with_meko']['correct'],
+    'with_model_tokens': M['with_meko']['model_tokens'], 'without_acc': r1(M['without_meko']['accuracy']), 'without_correct': M['without_meko']['correct'],
+    'read_ms_median': M['meko_read_ms_median'], 'run_at': M['run_at'], 'source': 'eval/meko-with-without.json'})(json.load(open(R + '/eval/meko-with-without.json'))) if os.path.exists(R + '/eval/meko-with-without.json') else None,
   'fine': 'Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a capped relay.',
 }
 json.dump(out, open(R + '/public/numbers.json', 'w'), indent=1)

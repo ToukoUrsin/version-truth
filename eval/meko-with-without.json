@@ -1,0 +1,515 @@
+{
+ "what": "Pairs the product answered PROVEN in the pre-registered test (eval/hybrid). with_meko = verdict parsed from the Meko Learning read back live; without_meko = same model, same thread, no Learning.",
+ "run_at": "2026-12-11T14:17:33.269Z",
+ "n_pairs": 55,
+ "n_issues": 15,
+ "with_meko": {
+  "correct": 48,
+  "accuracy": 0.8727272727272727,
+  "model_tokens": 0,
+  "unanswered": 0
+ },
+ "without_meko": {
+  "correct": 28,
+  "accuracy": 0.509090909090909
+ },
+ "meko_read_ms_median": 930,
+ "meko_conversation": "e3fd9b7fe5ed4753890e936b9b2a36bf",
+ "rows": [
+  {
+   "issue": 22075,
+   "release": "2.20.4.1",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "absent",
+   "memory_id": "3fccee00-ff38-4d9d-af89-8a0a9bf3a588",
+   "read_from": "private"
+  },
+  {
+   "issue": 22075,
+   "release": "2.20.5.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "absent",
+   "memory_id": "3fccee00-ff38-4d9d-af89-8a0a9bf3a588",
+   "read_from": "private"
+  },
+  {
+   "issue": 22075,
+   "release": "2024.1.0.0",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "absent",
+   "memory_id": "3fccee00-ff38-4d9d-af89-8a0a9bf3a588",
+   "read_from": "private"
+  },
+  {
+   "issue": 22075,
+   "release": "2024.1.1.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "absent",
+   "memory_id": "3fccee00-ff38-4d9d-af89-8a0a9bf3a588",
+   "read_from": "private"
+  },
+  {
+   "issue": 22615,
+   "release": "2.20.5.0",
+   "label": "present",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "2aeda275-1e89-45ab-aa50-b038d514404f",
+   "read_from": "private"
+  },
+  {
+   "issue": 22615,
+   "release": "2.20.6.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "2aeda275-1e89-45ab-aa50-b038d514404f",
+   "read_from": "private"
+  },
+  {
+   "issue": 22615,
+   "release": "2024.1.0.0",
+   "label": "present",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "2aeda275-1e89-45ab-aa50-b038d514404f",
+   "read_from": "private"
+  },
+  {
+   "issue": 22615,
+   "release": "2024.1.1.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "2aeda275-1e89-45ab-aa50-b038d514404f",
+   "read_from": "private"
+  },
+  {
+   "issue": 22967,
+   "release": "2.20.5.0",
+   "label": "present",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "e292bc10-e1c2-4d06-b2e8-a6c46b60988b",
+   "read_from": "private"
+  },
+  {
+   "issue": 22967,
+   "release": "2.20.6.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "e292bc10-e1c2-4d06-b2e8-a6c46b60988b",
+   "read_from": "private"
+  },
+  {
+   "issue": 22967,
+   "release": "2024.1.0.0",
+   "label": "present",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "e292bc10-e1c2-4d06-b2e8-a6c46b60988b",
+   "read_from": "private"
+  },
+  {
+   "issue": 22967,
+   "release": "2024.1.1.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "e292bc10-e1c2-4d06-b2e8-a6c46b60988b",
+   "read_from": "private"
+  },
+  {
+   "issue": 24824,
+   "release": "2.20.8.1",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "f9af3bf7-ef07-45da-9cc4-5207a9e99af7",
+   "read_from": "private"
+  },
+  {
+   "issue": 24824,
+   "release": "2.20.9.0",
+   "label": "absent",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "f9af3bf7-ef07-45da-9cc4-5207a9e99af7",
+   "read_from": "private"
+  },
+  {
+   "issue": 24824,
+   "release": "2024.1.3.1",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "f9af3bf7-ef07-45da-9cc4-5207a9e99af7",
+   "read_from": "private"
+  },
+  {
+   "issue": 24824,
+   "release": "2024.1.4.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "f9af3bf7-ef07-45da-9cc4-5207a9e99af7",
+   "read_from": "private"
+  },
+  {
+   "issue": 24824,
+   "release": "2024.2.0.0",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "f9af3bf7-ef07-45da-9cc4-5207a9e99af7",
+   "read_from": "private"
+  },
+  {
+   "issue": 24824,
+   "release": "2024.2.1.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "f9af3bf7-ef07-45da-9cc4-5207a9e99af7",
+   "read_from": "private"
+  },
+  {
+   "issue": 26266,
+   "release": "2.20.10.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "64478b51-134d-402f-99c1-112c2983d310",
+   "read_from": "private"
+  },
+  {
+   "issue": 26266,
+   "release": "2.20.9.0",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "64478b51-134d-402f-99c1-112c2983d310",
+   "read_from": "private"
+  },
+  {
+   "issue": 26266,
+   "release": "2024.1.5.0",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "64478b51-134d-402f-99c1-112c2983d310",
+   "read_from": "private"
+  },
+  {
+   "issue": 26266,
+   "release": "2024.1.6.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "64478b51-134d-402f-99c1-112c2983d310",
+   "read_from": "private"
+  },
+  {
+   "issue": 26266,
+   "release": "2024.2.2.5",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "64478b51-134d-402f-99c1-112c2983d310",
+   "read_from": "private"
+  },
+  {
+   "issue": 26266,
+   "release": "2024.2.3.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "64478b51-134d-402f-99c1-112c2983d310",
+   "read_from": "private"
+  },
+  {
+   "issue": 26307,
+   "release": "2025.1.3.2",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "26b8acb0-0949-44d1-be86-ca7cb6d169d3",
+   "read_from": "private"
+  },
+  {
+   "issue": 26307,
+   "release": "2025.1.4.0",
+   "label": "absent",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "26b8acb0-0949-44d1-be86-ca7cb6d169d3",
+   "read_from": "private"
+  },
+  {
+   "issue": 26307,
+   "release": "2025.2.2.2",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "26b8acb0-0949-44d1-be86-ca7cb6d169d3",
+   "read_from": "private"
+  },
+  {
+   "issue": 26307,
+   "release": "2025.2.3.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "26b8acb0-0949-44d1-be86-ca7cb6d169d3",
+   "read_from": "private"
+  },
+  {
+   "issue": 27031,
+   "release": "2.20.11.1",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "dd41e804-a57e-4dd9-b749-008c7fc70d82",
+   "read_from": "private"
+  },
+  {
+   "issue": 27031,
+   "release": "2.20.12.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "dd41e804-a57e-4dd9-b749-008c7fc70d82",
+   "read_from": "private"
+  },
+  {
+   "issue": 27031,
+   "release": "2024.2.3.1",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "dd41e804-a57e-4dd9-b749-008c7fc70d82",
+   "read_from": "private"
+  },
+  {
+   "issue": 27031,
+   "release": "2024.2.3.2",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "dd41e804-a57e-4dd9-b749-008c7fc70d82",
+   "read_from": "private"
+  },
+  {
+   "issue": 31214,
+   "release": "2024.2.10.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "7bf8c8ac-5b5f-49b5-b1c9-78905161792a",
+   "read_from": "private"
+  },
+  {
+   "issue": 31214,
+   "release": "2024.2.9.1",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "7bf8c8ac-5b5f-49b5-b1c9-78905161792a",
+   "read_from": "private"
+  },
+  {
+   "issue": 31214,
+   "release": "2025.2.2.2",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "7bf8c8ac-5b5f-49b5-b1c9-78905161792a",
+   "read_from": "private"
+  },
+  {
+   "issue": 31214,
+   "release": "2025.2.3.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "7bf8c8ac-5b5f-49b5-b1c9-78905161792a",
+   "read_from": "private"
+  },
+  {
+   "issue": 31720,
+   "release": "2025.2.3.2",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "absent",
+   "memory_id": "a16cbbc6-99dd-4715-a9bf-d72bcbbc68d6",
+   "read_from": "private"
+  },
+  {
+   "issue": 31720,
+   "release": "2025.2.4.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "absent",
+   "memory_id": "a16cbbc6-99dd-4715-a9bf-d72bcbbc68d6",
+   "read_from": "private"
+  },
+  {
+   "issue": 32223,
+   "release": "2024.2.10.0",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "absent",
+   "memory_id": "5df8f8f8-3f4d-4523-9314-8e673c5a25e1",
+   "read_from": "private"
+  },
+  {
+   "issue": 32223,
+   "release": "2024.2.11.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "absent",
+   "memory_id": "5df8f8f8-3f4d-4523-9314-8e673c5a25e1",
+   "read_from": "private"
+  },
+  {
+   "issue": 32223,
+   "release": "2025.2.4.1",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "absent",
+   "memory_id": "5df8f8f8-3f4d-4523-9314-8e673c5a25e1",
+   "read_from": "private"
+  },
+  {
+   "issue": 32223,
+   "release": "2025.2.5.1",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "absent",
+   "memory_id": "5df8f8f8-3f4d-4523-9314-8e673c5a25e1",
+   "read_from": "private"
+  },
+  {
+   "issue": 32223,
+   "release": "2026.1.0.1",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "absent",
+   "memory_id": "5df8f8f8-3f4d-4523-9314-8e673c5a25e1",
+   "read_from": "private"
+  },
+  {
+   "issue": 32223,
+   "release": "2026.1.1.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "present",
+   "memory_id": "5df8f8f8-3f4d-4523-9314-8e673c5a25e1",
+   "read_from": "private"
+  },
+  {
+   "issue": 32676,
+   "release": "2026.1.2.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "absent",
+   "memory_id": "ffb88ec8-2976-48e0-9848-43040dcbcc61",
+   "read_from": "private"
+  },
+  {
+   "issue": 32692,
+   "release": "2025.2.6.0",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "absent",
+   "memory_id": "37af2524-2635-48be-9c77-c6cca4ae1cdd",
+   "read_from": "private"
+  },
+  {
+   "issue": 32692,
+   "release": "2025.2.7.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "absent",
+   "memory_id": "37af2524-2635-48be-9c77-c6cca4ae1cdd",
+   "read_from": "private"
+  },
+  {
+   "issue": 32692,
+   "release": "2026.1.2.0",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "absent",
+   "memory_id": "37af2524-2635-48be-9c77-c6cca4ae1cdd",
+   "read_from": "private"
+  },
+  {
+   "issue": 32692,
+   "release": "2026.1.3.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "absent",
+   "memory_id": "37af2524-2635-48be-9c77-c6cca4ae1cdd",
+   "read_from": "private"
+  },
+  {
+   "issue": 34277,
+   "release": "2025.2.7.0",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "absent",
+   "memory_id": "86a10db8-a60f-4b13-a027-8c720b304047",
+   "read_from": "private"
+  },
+  {
+   "issue": 34277,
+   "release": "2025.2.8.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "absent",
+   "memory_id": "86a10db8-a60f-4b13-a027-8c720b304047",
+   "read_from": "private"
+  },
+  {
+   "issue": 35565,
+   "release": "2025.2.8.1",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "present",
+   "memory_id": "88c61d02-882c-4437-8dd8-03e2720ccc83",
+   "read_from": "private"
+  },
+  {
+   "issue": 35565,
+   "release": "2025.2.9.0",
+   "label": "absent",
+   "with_meko": "absent",
+   "without_meko": "absent",
+   "memory_id": "88c61d02-882c-4437-8dd8-03e2720ccc83",
+   "read_from": "private"
+  },
+  {
+   "issue": 36130,
+   "release": "2025.2.8.1",
+   "label": "present",
+   "with_meko": "present",
+   "without_meko": "absent",
+   "memory_id": "07c93f7f-ae93-4b16-88e7-45eba6059343",
+   "read_from": "private"
+  },
+  {
+   "issue": 36130,
+   "release": "2025.2.9.0",
+   "label": "absent",
+   "with_meko": "present",
+   "without_meko": "absent",
+   "memory_id": "07c93f7f-ae93-4b16-88e7-45eba6059343",
+   "read_from": "private"
+  }
+ ]
+}

@@ -161,6 +161,8 @@ table.q td.mono{font-family:var(--mono)}
 .bignum b small{font-size:.45em;color:#B9B2A2;font-weight:400}
 .bignum span{display:block;color:#C9C2B1;font-size:14.5px;margin-top:6px}
 .bars{margin-top:34px;display:grid;gap:10px;max-width:760px}
+.numbers h3.mh{margin:40px 0 0;font-size:17px;font-weight:700;color:#E9E4D6}
+.numbers h3.mh + .bars{margin-top:14px}
 .bar{display:grid;grid-template-columns:240px 1fr 64px;gap:12px;align-items:center;font-size:14px}
 .bar .track{height:14px;background:#2B2820;border-radius:3px;overflow:hidden}
 .bar .fill{height:100%;background:#E9E4D6}
@@ -185,7 +187,7 @@ table.q td.mono{font-family:var(--mono)}
   .hero{grid-template-columns:1fr;gap:24px}
   .card-head{grid-template-columns:1fr}
   .speed{text-align:left}
-  .card-body{grid-template-columns:1fr}
+  .card-body{grid-template-columns:minmax(0,1fr)}
   .card-body > div + div{border-left:0;border-top:1px solid var(--rule)}
   .bignums{grid-template-columns:1fr}
   .bar{grid-template-columns:1fr 1fr 56px}

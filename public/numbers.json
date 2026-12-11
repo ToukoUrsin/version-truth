@@ -1,6 +1,6 @@
 {
- "commit": "b1660cdc97eb7e5b8c3cc86adae828ead7c47dd8",
- "measured_at": "2026-12-11T13:54Z",
+ "commit": "46b85a50679a6cea350f7fcd6fbb4702f12ef6dd",
+ "measured_at": "2026-12-11T14:17Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -37,6 +37,18 @@
   "proven_pairs": 179,
   "runs": 334,
   "releases_run": 70
+ },
+ "meko": {
+  "n_pairs": 55,
+  "n_issues": 15,
+  "with_acc": 0.8727,
+  "with_correct": 48,
+  "with_model_tokens": 0,
+  "without_acc": 0.5091,
+  "without_correct": 28,
+  "read_ms_median": 930,
+  "run_at": "2026-12-11T14:17:33.269Z",
+  "source": "eval/meko-with-without.json"
  },
  "fine": "Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a capped relay."
 }
