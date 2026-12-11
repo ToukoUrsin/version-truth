@@ -1,6 +1,5 @@
 # Design
 
-<!-- Direction decided autonomously (no user round possible). seed:ae4968bc691e77d2 -->
 
 ## World: the triage tag
 Grounded list (by resonance): 1 patent prior-art search report (X/Y/A citations), 2 library card catalogue, 3 **emergency triage tag** (assigned), 4 lost-property ledger, 5 hospital case notes, 6 postal sorting stamps, 7 technical-report documentation standard.

@@ -1,7 +1,6 @@
 # Product
 
 <!-- impeccable:product-schema 1 -->
-<!-- All facts below are inferred from the hackathon brief and the event rules (no interview was possible: autonomous sub-agent). -->
 
 ## Platform
 
