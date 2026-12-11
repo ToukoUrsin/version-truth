@@ -187,6 +187,7 @@ async function loadNumbers() {
       '<div class="bar ours"><span>Answer read back from the Meko Learning, ' + N.meko.with_model_tokens + ' model tokens</span><div class="track"><div class="fill" style="width:' + N.meko.with_acc * 100 + '%"></div></div><span class="v">' + pct(N.meko.with_acc) + '</span></div>' +
       '<div class="bar"><span>Same model, same thread, no Learning</span><div class="track"><div class="fill" style="width:' + N.meko.without_acc * 100 + '%"></div></div><span class="v">' + pct(N.meko.without_acc) + '</span></div></div>' : '') +
     '<p class="fine">' + esc(N.fine || '') + ' Every number on this page comes from <a href="/numbers.json">numbers.json</a> (commit ' + esc((N.commit || '').slice(0, 7)) + ').</p>';
+  if (location.hash === '#numbers') $('#numbers').scrollIntoView();
 }
 
 (async () => {
