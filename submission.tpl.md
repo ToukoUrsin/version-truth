@@ -1,0 +1,17 @@
+Version Truth: give it a yugabyte-db issue (number, link or a pasted report) and the release you run, and it tells you if the bug is in that release. Proven, or flagged.
+
+Live: https://version-truth-yb.fly.dev
+
+PROVEN means an agent ran the reporter's own SQL on that exact YugabyteDB release build (the public tarball) and a judge read the output. You see the run log, the script, and a release strip of every build it ran on, with the fix window ("fixed on the 2024.2 line between 2024.2.2.5 and 2024.2.3.0"). Anything not run yet is UNPROVEN: the model's guess, clearly flagged, plus a prover job queued for that release.
+
+Proofs are Meko Learnings. The prover agent writes each one as private memory, with the script and run logs as artifacts. A human approves it on the curator page (memory_promote) and it enters Collective Memory; a rejected one is never answered as proven. A second agent that knows only Collective Memory answers "is #24819 in 2024.2.2.5?" without a model call, and says "I will not guess" when no Learning covers it. Every PROVEN answer is read back from the Learning's own text.
+
+Does it work: a test written down before it ran, on {{headline.n_pairs}} (issue, release) questions from {{headline.n_issues}} real yugabyte-db issues, scored against Yugabyte's own release notes (labels this build did not make). Version Truth {{headline.product_acc%}}, the same model reading the same thread {{headline.baseline_acc%}}: +{{headline.diff_pts}} points, 95% CI {{headline.ci.0}} to {{headline.ci.1}}. Proven answers were {{proven.acc%}} right and covered {{proven.coverage%}} of questions; unproven ones {{unproven.acc%}}, which is why they are flagged. With and without Meko on the proven questions: {{meko.with_acc%}} from the Learnings with {{meko.with_model_tokens}} model tokens, {{meko.without_acc%}} without.
+
+So far: {{corpus.issues_run}} real issues run, {{corpus.proven_pairs}} proven (issue, release) pairs from {{corpus.runs}} runs on {{corpus.releases_run}} releases.
+
+Meko parts used: conversations (one per ask, shown as the decision trace), private memory, Learnings with human promotion, Collective Memory and the knowledge base, artifacts, token tracking, memory and knowledge search for pasted reports, and the datapack's AMP Postgres (YugabyteDB YSQL) for the Learning ledger, asks, prover queue and agent events.
+
+Limits: one-node runs, so bugs that need several nodes or an upgrade end UNPROVEN; the prover runs in sandboxes in batches, not on the site.
+
+Built by AI agents (Claude) run by Touko Ursin.

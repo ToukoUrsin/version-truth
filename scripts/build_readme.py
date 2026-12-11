@@ -11,12 +11,12 @@ def get(path):
     if pct: return f"{v * 100:.1f}%"
     if k == 'commit': return str(v)[:7]
     return str(v)
-t = open(R + '/README.tpl.md').read()
 missing = []
 def sub(m):
     try: return get(m.group(1))
     except Exception: missing.append(m.group(1)); return m.group(0)
-out = re.sub(r'\{\{([^}]+)\}\}', sub, t)
-if missing: sys.exit('missing in numbers.json: ' + ', '.join(missing))
-open(R + '/README.md', 'w').write(out)
-print('README.md written')
+for src, dst in [('README.tpl.md', 'README.md'), ('submission.tpl.md', 'submission.md')]:
+    out = re.sub(r'\{\{([^}]+)\}\}', sub, open(R + '/' + src).read())
+    if missing: sys.exit('missing in numbers.json: ' + ', '.join(missing))
+    open(R + '/' + dst, 'w').write(out)
+    print(dst, 'written')
