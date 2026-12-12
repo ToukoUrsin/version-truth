@@ -1,0 +1,79 @@
+{
+ "made_from": "first attempts that did not run as intended, prover batches corpus/s0-s3, corpus/demo and queue batches; the 90 issues of the headline test (baseline + hybrid) excluded",
+ "n_failures": 93,
+ "model": "claude-opus-4-6",
+ "lessons": [
+  {
+   "text": "Before writing the script, classify whether the bug is observable from SQL output alone. Bugs in ysql_dump, yb-admin, CDC/CDCSDK streaming, Prometheus metrics, DocDB internals, load balancing, or backup/restore tools cannot be reproduced or distinguished via a single ysqlsh script—emit a clear NA rationale instead of a doomed attempt.",
+   "from": 30
+  },
+  {
+   "text": "Many bugs require server-startup gflags (e.g., ysql_yb_ddl_transaction_block_enabled, TEST_ysql_yb_enable_ddl_savepoint_support, ysql_sequence_cache_method, yb_enable_packed_row, ysql_yb_enable_ash) that cannot be set via session-level SET. Check whether the required flag is a session GUC or a server gflag before attempting to use it; if it's a gflag, the bug is not reproducible in this harness.",
+   "from": 15
+  },
+  {
+   "text": "Bugs requiring concurrent sessions (deadlocks, lock waits, race conditions between DDL and DML, write conflicts between transactions) cannot be reproduced in a single-session ysqlsh script. Use dblink or pg_background_worker if available, otherwise declare the bug not reproducible.",
+   "from": 8
+  },
+  {
+   "text": "When a bug depends on a specific query plan (merge scan, BNL, parallel scan, bitmap scan), verify that the planner actually chooses that plan by running EXPLAIN first. Use SET commands like yb_max_merge_scan_streams, yb_prefer_bnl, enable_mergejoin/hashjoin off, or pg_hint_plan to force the desired plan. If the plan is not produced, the bug path is never exercised.",
+   "from": 12
+  },
+  {
+   "text": "EXPLAIN cannot be used as a subquery, inside INSERT...SELECT, or inside CTE (WITH). To capture EXPLAIN output programmatically, use a DO $$ block that EXECUTEs 'EXPLAIN ...' INTO a variable via a cursor or record loop, or simply rely on the raw EXPLAIN text output visible in the ysqlsh log and write a secondary checking query.",
+   "from": 8
+  },
+  {
+   "text": "When QPM (Query Plan Management) features like yb_pg_stat_plans are needed, first check the release supports the feature, then SET yb_pg_stat_plans_track = 'all' (or equivalent) before running workload queries. QPM defaults to inactive in many releases.",
+   "from": 3
+  },
+  {
+   "text": "Design synthetic test data carefully to actually trigger the buggy code path. Minimal or naive data often causes the optimizer to pick a different plan or the query to return trivially correct results. Test the data against the expected plan and verify the wrong-results scenario before finalizing.",
+   "from": 7
+  },
+  {
+   "text": "Ensure INSERT/setup statements succeed before the test query runs. Duplicate key violations on PRIMARY KEY columns, missing functions (gen_random_uuid in older releases), or wrong database context after \\connect can silently leave tables empty, making the actual test meaningless. Use INSERT...ON CONFLICT or IF NOT EXISTS patterns, and verify row counts after setup.",
+   "from": 5
+  },
+  {
+   "text": "The 150-second timeout is strict. Avoid loading hundreds of megabytes of data or running 17 sequential large UPDATEs. Scale data to what can be loaded and queried within ~60 seconds, leaving time for the actual test.",
+   "from": 3
+  },
+  {
+   "text": "When using \\connect to get a fresh backend (e.g., to test first-query-in-session bugs), reconnect to the CURRENT database (use \\connect - yugabyte or capture current_database()), not to a hardcoded database name, otherwise tables created earlier won't be visible.",
+   "from": 2
+  },
+  {
+   "text": "Bugs that only crash debug/ASAN builds (assertion failures, 'write past chunk end' warnings, uninitialized memory reads) may not produce any observable difference in release builds. Look for alternative SQL-observable signals like wrong plan nodes (Remote Filter vs Storage Filter) or wrong results instead of relying on crash/warning output.",
+   "from": 3
+  },
+  {
+   "text": "Memory-leak and high-memory bugs are very hard to detect via SQL. pg_backend_memory_contexts() may not exist, /proc/self/status may not be readable, and peak memory during a statement is lost after it finishes. Use EXPLAIN (ANALYZE, BUFFERS) Peak Memory or CurTransactionContext entry counts from pg_backend_memory_contexts where available.",
+   "from": 4
+  },
+  {
+   "text": "When using yb-admin or other CLI tools via \\! in the script, do not assume a fixed path. Search broadly (find / -name yb-admin -type f 2>/dev/null) and store the path. The binary may be in unexpected locations like /.fly-upper-layer/tmp/... depending on the harness environment.",
+   "from": 2
+  },
+  {
+   "text": "Always verify the script can distinguish buggy from fixed behavior by confirming the REFERENCE release produces different output than a known-buggy release. If the reference shows the same 'BUG' signal, the detection heuristic is wrong and all verdicts will be UNCLEAR.",
+   "from": 5
+  },
+  {
+   "text": "Bugs in PITR (Point-in-Time Recovery), database cloning (CREATE DATABASE ... AS OF), snapshot schedules, or tablet splitting require yb-admin commands and server restarts that are outside the scope of a single SQL session. These are generally not reproducible in the harness.",
+   "from": 5
+  },
+  {
+   "text": "Do not use DO $$ blocks for statements that cannot run inside a transaction (CREATE DATABASE, VACUUM, etc.). These will fail with 'cannot run inside a transaction block' on all releases.",
+   "from": 2
+  },
+  {
+   "text": "For background-daemon or timing-dependent features (yb_stat_auto_analyze, ASH sampling), add polling loops with pg_sleep waits (e.g., 5 iterations × 3s each) to give the daemon time to register activity before checking results, rather than checking immediately after the triggering action.",
+   "from": 2
+  },
+  {
+   "text": "Never submit a placeholder script. If the reproduction path is unclear, invest the time to understand the issue's SQL steps and write the full test on the first attempt, since each failed attempt wastes a full test cycle across all releases.",
+   "from": 5
+  }
+ ]
+}

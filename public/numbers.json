@@ -1,6 +1,6 @@
 {
- "commit": "430ab80d946222ff4e678abddabcd0cfdcea13b8",
- "measured_at": "2026-12-12T00:08Z",
+ "commit": "34750ff8481f0cbb73d95918615e0c9b8c86a7a8",
+ "measured_at": "2026-12-12T00:44Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -120,7 +120,63 @@
   },
   "source": "eval/first-vs-repeat.json"
  },
- "lessons": null,
+ "lessons": {
+  "made_from": "first attempts that did not run as intended, prover batches corpus/s0-s3, corpus/demo and queue batches; the 90 issues of the headline test (baseline + hybrid) excluded",
+  "n_failures": 93,
+  "n_lessons": 18,
+  "distilled_by": "claude-opus-4-6",
+  "prover_model": "claude-sonnet-4-6",
+  "tests": [
+   {
+    "name": "Test 1: all 18 lessons",
+    "prereg": "eval/prereg-lessons.md",
+    "n_lessons": 18,
+    "issues": 45,
+    "pairs": 142,
+    "off": {
+     "correct_proven": 58,
+     "wrong_proven": 7,
+     "ran_as_intended": 26
+    },
+    "on": {
+     "correct_proven": 46,
+     "wrong_proven": 3,
+     "ran_as_intended": 22
+    },
+    "diff_correct": -12,
+    "ci95_correct": [
+     -30,
+     7
+    ],
+    "helps": false
+   },
+   {
+    "name": "Test 2: 14 lessons, new issues",
+    "prereg": "eval/prereg-lessons-v2.md",
+    "n_lessons": 14,
+    "issues": 45,
+    "pairs": 148,
+    "off": {
+     "correct_proven": 56,
+     "wrong_proven": 5,
+     "ran_as_intended": 22
+    },
+    "on": {
+     "correct_proven": 59,
+     "wrong_proven": 5,
+     "ran_as_intended": 21
+    },
+    "diff_correct": 3,
+    "ci95_correct": [
+     -10,
+     16
+    ],
+    "helps": false
+   }
+  ],
+  "in_use": false,
+  "verdict": "Neither test shows a gain, so provers do not read the lessons by default. What does carry over between agents is the proofs themselves: an approved Learning answers the next agent with no new run (see \"With and without Meko\")."
+ },
  "curation": {
   "at": "2026-12-11T23:54:50.635Z",
   "current_learnings": 175,

@@ -1,0 +1,968 @@
+{
+ "seed": 20261211,
+ "method": "random.seed(20261211); random.sample(sorted(distinct issue numbers in cases.jsonl), 45)",
+ "cases_sha256": "ae447faef93f5402f0ed7a8771d5b6e54142e41d4a1af29f86cf10df9d12098a",
+ "n_distinct_issues_total": 281,
+ "issues_in_draw_order": [
+  33845,
+  25701,
+  24021,
+  29351,
+  29414,
+  32134,
+  32180,
+  24819,
+  27260,
+  32477,
+  27149,
+  27543,
+  30287,
+  25521,
+  34315,
+  30738,
+  25559,
+  22800,
+  29685,
+  28960,
+  30703,
+  21892,
+  30607,
+  28781,
+  26358,
+  26163,
+  29424,
+  34009,
+  33665,
+  30917,
+  32550,
+  31698,
+  33746,
+  27248,
+  32141,
+  30204,
+  22832,
+  35634,
+  29589,
+  33788,
+  27942,
+  27945,
+  30220,
+  29041,
+  23708
+ ],
+ "n_pairs": 142,
+ "pairs": [
+  {
+   "issue": 21892,
+   "release": "2024.1.0.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:853 (fixed in 2024.1.1.0, Bug fixes); P = newest tarball release in 2024.1 line before 2024.1.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 21892,
+   "release": "2024.1.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:853 (fixed in 2024.1.1.0, Bug fixes)"
+  },
+  {
+   "issue": 22800,
+   "release": "2024.1.0.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:864 (fixed in 2024.1.1.0, Bug fixes); P = newest tarball release in 2024.1 line before 2024.1.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 22800,
+   "release": "2024.1.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:864 (fixed in 2024.1.1.0, Bug fixes)"
+  },
+  {
+   "issue": 22832,
+   "release": "2.20.4.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2.20.md:942 (fixed in 2.20.5.0, Bug fixes); P = newest tarball release in 2.20 line before 2.20.5.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 22832,
+   "release": "2.20.5.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2.20.md:942 (fixed in 2.20.5.0, Bug fixes)"
+  },
+  {
+   "issue": 22832,
+   "release": "2024.1.0.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:866 (fixed in 2024.1.1.0, Bug fixes); P = newest tarball release in 2024.1 line before 2024.1.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 22832,
+   "release": "2024.1.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:866 (fixed in 2024.1.1.0, Bug fixes)"
+  },
+  {
+   "issue": 23708,
+   "release": "2024.1.2.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:582 (fixed in 2024.1.3.0, Bug fixes); P = newest tarball release in 2024.1 line before 2024.1.3.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 23708,
+   "release": "2024.1.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:582 (fixed in 2024.1.3.0, Bug fixes)"
+  },
+  {
+   "issue": 24021,
+   "release": "2024.1.2.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:586 (fixed in 2024.1.3.0, Bug fixes); P = newest tarball release in 2024.1 line before 2024.1.3.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 24021,
+   "release": "2024.1.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:586 (fixed in 2024.1.3.0, Bug fixes)"
+  },
+  {
+   "issue": 24819,
+   "release": "2024.1.5.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:177 (fixed in 2024.1.6.0, Bug fixes); P = newest tarball release in 2024.1 line before 2024.1.6.0, rule: reporter-version>=2024.1.1.0"
+  },
+  {
+   "issue": 24819,
+   "release": "2024.1.6.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:177 (fixed in 2024.1.6.0, Bug fixes)"
+  },
+  {
+   "issue": 24819,
+   "release": "2024.2.2.5",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:938 (fixed in 2024.2.3.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.3.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 24819,
+   "release": "2024.2.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:938 (fixed in 2024.2.3.0, Bug fixes)"
+  },
+  {
+   "issue": 25521,
+   "release": "2.20.10.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2.20.md:237 (fixed in 2.20.11.0, Bug fixes); P = newest tarball release in 2.20 line before 2.20.11.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 25521,
+   "release": "2.20.11.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2.20.md:237 (fixed in 2.20.11.0, Bug fixes)"
+  },
+  {
+   "issue": 25521,
+   "release": "2024.2.2.5",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:920 (fixed in 2024.2.3.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.3.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 25521,
+   "release": "2024.2.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:920 (fixed in 2024.2.3.0, Bug fixes)"
+  },
+  {
+   "issue": 25559,
+   "release": "2024.1.4.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:264 (fixed in 2024.1.5.0, Bug fixes); P = newest tarball release in 2024.1 line before 2024.1.5.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 25559,
+   "release": "2024.1.5.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:264 (fixed in 2024.1.5.0, Bug fixes)"
+  },
+  {
+   "issue": 25701,
+   "release": "2024.1.5.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:170 (fixed in 2024.1.6.0, Bug fixes); P = newest tarball release in 2024.1 line before 2024.1.6.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 25701,
+   "release": "2024.1.6.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/end-of-life/v2024.1.md:170 (fixed in 2024.1.6.0, Bug fixes)"
+  },
+  {
+   "issue": 25701,
+   "release": "2024.2.2.5",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:924 (fixed in 2024.2.3.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.3.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 25701,
+   "release": "2024.2.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:924 (fixed in 2024.2.3.0, Bug fixes)"
+  },
+  {
+   "issue": 26163,
+   "release": "2024.2.8.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:214 (fixed in 2024.2.9.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.9.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 26163,
+   "release": "2024.2.9.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:214 (fixed in 2024.2.9.0, Bug fixes)"
+  },
+  {
+   "issue": 26163,
+   "release": "2025.1.1.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:346 (fixed in 2025.1.2.0, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.2.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 26163,
+   "release": "2025.1.2.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:346 (fixed in 2025.1.2.0, Bug fixes)"
+  },
+  {
+   "issue": 26358,
+   "release": "2024.2.2.5",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:950 (fixed in 2024.2.3.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.3.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 26358,
+   "release": "2024.2.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:950 (fixed in 2024.2.3.0, Bug fixes)"
+  },
+  {
+   "issue": 27149,
+   "release": "2024.2.5.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:545 (fixed in 2024.2.6.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.6.0, rule: reporter-version>=2024.2.2.3"
+  },
+  {
+   "issue": 27149,
+   "release": "2024.2.6.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:545 (fixed in 2024.2.6.0, Bug fixes)"
+  },
+  {
+   "issue": 27149,
+   "release": "2025.1.1.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:350 (fixed in 2025.1.2.0, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.2.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 27149,
+   "release": "2025.1.2.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:350 (fixed in 2025.1.2.0, Bug fixes)"
+  },
+  {
+   "issue": 27248,
+   "release": "2024.2.3.3",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:801 (fixed in 2024.2.4.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.4.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 27248,
+   "release": "2024.2.4.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:801 (fixed in 2024.2.4.0, Bug fixes)"
+  },
+  {
+   "issue": 27260,
+   "release": "2025.1.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:567 (fixed in 2025.1.1.1, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.1.1, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 27260,
+   "release": "2025.1.1.1",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:567 (fixed in 2025.1.1.1, Bug fixes)"
+  },
+  {
+   "issue": 27543,
+   "release": "2024.2.3.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:821 (fixed in 2024.2.3.2, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.3.2, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 27543,
+   "release": "2024.2.3.2",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:821 (fixed in 2024.2.3.2, Bug fixes)"
+  },
+  {
+   "issue": 27942,
+   "release": "2025.1.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:663 (fixed in 2025.1.1.1, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.1.1, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 27942,
+   "release": "2025.1.1.1",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:663 (fixed in 2025.1.1.1, Bug fixes)"
+  },
+  {
+   "issue": 27945,
+   "release": "2024.2.4.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:662 (fixed in 2024.2.5.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.5.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 27945,
+   "release": "2024.2.5.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:662 (fixed in 2024.2.5.0, Bug fixes)"
+  },
+  {
+   "issue": 27945,
+   "release": "2025.1.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:590 (fixed in 2025.1.1.1, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.1.1, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 27945,
+   "release": "2025.1.1.1",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:590 (fixed in 2025.1.1.1, Bug fixes)"
+  },
+  {
+   "issue": 28781,
+   "release": "2024.2.7.3",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:305 (fixed in 2024.2.8.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.8.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 28781,
+   "release": "2024.2.8.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:305 (fixed in 2024.2.8.0, Bug fixes)"
+  },
+  {
+   "issue": 28781,
+   "release": "2025.1.2.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:207 (fixed in 2025.1.3.0, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.3.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 28781,
+   "release": "2025.1.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:207 (fixed in 2025.1.3.0, Bug fixes)"
+  },
+  {
+   "issue": 28960,
+   "release": "2024.2.6.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:448 (fixed in 2024.2.7.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.7.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 28960,
+   "release": "2024.2.7.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:448 (fixed in 2024.2.7.0, Bug fixes)"
+  },
+  {
+   "issue": 28960,
+   "release": "2025.1.2.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:238 (fixed in 2025.1.3.0, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.3.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 28960,
+   "release": "2025.1.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:238 (fixed in 2025.1.3.0, Bug fixes)"
+  },
+  {
+   "issue": 28960,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1576 (fixed in 2025.2.1.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 28960,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1576 (fixed in 2025.2.1.0, Bug fixes)"
+  },
+  {
+   "issue": 29041,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1520 (fixed in 2025.2.1.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 29041,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1520 (fixed in 2025.2.1.0, Bug fixes)"
+  },
+  {
+   "issue": 29351,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1563 (fixed in 2025.2.1.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 29351,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1563 (fixed in 2025.2.1.0, Bug fixes)"
+  },
+  {
+   "issue": 29414,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1509 (fixed in 2025.2.1.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 29414,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1509 (fixed in 2025.2.1.0, Bug fixes)"
+  },
+  {
+   "issue": 29424,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1510 (fixed in 2025.2.1.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 29424,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1510 (fixed in 2025.2.1.0, Bug fixes)"
+  },
+  {
+   "issue": 29589,
+   "release": "2024.2.7.3",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:324 (fixed in 2024.2.8.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.8.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 29589,
+   "release": "2024.2.8.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:324 (fixed in 2024.2.8.0, Bug fixes)"
+  },
+  {
+   "issue": 29589,
+   "release": "2025.1.3.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:103 (fixed in 2025.1.4.0, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.4.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 29589,
+   "release": "2025.1.4.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:103 (fixed in 2025.1.4.0, Bug fixes)"
+  },
+  {
+   "issue": 29589,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1546 (fixed in 2025.2.1.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 29589,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1546 (fixed in 2025.2.1.0, Bug fixes)"
+  },
+  {
+   "issue": 29685,
+   "release": "2024.2.6.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:477 (fixed in 2024.2.6.2, Bug fix); P = newest tarball release in 2024.2 line before 2024.2.6.2, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 29685,
+   "release": "2024.2.6.2",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:477 (fixed in 2024.2.6.2, Bug fix)"
+  },
+  {
+   "issue": 29685,
+   "release": "2025.1.2.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:203 (fixed in 2025.1.3.0, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.3.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 29685,
+   "release": "2025.1.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:203 (fixed in 2025.1.3.0, Bug fixes)"
+  },
+  {
+   "issue": 29685,
+   "release": "2025.2.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1499 (fixed in 2025.2.1.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 29685,
+   "release": "2025.2.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1499 (fixed in 2025.2.1.0, Bug fixes)"
+  },
+  {
+   "issue": 30204,
+   "release": "2025.2.2.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1137 (fixed in 2025.2.3.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.3.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 30204,
+   "release": "2025.2.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1137 (fixed in 2025.2.3.0, Bug fixes)"
+  },
+  {
+   "issue": 30220,
+   "release": "2024.2.7.3",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:343 (fixed in 2024.2.8.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.8.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 30220,
+   "release": "2024.2.8.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:343 (fixed in 2024.2.8.0, Bug fixes)"
+  },
+  {
+   "issue": 30220,
+   "release": "2025.1.3.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:131 (fixed in 2025.1.4.0, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.4.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 30220,
+   "release": "2025.1.4.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:131 (fixed in 2025.1.4.0, Bug fixes)"
+  },
+  {
+   "issue": 30287,
+   "release": "2025.2.7.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:267 (fixed in 2025.2.8.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.8.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 30287,
+   "release": "2025.2.8.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:267 (fixed in 2025.2.8.0, Bug fixes)"
+  },
+  {
+   "issue": 30287,
+   "release": "2026.1.2.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:140 (fixed in 2026.1.3.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.3.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 30287,
+   "release": "2026.1.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:140 (fixed in 2026.1.3.0, Bug fixes)"
+  },
+  {
+   "issue": 30607,
+   "release": "2025.2.6.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:430 (fixed in 2025.2.7.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.7.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 30607,
+   "release": "2025.2.7.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:430 (fixed in 2025.2.7.0, Bug fixes)"
+  },
+  {
+   "issue": 30703,
+   "release": "2025.2.3.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:915 (fixed in 2025.2.4.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.4.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 30703,
+   "release": "2025.2.4.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:915 (fixed in 2025.2.4.0, Bug fixes)"
+  },
+  {
+   "issue": 30738,
+   "release": "2026.1.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:634 (fixed in 2026.1.1.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 30738,
+   "release": "2026.1.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:634 (fixed in 2026.1.1.0, Bug fixes)"
+  },
+  {
+   "issue": 30917,
+   "release": "2026.1.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:690 (fixed in 2026.1.1.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 30917,
+   "release": "2026.1.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:690 (fixed in 2026.1.1.0, Bug fixes)"
+  },
+  {
+   "issue": 31698,
+   "release": "2025.2.5.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:528 (fixed in 2025.2.6.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.6.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 31698,
+   "release": "2025.2.6.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:528 (fixed in 2025.2.6.0, Bug fixes)"
+  },
+  {
+   "issue": 31698,
+   "release": "2026.1.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:632 (fixed in 2026.1.1.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 31698,
+   "release": "2026.1.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:632 (fixed in 2026.1.1.0, Bug fixes)"
+  },
+  {
+   "issue": 32134,
+   "release": "2024.2.10.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:56 (fixed in 2024.2.11.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.11.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 32134,
+   "release": "2024.2.11.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:56 (fixed in 2024.2.11.0, Bug fixes)"
+  },
+  {
+   "issue": 32134,
+   "release": "2025.2.4.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:741 (fixed in 2025.2.5.1, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.5.1, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 32134,
+   "release": "2025.2.5.1",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:741 (fixed in 2025.2.5.1, Bug fixes)"
+  },
+  {
+   "issue": 32134,
+   "release": "2026.1.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:662 (fixed in 2026.1.1.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 32134,
+   "release": "2026.1.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:662 (fixed in 2026.1.1.0, Bug fixes)"
+  },
+  {
+   "issue": 32141,
+   "release": "2024.2.10.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:53 (fixed in 2024.2.11.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.11.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 32141,
+   "release": "2024.2.11.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:53 (fixed in 2024.2.11.0, Bug fixes)"
+  },
+  {
+   "issue": 32141,
+   "release": "2025.2.4.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:731 (fixed in 2025.2.5.1, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.5.1, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 32141,
+   "release": "2025.2.5.1",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:731 (fixed in 2025.2.5.1, Bug fixes)"
+  },
+  {
+   "issue": 32141,
+   "release": "2026.1.0.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:649 (fixed in 2026.1.1.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.1.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 32141,
+   "release": "2026.1.1.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:649 (fixed in 2026.1.1.0, Bug fixes)"
+  },
+  {
+   "issue": 32180,
+   "release": "2025.2.6.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:400 (fixed in 2025.2.7.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.7.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 32180,
+   "release": "2025.2.7.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:400 (fixed in 2025.2.7.0, Bug fixes)"
+  },
+  {
+   "issue": 32180,
+   "release": "2026.1.1.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:398 (fixed in 2026.1.2.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.2.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 32180,
+   "release": "2026.1.2.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:398 (fixed in 2026.1.2.0, Bug fixes)"
+  },
+  {
+   "issue": 32477,
+   "release": "2025.2.5.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:543 (fixed in 2025.2.6.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.6.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 32477,
+   "release": "2025.2.6.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:543 (fixed in 2025.2.6.0, Bug fixes)"
+  },
+  {
+   "issue": 32477,
+   "release": "2026.1.1.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:399 (fixed in 2026.1.2.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.2.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 32477,
+   "release": "2026.1.2.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:399 (fixed in 2026.1.2.0, Bug fixes)"
+  },
+  {
+   "issue": 32550,
+   "release": "2025.2.5.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:548 (fixed in 2025.2.6.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.6.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 32550,
+   "release": "2025.2.6.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:548 (fixed in 2025.2.6.0, Bug fixes)"
+  },
+  {
+   "issue": 32550,
+   "release": "2026.1.1.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:371 (fixed in 2026.1.2.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.2.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 32550,
+   "release": "2026.1.2.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:371 (fixed in 2026.1.2.0, Bug fixes)"
+  },
+  {
+   "issue": 33665,
+   "release": "2025.2.6.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:408 (fixed in 2025.2.7.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.7.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 33665,
+   "release": "2025.2.7.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:408 (fixed in 2025.2.7.0, Bug fixes)"
+  },
+  {
+   "issue": 33665,
+   "release": "2026.1.2.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:156 (fixed in 2026.1.3.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.3.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 33665,
+   "release": "2026.1.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:156 (fixed in 2026.1.3.0, Bug fixes)"
+  },
+  {
+   "issue": 33746,
+   "release": "2026.1.1.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:404 (fixed in 2026.1.2.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.2.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 33746,
+   "release": "2026.1.2.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:404 (fixed in 2026.1.2.0, Bug fixes)"
+  },
+  {
+   "issue": 33788,
+   "release": "2026.1.1.2",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:405 (fixed in 2026.1.2.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.2.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 33788,
+   "release": "2026.1.2.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:405 (fixed in 2026.1.2.0, Bug fixes)"
+  },
+  {
+   "issue": 33845,
+   "release": "2025.2.8.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:94 (fixed in 2025.2.9.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.9.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 33845,
+   "release": "2025.2.9.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:94 (fixed in 2025.2.9.0, Bug fixes)"
+  },
+  {
+   "issue": 34009,
+   "release": "2026.1.2.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:175 (fixed in 2026.1.3.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.3.0, rule: reporter-version>=2026.1.1.2"
+  },
+  {
+   "issue": 34009,
+   "release": "2026.1.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:175 (fixed in 2026.1.3.0, Bug fixes)"
+  },
+  {
+   "issue": 34315,
+   "release": "2025.2.7.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:304 (fixed in 2025.2.8.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.8.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 34315,
+   "release": "2025.2.8.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:304 (fixed in 2025.2.8.0, Bug fixes)"
+  },
+  {
+   "issue": 34315,
+   "release": "2026.1.2.0",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:200 (fixed in 2026.1.3.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.3.0, rule: reporter-version>=2026.1.0.1"
+  },
+  {
+   "issue": 34315,
+   "release": "2026.1.3.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:200 (fixed in 2026.1.3.0, Bug fixes)"
+  },
+  {
+   "issue": 35634,
+   "release": "2025.2.8.1",
+   "label": "present",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:101 (fixed in 2025.2.9.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.9.0, rule: released-after-createdAt-180d"
+  },
+  {
+   "issue": 35634,
+   "release": "2025.2.9.0",
+   "label": "absent",
+   "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:101 (fixed in 2025.2.9.0, Bug fixes)"
+  }
+ ],
+ "releases": {
+  "2.20.10.0": "b29",
+  "2.20.11.0": "b34",
+  "2.20.4.1": "b5",
+  "2.20.5.0": "b72",
+  "2024.1.0.0": "b129",
+  "2024.1.1.0": "b137",
+  "2024.1.2.0": "b77",
+  "2024.1.3.0": "b105",
+  "2024.1.4.0": "b108",
+  "2024.1.5.0": "b26",
+  "2024.1.6.0": "b53",
+  "2024.2.10.0": "b62",
+  "2024.2.11.0": "b36",
+  "2024.2.2.5": "b2",
+  "2024.2.3.0": "b116",
+  "2024.2.3.1": "b3",
+  "2024.2.3.2": "b6",
+  "2024.2.3.3": "b4",
+  "2024.2.4.0": "b89",
+  "2024.2.4.2": "b2",
+  "2024.2.5.0": "b59",
+  "2024.2.5.1": "b1",
+  "2024.2.6.0": "b94",
+  "2024.2.6.1": "b2",
+  "2024.2.6.2": "b2",
+  "2024.2.7.0": "b62",
+  "2024.2.7.3": "b1",
+  "2024.2.8.0": "b85",
+  "2024.2.9.0": "b55",
+  "2025.1.0.1": "b3",
+  "2025.1.1.1": "b1",
+  "2025.1.1.2": "b3",
+  "2025.1.2.0": "b110",
+  "2025.1.2.2": "b5",
+  "2025.1.3.0": "b75",
+  "2025.1.3.2": "b1",
+  "2025.1.4.0": "b103",
+  "2025.2.0.1": "b1",
+  "2025.2.1.0": "b141",
+  "2025.2.2.2": "b11",
+  "2025.2.3.0": "b149",
+  "2025.2.3.2": "b1",
+  "2025.2.4.0": "b122",
+  "2025.2.4.1": "b4",
+  "2025.2.5.1": "b1",
+  "2025.2.5.2": "b5",
+  "2025.2.6.0": "b111",
+  "2025.2.7.0": "b107",
+  "2025.2.8.0": "b60",
+  "2025.2.8.1": "b8",
+  "2025.2.9.0": "b87",
+  "2026.1.0.1": "b1",
+  "2026.1.1.0": "b91",
+  "2026.1.1.2": "b9",
+  "2026.1.2.0": "b137",
+  "2026.1.3.0": "b100",
+  "2026.1.3.2": "b1"
+ },
+ "reference_release": "2026.1.3.2"
+}

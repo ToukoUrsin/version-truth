@@ -1,0 +1,65 @@
+{
+ "read_from": "Meko Collective Memory (memory_get_all promoted=true)",
+ "datapack": "db0206e2-2e7c-47b2-a580-3d0e367c10c6",
+ "conversation": "da1418844bf54ff7bbaeaefc1b80673d",
+ "at": "2026-12-11T22:15:20.792Z",
+ "lessons": [
+  {
+   "memory_id": "6058bfd6-f399-41bf-baf7-29cbcf3071a8",
+   "text": "When a bug depends on a specific query plan (merge scan, BNL, parallel scan, bitmap scan), verify that the planner actually chooses that plan by running EXPLAIN first. Use SET commands like yb_max_merge_scan_streams, yb_prefer_bnl, enable_mergejoin/hashjoin off, or pg_hint_plan to force the desired plan. If the plan is not produced, the bug path is never exercised."
+  },
+  {
+   "memory_id": "0f7be3dd-c461-41b2-8f96-2156ed0b396f",
+   "text": "Ensure INSERT/setup statements succeed before the test query runs. Duplicate key violations on PRIMARY KEY columns, missing functions (gen_random_uuid in older releases), or wrong database context after \\connect can silently leave tables empty, making the actual test meaningless. Use INSERT...ON CONFLICT or IF NOT EXISTS patterns, and verify row counts after setup."
+  },
+  {
+   "memory_id": "10e7b3f2-8e6a-40fe-a567-de93a8cf41fb",
+   "text": "Memory-leak and high-memory bugs are very hard to detect via SQL. pg_backend_memory_contexts() may not exist, /proc/self/status may not be readable, and peak memory during a statement is lost after it finishes. Use EXPLAIN (ANALYZE, BUFFERS) Peak Memory or CurTransactionContext entry counts from pg_backend_memory_contexts where available."
+  },
+  {
+   "memory_id": "fb0fbbd9-23f2-4256-8352-e5788ce55189",
+   "text": "When using yb-admin or other CLI tools via \\! in the script, do not assume a fixed path. Search broadly (find / -name yb-admin -type f 2>/dev/null) and store the path. The binary may be in unexpected locations like /.fly-upper-layer/tmp/... depending on the harness environment."
+  },
+  {
+   "memory_id": "2dbdd83b-09ce-4e59-9910-c35ae9745536",
+   "text": "For background-daemon or timing-dependent features (yb_stat_auto_analyze, ASH sampling), add polling loops with pg_sleep waits (e.g., 5 iterations × 3s each) to give the daemon time to register activity before checking results, rather than checking immediately after the triggering action."
+  },
+  {
+   "memory_id": "f92d75fd-8ec0-4ef5-a4d7-e8093d4c4d13",
+   "text": "The 150-second timeout is strict. Avoid loading hundreds of megabytes of data or running 17 sequential large UPDATEs. Scale data to what can be loaded and queried within ~60 seconds, leaving time for the actual test."
+  },
+  {
+   "memory_id": "3d508691-661c-4fee-bda6-e5b2272c3ed5",
+   "text": "Bugs that only crash debug/ASAN builds (assertion failures, 'write past chunk end' warnings, uninitialized memory reads) may not produce any observable difference in release builds. Look for alternative SQL-observable signals like wrong plan nodes (Remote Filter vs Storage Filter) or wrong results instead of relying on crash/warning output."
+  },
+  {
+   "memory_id": "ea47befa-f0dd-461b-8842-ec06edff074a",
+   "text": "Design synthetic test data carefully to actually trigger the buggy code path. Minimal or naive data often causes the optimizer to pick a different plan or the query to return trivially correct results. Test the data against the expected plan and verify the wrong-results scenario before finalizing."
+  },
+  {
+   "memory_id": "8c80f80a-140a-41bc-b409-b87a6a332e0f",
+   "text": "When using \\connect to get a fresh backend (e.g., to test first-query-in-session bugs), reconnect to the CURRENT database (use \\connect - yugabyte or capture current_database()), not to a hardcoded database name, otherwise tables created earlier won't be visible."
+  },
+  {
+   "memory_id": "b60f59c1-165e-485d-9121-ffe1a8c0ed47",
+   "text": "Always verify the script can distinguish buggy from fixed behavior by confirming the REFERENCE release produces different output than a known-buggy release. If the reference shows the same 'BUG' signal, the detection heuristic is wrong and all verdicts will be UNCLEAR."
+  },
+  {
+   "memory_id": "a6183339-ee17-41cd-8415-b2f430f8fa59",
+   "text": "When QPM (Query Plan Management) features like yb_pg_stat_plans are needed, first check the release supports the feature, then SET yb_pg_stat_plans_track = 'all' (or equivalent) before running workload queries. QPM defaults to inactive in many releases."
+  },
+  {
+   "memory_id": "82af9930-6021-4ccc-a201-408c3a5b0530",
+   "text": "Do not use DO $$ blocks for statements that cannot run inside a transaction (CREATE DATABASE, VACUUM, etc.). These will fail with 'cannot run inside a transaction block' on all releases."
+  },
+  {
+   "memory_id": "8fa64796-1a06-4724-a945-b4fae4a09cc9",
+   "text": "Never submit a placeholder script. If the reproduction path is unclear, invest the time to understand the issue's SQL steps and write the full test on the first attempt, since each failed attempt wastes a full test cycle across all releases."
+  },
+  {
+   "memory_id": "5eb6bbbc-32e4-4d1d-8559-6e38037039fe",
+   "text": "EXPLAIN cannot be used as a subquery, inside INSERT...SELECT, or inside CTE (WITH). To capture EXPLAIN output programmatically, use a DO $$ block that EXECUTEs 'EXPLAIN ...' INTO a variable via a cursor or record loop, or simply rely on the raw EXPLAIN text output visible in the ysqlsh log and write a secondary checking query."
+  }
+ ],
+ "filtered": "v2: the 4 lessons that tell the prover to declare a bug not reproducible were removed (eval/prereg-lessons-v2.md)"
+}

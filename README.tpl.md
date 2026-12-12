@@ -24,7 +24,17 @@ A test written down before it was run ([eval/prereg-hybrid.md](eval/prereg-hybri
 - With and without Meko, live ([eval/meko-with-without.json](eval/meko-with-without.json)): on the {{meko.n_pairs}} proven questions, answers read back from the Meko Learnings were {{meko.with_acc%}} right with {{meko.with_model_tokens}} model tokens (median Meko read {{meko.read_ms_median}} ms). Without them, the model alone: {{meko.without_acc%}}.
 - First time vs repeat ([eval/first-vs-repeat.json](eval/first-vs-repeat.json), the {{first_vs_repeat.n_issues}} issues the test proved): the first answer took a median of {{first_vs_repeat.first_time.median_steps}} steps ({{first_vs_repeat.first_time.median_model_calls}} model calls, {{first_vs_repeat.first_time.median_release_runs}} release runs), {{first_vs_repeat.first_time.median_model_tokens}} model tokens and {{first_vs_repeat.first_time.median_seconds}} s (not counting installing the builds). Asked again, the answer is read from the Learning: {{first_vs_repeat.repeat.steps}} steps, {{first_vs_repeat.repeat.model_tokens}} model tokens, {{first_vs_repeat.repeat.median_seconds}} s.
 - After the test, two rules changed: a run that hit the 150 s timeout now counts as "run didn't tell", and #29831 (a request for a new flag, not a bug) is left out. Proven answers under the new rules: {{post_test.proven_correct}}/{{post_test.proven_n}}. #29831 had already been promoted, and Meko cannot delete a promoted memory, so the app ignores it.
+- A script that prints BUG on every build, including a build published 60+ days after the issue was closed as fixed, cannot tell a fixed build from a broken one. Since 2026-12-12 none of its runs counts as a proof (data/release_dates.json holds the tarball dates; issues: {{corpus.untelling_issues}}).
 - Corpus so far: {{corpus.issues_run}} issues run, {{corpus.issues_with_proof}} with a proof, {{corpus.proven_pairs}} proven (issue, release) pairs from {{corpus.runs}} runs on {{corpus.releases_run}} releases.
+
+**Can provers learn from each other's failed scripts? Not measurably yet.** A lead agent read {{lessons.n_failures}} first scripts that failed and wrote {{lessons.n_lessons}} lessons, stored as Meko memories and promoted to Collective Memory (they are on the Team page). Two pre-registered tests, first attempts only, scored against the release notes on issues the lessons were not made from:
+
+| test | issues / pairs | right proofs with lessons | without | difference (95% CI) | wrong proofs with / without |
+|---|---|---|---|---|---|
+| [{{lessons.tests.0.name}}](eval/prereg-lessons.md) | {{lessons.tests.0.issues}} / {{lessons.tests.0.pairs}} | {{lessons.tests.0.on.correct_proven}} | {{lessons.tests.0.off.correct_proven}} | {{lessons.tests.0.diff_correct}} ({{lessons.tests.0.ci95_correct.0}} to {{lessons.tests.0.ci95_correct.1}}) | {{lessons.tests.0.on.wrong_proven}} / {{lessons.tests.0.off.wrong_proven}} |
+| [{{lessons.tests.1.name}}](eval/prereg-lessons-v2.md) | {{lessons.tests.1.issues}} / {{lessons.tests.1.pairs}} | {{lessons.tests.1.on.correct_proven}} | {{lessons.tests.1.off.correct_proven}} | +{{lessons.tests.1.diff_correct}} ({{lessons.tests.1.ci95_correct.0}} to {{lessons.tests.1.ci95_correct.1}}) | {{lessons.tests.1.on.wrong_proven}} / {{lessons.tests.1.off.wrong_proven}} |
+
+In test 1, four lessons told the prover to give up on whole kinds of bugs, and it gave up on bugs it could have proven. Test 2 dropped those four and used new issues; the gain is inside the noise. {{lessons.verdict}}
 
 Release notes are not perfect labels: a note can name the wrong release, and some bugs only show on a multi-node cluster, which a one-node run cannot reproduce. Those cases end UNPROVEN or as a wrong PROVEN answer and count against us above.
 
@@ -61,7 +71,8 @@ The full list is in [data/proofs.json](data/proofs.json) and on the Proofs page 
 | Artifacts | the script and every run log behind a Learning are stored with artifact_put |
 | Token tracking | model answers report their tokens with track_token_usage |
 | AMP Postgres (YugabyteDB YSQL) | the datapack's own database holds the Learning ledger, asks, the prover queue, proofs and agent events |
-| Search | a pasted bug report is matched with memory_search plus knowledgebase_search |
+| Search | a pasted bug report is matched with memory_search plus knowledgebase_search, and a local keyword index over the proven issues |
+| Lessons | prover lessons are memories (memory_add, metadata kind prover_lesson), promoted, and read back with memory_get_all; tested twice, not used by default (see above) |
 
 The loop: UNPROVEN ask → queue row in AMP → [tools/prover/run_queue.sh](tools/prover/run_queue.sh) runs the reporter's SQL on those releases → new private Learning → a curator approves → the same ask is now PROVEN, and the team agent answers from Collective Memory without a model call. Ask the team agent on the Team page of the live site, or from a terminal ([agents/team-agent.mjs](agents/team-agent.mjs)). It has its own Meko conversation, reads only promoted Learnings, and says it will not guess when none covers the question.
 
