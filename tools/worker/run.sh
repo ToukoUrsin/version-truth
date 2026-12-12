@@ -3,7 +3,8 @@
 # This claims queued questions from the live app, runs each issue's repro script on that exact YugabyteDB release
 # (official tarball, fresh single node, tools/prover/run_jobs.sh), and posts the raw output back. The app judges the
 # output, adds the run to the proof, writes a new Meko Learning that supersedes the old one, and the checker promotes it
-# when the bug window is clean. Runs on GitHub Actions (.github/workflows/prover.yml); needs VT_URL and WORKER_KEY.
+# when the bug window is clean. The app starts it in a free Kaggle CPU notebook when a runnable question waits
+# (lib/worker.mjs maybeKick); it runs anywhere with bash, curl and python3. Needs VT_URL and WORKER_KEY.
 set -eu
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); WD=$(mktemp -d); cd "$WD"
 api(){ curl -fsS --retry 3 -X POST -H "x-worker-key: $WORKER_KEY" -H 'content-type: application/json' --data-binary @- "$VT_URL/api/worker/$1"; }

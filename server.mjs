@@ -20,6 +20,7 @@ http.createServer(async (req, res) => {
     if (u.pathname.startsWith('/api/')) {
       const X = await lib();
       X.pr.sync(X.q);
+      import('./lib/worker.mjs').then(W => W.maybeKick()).catch(e => console.error('kick', e.message));
       if (u.pathname === '/api/ask' && req.method === 'POST') {
         const b = await body(req);
         const key = JSON.stringify([b.ref || '', b.text || '', b.release || '']);
