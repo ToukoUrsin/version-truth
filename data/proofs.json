@@ -9092,63 +9092,76 @@
    "ran_as_intended": true
   },
   "27948": {
+   "url": "https://github.com/yugabyte/yugabyte-db/issues/27948",
+   "why": "2025.1.1.2 shows Storage Flush Requests: 101 (~100 rows) for the multi-index UPDATE without workaround, confirming the bug. 2025.1.2.0 and 2026.1.3.2 both show Storage Flush Requests: 1, confirming the fix is present.",
+   "runs": {
+    "2025.1.1.0": {
+     "secs": 12,
+     "batch": "queue/job-76",
+     "judge": {
+      "why": "The multi-index UPDATE without the workaround shows `Storage Flush Requests: 100` (for 100 rows), matching the reported bug.",
+      "model": "gpt-6-luna"
+     },
+     "excerpt": "-- Repro for issue #27948: Row-count flushes with multiple JSONB expression indexes\n-- Setup\nDROP TABLE IF EXISTS test_jsonb CASCADE;\nysqlsh:/tmp/tmp.myvARNQ5Hk/sql/76.sql:3: NOTICE:  table \"test_jsonb\" does not exist, skipping\nDROP TABLE\nCREATE TABLE test_jsonb (\n    id SERIAL PRIMARY KEY,\n    data JSONB,\n    updated_at TIMESTAMPTZ DEFAULT NOW()\n);\nCREATE TABLE\n-- Two JSONB expression indexes on DIFFERENT keys\nCREATE INDEX idx_category ON test_jsonb (((data->>'category')), updated_at);\nCREATE INDEX\nCREATE INDEX idx_shape    ON test_jsonb ((data->>'shape'), updated_at);\nCREATE INDEX\n-- Insert 100 rows\nINSERT INTO test_jsonb (data, updated_at)\nSELECT\n    jsonb_build_object('category', 'cat_' || i, 'shape', 'shape_' || i),\n    NOW()\nFROM generate_series(1, 100) AS g(i);\nINSERT 0 100\n-- Flush buffered writes\nSELECT pg_sleep(0.5);\n pg_sleep \n----------\n \n(1 row)\n\n-- Now UPDATE only the 'category' key (one of the two indexed expressions)\n-- With the bug, this causes ~100 flushes (one per row)\n-- Without the bug (or with workaround), flushes should be much fewer\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb\nSET data = jsonb_set(data, '{category}', '\"new_cat\"')\nWHERE id BETWEEN 1 AND 100;\n                                                    QUERY PLAN                                                     \n-------------------------------------------------------------------------------------------------------------------\n Update on test_jsonb  (cost=0.00..107.50 rows=0 width=0) (actual time=96.576..96.577 rows=0 loops=1)\n   ->  Seq Scan on test_jsonb  (cost=0.00..107.50 rows=1\n... [5180 characters cut] ...\n count\n(1 row)\n\nSELECT 'Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100' AS hint;\n                                       hint                                        \n-----------------------------------------------------------------------------------\n Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100\n(1 row)\n\nSELECT 'Single-index UPDATE: should show few flushes on all builds (reference behavior)' AS hint2;\n                                      hint2                                      \n---------------------------------------------------------------------------------\n Single-index UPDATE: should show few flushes on all builds (reference behavior)\n(1 row)\n\nHARNESS_META release=2025.1.1.0 rc=0 secs=12 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "asked_job": 76,
+     "script_sha": "3f947a09a129"
+    },
+    "2025.1.1.2": {
+     "secs": 3,
+     "batch": "up3/corpus/s2",
+     "excerpt": "-- Repro for issue #27948: Row-count flushes with multiple JSONB expression indexes\n-- Setup\nDROP TABLE IF EXISTS test_jsonb CASCADE;\nysqlsh:/home/daytona/w/sql/27948-a1.sql:3: NOTICE:  table \"test_jsonb\" does not exist, skipping\nDROP TABLE\nCREATE TABLE test_jsonb (\n    id SERIAL PRIMARY KEY,\n    data JSONB,\n    updated_at TIMESTAMPTZ DEFAULT NOW()\n);\nCREATE TABLE\n-- Two JSONB expression indexes on DIFFERENT keys\nCREATE INDEX idx_category ON test_jsonb (((data->>'category')), updated_at);\nCREATE INDEX\nCREATE INDEX idx_shape    ON test_jsonb ((data->>'shape'), updated_at);\nCREATE INDEX\n-- Insert 100 rows\nINSERT INTO test_jsonb (data, updated_at)\nSELECT\n    jsonb_build_object('category', 'cat_' || i, 'shape', 'shape_' || i),\n    NOW()\nFROM generate_series(1, 100) AS g(i);\nINSERT 0 100\n-- Flush buffered writes\nSELECT pg_sleep(0.5);\n pg_sleep \n----------\n \n(1 row)\n\n-- Now UPDATE only the 'category' key (one of the two indexed expressions)\n-- With the bug, this causes ~100 flushes (one per row)\n-- Without the bug (or with workaround), flushes should be much fewer\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb\nSET data = jsonb_set(data, '{category}', '\"new_cat\"')\nWHERE id BETWEEN 1 AND 100;\n                                                    QUERY PLAN                                                     \n-------------------------------------------------------------------------------------------------------------------\n Update on test_jsonb  (cost=0.00..107.50 rows=0 width=0) (actual time=46.010..46.010 rows=0 loops=1)\n   ->  Seq Scan on test_jsonb  (cost=0.00..107.50 rows\n... [5177 characters cut] ...\ns count\n(1 row)\n\nSELECT 'Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100' AS hint;\n                                       hint                                        \n-----------------------------------------------------------------------------------\n Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100\n(1 row)\n\nSELECT 'Single-index UPDATE: should show few flushes on all builds (reference behavior)' AS hint2;\n                                      hint2                                      \n---------------------------------------------------------------------------------\n Single-index UPDATE: should show few flushes on all builds (reference behavior)\n(1 row)\n\nHARNESS_META release=2025.1.1.2 rc=0 secs=3 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "3f947a09a129"
+    },
+    "2025.1.2.0": {
+     "secs": 4,
+     "batch": "up3/corpus/s2",
+     "excerpt": "-- Repro for issue #27948: Row-count flushes with multiple JSONB expression indexes\n-- Setup\nDROP TABLE IF EXISTS test_jsonb CASCADE;\nysqlsh:/home/daytona/w/sql/27948-a1.sql:3: NOTICE:  table \"test_jsonb\" does not exist, skipping\nDROP TABLE\nCREATE TABLE test_jsonb (\n    id SERIAL PRIMARY KEY,\n    data JSONB,\n    updated_at TIMESTAMPTZ DEFAULT NOW()\n);\nCREATE TABLE\n-- Two JSONB expression indexes on DIFFERENT keys\nCREATE INDEX idx_category ON test_jsonb (((data->>'category')), updated_at);\nCREATE INDEX\nCREATE INDEX idx_shape    ON test_jsonb ((data->>'shape'), updated_at);\nCREATE INDEX\n-- Insert 100 rows\nINSERT INTO test_jsonb (data, updated_at)\nSELECT\n    jsonb_build_object('category', 'cat_' || i, 'shape', 'shape_' || i),\n    NOW()\nFROM generate_series(1, 100) AS g(i);\nINSERT 0 100\n-- Flush buffered writes\nSELECT pg_sleep(0.5);\n pg_sleep \n----------\n \n(1 row)\n\n-- Now UPDATE only the 'category' key (one of the two indexed expressions)\n-- With the bug, this causes ~100 flushes (one per row)\n-- Without the bug (or with workaround), flushes should be much fewer\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb\nSET data = jsonb_set(data, '{category}', '\"new_cat\"')\nWHERE id BETWEEN 1 AND 100;\n                                                    QUERY PLAN                                                     \n-------------------------------------------------------------------------------------------------------------------\n Update on test_jsonb  (cost=0.00..107.50 rows=0 width=0) (actual time=2.932..2.932 rows=0 loops=1)\n   ->  Seq Scan on test_jsonb  (cost=0.00..107.50 rows=1\n... [5087 characters cut] ...\ns count\n(1 row)\n\nSELECT 'Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100' AS hint;\n                                       hint                                        \n-----------------------------------------------------------------------------------\n Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100\n(1 row)\n\nSELECT 'Single-index UPDATE: should show few flushes on all builds (reference behavior)' AS hint2;\n                                      hint2                                      \n---------------------------------------------------------------------------------\n Single-index UPDATE: should show few flushes on all builds (reference behavior)\n(1 row)\n\nHARNESS_META release=2025.1.2.0 rc=0 secs=4 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "3f947a09a129"
+    },
+    "2026.1.3.2": {
+     "secs": 4,
+     "batch": "up3/corpus/s2",
+     "excerpt": "-- Repro for issue #27948: Row-count flushes with multiple JSONB expression indexes\n-- Setup\nDROP TABLE IF EXISTS test_jsonb CASCADE;\nysqlsh:/home/daytona/w/sql/27948-a1.sql:3: NOTICE:  table \"test_jsonb\" does not exist, skipping\nDROP TABLE\nCREATE TABLE test_jsonb (\n    id SERIAL PRIMARY KEY,\n    data JSONB,\n    updated_at TIMESTAMPTZ DEFAULT NOW()\n);\nCREATE TABLE\n-- Two JSONB expression indexes on DIFFERENT keys\nCREATE INDEX idx_category ON test_jsonb (((data->>'category')), updated_at);\nCREATE INDEX\nCREATE INDEX idx_shape    ON test_jsonb ((data->>'shape'), updated_at);\nCREATE INDEX\n-- Insert 100 rows\nINSERT INTO test_jsonb (data, updated_at)\nSELECT\n    jsonb_build_object('category', 'cat_' || i, 'shape', 'shape_' || i),\n    NOW()\nFROM generate_series(1, 100) AS g(i);\nINSERT 0 100\n-- Flush buffered writes\nSELECT pg_sleep(0.5);\n pg_sleep \n----------\n \n(1 row)\n\n-- Now UPDATE only the 'category' key (one of the two indexed expressions)\n-- With the bug, this causes ~100 flushes (one per row)\n-- Without the bug (or with workaround), flushes should be much fewer\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb\nSET data = jsonb_set(data, '{category}', '\"new_cat\"')\nWHERE id BETWEEN 1 AND 100;\n                                                   QUERY PLAN                                                   \n----------------------------------------------------------------------------------------------------------------\n Update on test_jsonb  (cost=21.07..84.63 rows=0 width=0) (actual time=3.877..3.877 rows=0 loops=1)\n   ->  Seq Scan on test_jsonb  (cost=21.07..84.63 rows=5 width\n... [5287 characters cut] ...\ns count\n(1 row)\n\nSELECT 'Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100' AS hint;\n                                       hint                                        \n-----------------------------------------------------------------------------------\n Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100\n(1 row)\n\nSELECT 'Single-index UPDATE: should show few flushes on all builds (reference behavior)' AS hint2;\n                                      hint2                                      \n---------------------------------------------------------------------------------\n Single-index UPDATE: should show few flushes on all builds (reference behavior)\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=4 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "3f947a09a129"
+    }
+   },
+   "batch": "up3/corpus/s2",
+   "filed": "2025-07-10T19:45:28Z",
    "issue": 27948,
    "title": "[YSQL] Row-count flushes appear whenever at least one other jsonb expression index exists on a different key than the one being updated;",
-   "url": "https://github.com/yugabyte/yugabyte-db/issues/27948",
-   "filed": "2025-07-10T19:45:28Z",
    "closed": null,
    "labels": [
     "kind/bug",
     "area/ysql",
     "priority/medium"
    ],
-   "script": "-- Repro for issue #27948: Row-count flushes with multiple JSONB expression indexes\n-- Setup\nDROP TABLE IF EXISTS test_jsonb CASCADE;\n\nCREATE TABLE test_jsonb (\n    id SERIAL PRIMARY KEY,\n    data JSONB,\n    updated_at TIMESTAMPTZ DEFAULT NOW()\n);\n\n-- Two JSONB expression indexes on DIFFERENT keys\nCREATE INDEX idx_category ON test_jsonb (((data->>'category')), updated_at);\nCREATE INDEX idx_shape    ON test_jsonb ((data->>'shape'), updated_at);\n\n-- Insert 100 rows\nINSERT INTO test_jsonb (data, updated_at)\nSELECT\n    jsonb_build_object('category', 'cat_' || i, 'shape', 'shape_' || i),\n    NOW()\nFROM generate_series(1, 100) AS g(i);\n\n-- Flush buffered writes\nSELECT pg_sleep(0.5);\n\n-- Now UPDATE only the 'category' key (one of the two indexed expressions)\n-- With the bug, this causes ~100 flushes (one per row)\n-- Without the bug (or with workaround), flushes should be much fewer\n\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb\nSET data = jsonb_set(data, '{category}', '\"new_cat\"')\nWHERE id BETWEEN 1 AND 100;\n\n-- Now test with the workaround: also update updated_at (an LSM column in the index)\n-- This should give fewer flushes even on buggy builds\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb\nSET data = jsonb_set(data, '{category}', '\"new_cat2\"'),\n    updated_at = NOW()\nWHERE id BETWEEN 1 AND 100;\n\n-- Summary check: show flush counts from both plans\n-- We rely on reading the EXPLAIN ANALYZE output above.\n-- Additionally, run a simpler version and capture Storage Write Requests\n-- to compare buggy vs workaround behaviour.\n\n-- Single-index scenario (only one JSONB expression index) - should be OK even on buggy build\nDROP TABLE IF EXISTS test_jsonb_single CASCADE;\n\nCREATE TABLE test_jsonb_single (\n    id SERIAL PRIMARY KEY,\n    data JSONB,\n    updated_at TIMESTAMPTZ DEFAULT NOW()\n);\n\n-- Only ONE JSONB expression index\nCREATE INDEX idx_category_only ON test_jsonb_single (((data->>'category')), updated_at);\n\nINSERT INTO test_jsonb_single (data, updated_at)\nSELECT\n    jsonb_build_object('category', 'cat_' || i, 'shape', 'shape_' || i),\n    NOW()\nFROM generate_series(1, 100) AS g(i);\n\nSELECT pg_sleep(0.5);\n\n-- With single index - expected to be optimised (few flushes)\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb_single\nSET data = jsonb_set(data, '{category}', '\"new_cat\"')\nWHERE id BETWEEN 1 AND 100;\n\n-- BUG DETECTION: compare flush counts\n-- For the multi-index case WITHOUT workaround:\n--   BUG  => Storage Flushes: ~100 (one per row)\n--   OK   => Storage Flushes: 1 or very small number\n-- For the single-index case:\n--   Both BUG and OK builds should show few flushes\n\nSELECT 'Script complete - check EXPLAIN ANALYZE output above for Storage Flushes count' AS status;\nSELECT 'Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100' AS hint;\nSELECT 'Single-index UPDATE: should show few flushes on all builds (reference behavior)' AS hint2;\n",
-   "script_sha": "3f947a09a129",
-   "signature": "In the EXPLAIN ANALYZE output for the multi-index UPDATE (two JSONB expression indexes, updating only 'category' key, no updated_at in SET), 'Storage Flushes' count is approximately equal to the number of rows (around 100). On a fixed build, Storage Flushes should be 1 or a very small number regardless of how many JSONB expression indexes exist.",
-   "attempts": 1,
-   "why": "2025.1.1.2 shows Storage Flush Requests: 101 (~100 rows) for the multi-index UPDATE without workaround, confirming the bug. 2025.1.2.0 and 2026.1.3.2 both show Storage Flush Requests: 1, confirming the fix is present.",
-   "ran_as_intended": true,
-   "batch": "up3/corpus/s2",
-   "runs": {
-    "2025.1.1.2": {
-     "verdict": "BUG",
-     "secs": 3,
-     "excerpt": "-- Repro for issue #27948: Row-count flushes with multiple JSONB expression indexes\n-- Setup\nDROP TABLE IF EXISTS test_jsonb CASCADE;\nysqlsh:/home/daytona/w/sql/27948-a1.sql:3: NOTICE:  table \"test_jsonb\" does not exist, skipping\nDROP TABLE\nCREATE TABLE test_jsonb (\n    id SERIAL PRIMARY KEY,\n    data JSONB,\n    updated_at TIMESTAMPTZ DEFAULT NOW()\n);\nCREATE TABLE\n-- Two JSONB expression indexes on DIFFERENT keys\nCREATE INDEX idx_category ON test_jsonb (((data->>'category')), updated_at);\nCREATE INDEX\nCREATE INDEX idx_shape    ON test_jsonb ((data->>'shape'), updated_at);\nCREATE INDEX\n-- Insert 100 rows\nINSERT INTO test_jsonb (data, updated_at)\nSELECT\n    jsonb_build_object('category', 'cat_' || i, 'shape', 'shape_' || i),\n    NOW()\nFROM generate_series(1, 100) AS g(i);\nINSERT 0 100\n-- Flush buffered writes\nSELECT pg_sleep(0.5);\n pg_sleep \n----------\n \n(1 row)\n\n-- Now UPDATE only the 'category' key (one of the two indexed expressions)\n-- With the bug, this causes ~100 flushes (one per row)\n-- Without the bug (or with workaround), flushes should be much fewer\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb\nSET data = jsonb_set(data, '{category}', '\"new_cat\"')\nWHERE id BETWEEN 1 AND 100;\n                                                    QUERY PLAN                                                     \n-------------------------------------------------------------------------------------------------------------------\n Update on test_jsonb  (cost=0.00..107.50 rows=0 width=0) (actual time=46.010..46.010 rows=0 loops=1)\n   ->  Seq Scan on test_jsonb  (cost=0.00..107.50 rows\n... [5177 characters cut] ...\ns count\n(1 row)\n\nSELECT 'Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100' AS hint;\n                                       hint                                        \n-----------------------------------------------------------------------------------\n Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100\n(1 row)\n\nSELECT 'Single-index UPDATE: should show few flushes on all builds (reference behavior)' AS hint2;\n                                      hint2                                      \n---------------------------------------------------------------------------------\n Single-index UPDATE: should show few flushes on all builds (reference behavior)\n(1 row)\n\nHARNESS_META release=2025.1.1.2 rc=0 secs=3 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s2",
-     "script_sha": "3f947a09a129"
-    },
-    "2025.1.2.0": {
-     "verdict": "OK",
-     "secs": 4,
-     "excerpt": "-- Repro for issue #27948: Row-count flushes with multiple JSONB expression indexes\n-- Setup\nDROP TABLE IF EXISTS test_jsonb CASCADE;\nysqlsh:/home/daytona/w/sql/27948-a1.sql:3: NOTICE:  table \"test_jsonb\" does not exist, skipping\nDROP TABLE\nCREATE TABLE test_jsonb (\n    id SERIAL PRIMARY KEY,\n    data JSONB,\n    updated_at TIMESTAMPTZ DEFAULT NOW()\n);\nCREATE TABLE\n-- Two JSONB expression indexes on DIFFERENT keys\nCREATE INDEX idx_category ON test_jsonb (((data->>'category')), updated_at);\nCREATE INDEX\nCREATE INDEX idx_shape    ON test_jsonb ((data->>'shape'), updated_at);\nCREATE INDEX\n-- Insert 100 rows\nINSERT INTO test_jsonb (data, updated_at)\nSELECT\n    jsonb_build_object('category', 'cat_' || i, 'shape', 'shape_' || i),\n    NOW()\nFROM generate_series(1, 100) AS g(i);\nINSERT 0 100\n-- Flush buffered writes\nSELECT pg_sleep(0.5);\n pg_sleep \n----------\n \n(1 row)\n\n-- Now UPDATE only the 'category' key (one of the two indexed expressions)\n-- With the bug, this causes ~100 flushes (one per row)\n-- Without the bug (or with workaround), flushes should be much fewer\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb\nSET data = jsonb_set(data, '{category}', '\"new_cat\"')\nWHERE id BETWEEN 1 AND 100;\n                                                    QUERY PLAN                                                     \n-------------------------------------------------------------------------------------------------------------------\n Update on test_jsonb  (cost=0.00..107.50 rows=0 width=0) (actual time=2.932..2.932 rows=0 loops=1)\n   ->  Seq Scan on test_jsonb  (cost=0.00..107.50 rows=1\n... [5087 characters cut] ...\ns count\n(1 row)\n\nSELECT 'Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100' AS hint;\n                                       hint                                        \n-----------------------------------------------------------------------------------\n Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100\n(1 row)\n\nSELECT 'Single-index UPDATE: should show few flushes on all builds (reference behavior)' AS hint2;\n                                      hint2                                      \n---------------------------------------------------------------------------------\n Single-index UPDATE: should show few flushes on all builds (reference behavior)\n(1 row)\n\nHARNESS_META release=2025.1.2.0 rc=0 secs=4 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s2",
-     "script_sha": "3f947a09a129"
-    },
-    "2026.1.3.2": {
-     "verdict": "OK",
-     "secs": 4,
-     "excerpt": "-- Repro for issue #27948: Row-count flushes with multiple JSONB expression indexes\n-- Setup\nDROP TABLE IF EXISTS test_jsonb CASCADE;\nysqlsh:/home/daytona/w/sql/27948-a1.sql:3: NOTICE:  table \"test_jsonb\" does not exist, skipping\nDROP TABLE\nCREATE TABLE test_jsonb (\n    id SERIAL PRIMARY KEY,\n    data JSONB,\n    updated_at TIMESTAMPTZ DEFAULT NOW()\n);\nCREATE TABLE\n-- Two JSONB expression indexes on DIFFERENT keys\nCREATE INDEX idx_category ON test_jsonb (((data->>'category')), updated_at);\nCREATE INDEX\nCREATE INDEX idx_shape    ON test_jsonb ((data->>'shape'), updated_at);\nCREATE INDEX\n-- Insert 100 rows\nINSERT INTO test_jsonb (data, updated_at)\nSELECT\n    jsonb_build_object('category', 'cat_' || i, 'shape', 'shape_' || i),\n    NOW()\nFROM generate_series(1, 100) AS g(i);\nINSERT 0 100\n-- Flush buffered writes\nSELECT pg_sleep(0.5);\n pg_sleep \n----------\n \n(1 row)\n\n-- Now UPDATE only the 'category' key (one of the two indexed expressions)\n-- With the bug, this causes ~100 flushes (one per row)\n-- Without the bug (or with workaround), flushes should be much fewer\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb\nSET data = jsonb_set(data, '{category}', '\"new_cat\"')\nWHERE id BETWEEN 1 AND 100;\n                                                   QUERY PLAN                                                   \n----------------------------------------------------------------------------------------------------------------\n Update on test_jsonb  (cost=21.07..84.63 rows=0 width=0) (actual time=3.877..3.877 rows=0 loops=1)\n   ->  Seq Scan on test_jsonb  (cost=21.07..84.63 rows=5 width\n... [5287 characters cut] ...\ns count\n(1 row)\n\nSELECT 'Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100' AS hint;\n                                       hint                                        \n-----------------------------------------------------------------------------------\n Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100\n(1 row)\n\nSELECT 'Single-index UPDATE: should show few flushes on all builds (reference behavior)' AS hint2;\n                                      hint2                                      \n---------------------------------------------------------------------------------\n Single-index UPDATE: should show few flushes on all builds (reference behavior)\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=4 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s2",
-     "script_sha": "3f947a09a129"
-    }
-   },
-   "release_notes": [
-    {
-     "release": "2025.1.1.2",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:356 (fixed in 2025.1.2.0, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.2.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2025.1.2.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:356 (fixed in 2025.1.2.0, Bug fixes)"
-    }
-   ],
    "proven": {
+    "2025.1.1.0": "BUG",
     "2025.1.1.2": "BUG",
     "2025.1.2.0": "OK",
     "2026.1.3.2": "OK"
-   }
+   },
+   "script": "-- Repro for issue #27948: Row-count flushes with multiple JSONB expression indexes\n-- Setup\nDROP TABLE IF EXISTS test_jsonb CASCADE;\n\nCREATE TABLE test_jsonb (\n    id SERIAL PRIMARY KEY,\n    data JSONB,\n    updated_at TIMESTAMPTZ DEFAULT NOW()\n);\n\n-- Two JSONB expression indexes on DIFFERENT keys\nCREATE INDEX idx_category ON test_jsonb (((data->>'category')), updated_at);\nCREATE INDEX idx_shape    ON test_jsonb ((data->>'shape'), updated_at);\n\n-- Insert 100 rows\nINSERT INTO test_jsonb (data, updated_at)\nSELECT\n    jsonb_build_object('category', 'cat_' || i, 'shape', 'shape_' || i),\n    NOW()\nFROM generate_series(1, 100) AS g(i);\n\n-- Flush buffered writes\nSELECT pg_sleep(0.5);\n\n-- Now UPDATE only the 'category' key (one of the two indexed expressions)\n-- With the bug, this causes ~100 flushes (one per row)\n-- Without the bug (or with workaround), flushes should be much fewer\n\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb\nSET data = jsonb_set(data, '{category}', '\"new_cat\"')\nWHERE id BETWEEN 1 AND 100;\n\n-- Now test with the workaround: also update updated_at (an LSM column in the index)\n-- This should give fewer flushes even on buggy builds\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb\nSET data = jsonb_set(data, '{category}', '\"new_cat2\"'),\n    updated_at = NOW()\nWHERE id BETWEEN 1 AND 100;\n\n-- Summary check: show flush counts from both plans\n-- We rely on reading the EXPLAIN ANALYZE output above.\n-- Additionally, run a simpler version and capture Storage Write Requests\n-- to compare buggy vs workaround behaviour.\n\n-- Single-index scenario (only one JSONB expression index) - should be OK even on buggy build\nDROP TABLE IF EXISTS test_jsonb_single CASCADE;\n\nCREATE TABLE test_jsonb_single (\n    id SERIAL PRIMARY KEY,\n    data JSONB,\n    updated_at TIMESTAMPTZ DEFAULT NOW()\n);\n\n-- Only ONE JSONB expression index\nCREATE INDEX idx_category_only ON test_jsonb_single (((data->>'category')), updated_at);\n\nINSERT INTO test_jsonb_single (data, updated_at)\nSELECT\n    jsonb_build_object('category', 'cat_' || i, 'shape', 'shape_' || i),\n    NOW()\nFROM generate_series(1, 100) AS g(i);\n\nSELECT pg_sleep(0.5);\n\n-- With single index - expected to be optimised (few flushes)\nEXPLAIN (ANALYZE, DIST, FORMAT TEXT)\nUPDATE test_jsonb_single\nSET data = jsonb_set(data, '{category}', '\"new_cat\"')\nWHERE id BETWEEN 1 AND 100;\n\n-- BUG DETECTION: compare flush counts\n-- For the multi-index case WITHOUT workaround:\n--   BUG  => Storage Flushes: ~100 (one per row)\n--   OK   => Storage Flushes: 1 or very small number\n-- For the single-index case:\n--   Both BUG and OK builds should show few flushes\n\nSELECT 'Script complete - check EXPLAIN ANALYZE output above for Storage Flushes count' AS status;\nSELECT 'Multi-index UPDATE without workaround: BUG if Storage Flushes ~ 100, OK if << 100' AS hint;\nSELECT 'Single-index UPDATE: should show few flushes on all builds (reference behavior)' AS hint2;\n",
+   "attempts": 1,
+   "signature": "In the EXPLAIN ANALYZE output for the multi-index UPDATE (two JSONB expression indexes, updating only 'category' key, no updated_at in SET), 'Storage Flushes' count is approximately equal to the number of rows (around 100). On a fixed build, Storage Flushes should be 1 or a very small number regardless of how many JSONB expression indexes exist.",
+   "script_sha": "3f947a09a129",
+   "release_notes": [
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:356 (fixed in 2025.1.2.0, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.2.0, rule: released-after-createdAt-180d",
+     "release": "2025.1.1.2"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:356 (fixed in 2025.1.2.0, Bug fixes)",
+     "release": "2025.1.2.0"
+    }
+   ],
+   "ran_as_intended": true
   },
   "28011": {
    "issue": 28011,
@@ -10786,10 +10799,47 @@
    "proven": {}
   },
   "29198": {
+   "url": "https://github.com/yugabyte/yugabyte-db/issues/29198",
+   "why": "On 2025.2.0.1 the parallel scan on the hash-sharded index throws 'Error when decoding hashed components of a document key' (bug); on 2025.2.1.0 and 2026.1.3.2 the parallel scan returns the correct count of 200.",
+   "runs": {
+    "2025.2.0.0": {
+     "secs": 9,
+     "batch": "queue/job-78",
+     "judge": {
+      "why": "The parallel count errors with `ERROR: Error when decoding hashed components of a document key: Unexpected end of key when decoding document key`; the self-check then reports `200 | 200 | OK: counts match`, so it does not establish the scenario’s result.",
+      "model": "gpt-6-luna"
+     },
+     "excerpt": "-- Repro for issue #29198: Parallel scan on a hash sharded index returns 0 rows\n-- Clean up\nDROP TABLE IF EXISTS pctest1;\nysqlsh:/tmp/tmp.myvARNQ5Hk/sql/78.sql:4: NOTICE:  table \"pctest1\" does not exist, skipping\nDROP TABLE\n-- Create table (parallel_workers warning is expected)\nCREATE TABLE pctest1(k int primary key, a int, b int, c int, d text) WITH (parallel_workers=2);\nysqlsh:/tmp/tmp.myvARNQ5Hk/sql/78.sql:7: WARNING:  storage parameter parallel_workers is unsupported, ignoring\nCREATE TABLE\n-- Create hash-sharded index split into 3 tablets\nCREATE INDEX ON pctest1(c) SPLIT INTO 3 TABLETS;\nCREATE INDEX\n-- Insert data (smaller dataset to stay within timeout)\nINSERT INTO pctest1\n  SELECT i, 10000000 - i, i/30, i%500, 'Value' || i::text\n  FROM generate_series(1, 100000) i;\nINSERT 0 100000\n-- Non-parallel count (baseline)\nSELECT count(*) AS baseline_count FROM pctest1 WHERE c = 10;\n baseline_count \n----------------\n            200\n(1 row)\n\n-- Parallel scan count\n/*+ Parallel(pctest1 2 hard) */ SELECT count(*) AS parallel_count FROM pctest1 WHERE c = 10;\nysqlsh:/tmp/tmp.myvARNQ5Hk/sql/78.sql:21: ERROR:  Error when decoding hashed components of a document key: Unexpected end of key when decoding document key\n-- Self-checking: compare the two\nSELECT\n  (SELECT count(*) FROM pctest1 WHERE c = 10) AS baseline,\n  (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10) AS parallel_scan,\n  CASE\n    WHEN (SELECT count(*) FROM pctest1 WHERE c = 10) =\n         (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10)\n    THEN 'OK: counts match'\n    ELSE 'BUG: parallel scan returned wrong count'\n  END AS verdict;\n baseline | parallel_scan |     verdict      \n----------+---------------+------------------\n      200 |           200 | OK: counts match\n(1 row)\n\nHARNESS_META release=2025.2.0.0 rc=0 secs=9 alive_after=1 restarted=0\n",
+     "verdict": "UNCLEAR",
+     "asked_job": 78,
+     "script_sha": "2e1a3282127e"
+    },
+    "2025.2.0.1": {
+     "secs": 3,
+     "batch": "up3/corpus/s3",
+     "excerpt": "-- Repro for issue #29198: Parallel scan on a hash sharded index returns 0 rows\n-- Clean up\nDROP TABLE IF EXISTS pctest1;\nysqlsh:/home/daytona/w/sql/29198-a1.sql:4: NOTICE:  table \"pctest1\" does not exist, skipping\nDROP TABLE\n-- Create table (parallel_workers warning is expected)\nCREATE TABLE pctest1(k int primary key, a int, b int, c int, d text) WITH (parallel_workers=2);\nysqlsh:/home/daytona/w/sql/29198-a1.sql:7: WARNING:  storage parameter parallel_workers is unsupported, ignoring\nCREATE TABLE\n-- Create hash-sharded index split into 3 tablets\nCREATE INDEX ON pctest1(c) SPLIT INTO 3 TABLETS;\nCREATE INDEX\n-- Insert data (smaller dataset to stay within timeout)\nINSERT INTO pctest1\n  SELECT i, 10000000 - i, i/30, i%500, 'Value' || i::text\n  FROM generate_series(1, 100000) i;\nINSERT 0 100000\n-- Non-parallel count (baseline)\nSELECT count(*) AS baseline_count FROM pctest1 WHERE c = 10;\n baseline_count \n----------------\n            200\n(1 row)\n\n-- Parallel scan count\n/*+ Parallel(pctest1 2 hard) */ SELECT count(*) AS parallel_count FROM pctest1 WHERE c = 10;\nysqlsh:/home/daytona/w/sql/29198-a1.sql:21: ERROR:  Error when decoding hashed components of a document key: Unexpected end of key when decoding document key\n-- Self-checking: compare the two\nSELECT\n  (SELECT count(*) FROM pctest1 WHERE c = 10) AS baseline,\n  (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10) AS parallel_scan,\n  CASE\n    WHEN (SELECT count(*) FROM pctest1 WHERE c = 10) =\n         (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10)\n    THEN 'OK: counts match'\n    ELSE 'BUG: parallel scan returned wrong count'\n  END AS verdict;\n baseline | parallel_scan |     verdict      \n----------+---------------+------------------\n      200 |           200 | OK: counts match\n(1 row)\n\nHARNESS_META release=2025.2.0.1 rc=0 secs=3 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "2e1a3282127e"
+    },
+    "2025.2.1.0": {
+     "secs": 3,
+     "batch": "up3/corpus/s3",
+     "excerpt": "-- Repro for issue #29198: Parallel scan on a hash sharded index returns 0 rows\n-- Clean up\nDROP TABLE IF EXISTS pctest1;\nysqlsh:/home/daytona/w/sql/29198-a1.sql:4: NOTICE:  table \"pctest1\" does not exist, skipping\nDROP TABLE\n-- Create table (parallel_workers warning is expected)\nCREATE TABLE pctest1(k int primary key, a int, b int, c int, d text) WITH (parallel_workers=2);\nysqlsh:/home/daytona/w/sql/29198-a1.sql:7: WARNING:  storage parameter parallel_workers is unsupported, ignoring\nCREATE TABLE\n-- Create hash-sharded index split into 3 tablets\nCREATE INDEX ON pctest1(c) SPLIT INTO 3 TABLETS;\nCREATE INDEX\n-- Insert data (smaller dataset to stay within timeout)\nINSERT INTO pctest1\n  SELECT i, 10000000 - i, i/30, i%500, 'Value' || i::text\n  FROM generate_series(1, 100000) i;\nINSERT 0 100000\n-- Non-parallel count (baseline)\nSELECT count(*) AS baseline_count FROM pctest1 WHERE c = 10;\n baseline_count \n----------------\n            200\n(1 row)\n\n-- Parallel scan count\n/*+ Parallel(pctest1 2 hard) */ SELECT count(*) AS parallel_count FROM pctest1 WHERE c = 10;\n parallel_count \n----------------\n            200\n(1 row)\n\n-- Self-checking: compare the two\nSELECT\n  (SELECT count(*) FROM pctest1 WHERE c = 10) AS baseline,\n  (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10) AS parallel_scan,\n  CASE\n    WHEN (SELECT count(*) FROM pctest1 WHERE c = 10) =\n         (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10)\n    THEN 'OK: counts match'\n    ELSE 'BUG: parallel scan returned wrong count'\n  END AS verdict;\n baseline | parallel_scan |     verdict      \n----------+---------------+------------------\n      200 |           200 | OK: counts match\n(1 row)\n\nHARNESS_META release=2025.2.1.0 rc=0 secs=3 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "2e1a3282127e"
+    },
+    "2026.1.3.2": {
+     "secs": 2,
+     "batch": "up3/corpus/s3",
+     "excerpt": "-- Repro for issue #29198: Parallel scan on a hash sharded index returns 0 rows\n-- Clean up\nDROP TABLE IF EXISTS pctest1;\nysqlsh:/home/daytona/w/sql/29198-a1.sql:4: NOTICE:  table \"pctest1\" does not exist, skipping\nDROP TABLE\n-- Create table (parallel_workers warning is expected)\nCREATE TABLE pctest1(k int primary key, a int, b int, c int, d text) WITH (parallel_workers=2);\nysqlsh:/home/daytona/w/sql/29198-a1.sql:7: WARNING:  storage parameter parallel_workers is unsupported, ignoring\nCREATE TABLE\n-- Create hash-sharded index split into 3 tablets\nCREATE INDEX ON pctest1(c) SPLIT INTO 3 TABLETS;\nCREATE INDEX\n-- Insert data (smaller dataset to stay within timeout)\nINSERT INTO pctest1\n  SELECT i, 10000000 - i, i/30, i%500, 'Value' || i::text\n  FROM generate_series(1, 100000) i;\nINSERT 0 100000\n-- Non-parallel count (baseline)\nSELECT count(*) AS baseline_count FROM pctest1 WHERE c = 10;\n baseline_count \n----------------\n            200\n(1 row)\n\n-- Parallel scan count\n/*+ Parallel(pctest1 2 hard) */ SELECT count(*) AS parallel_count FROM pctest1 WHERE c = 10;\n parallel_count \n----------------\n            200\n(1 row)\n\n-- Self-checking: compare the two\nSELECT\n  (SELECT count(*) FROM pctest1 WHERE c = 10) AS baseline,\n  (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10) AS parallel_scan,\n  CASE\n    WHEN (SELECT count(*) FROM pctest1 WHERE c = 10) =\n         (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10)\n    THEN 'OK: counts match'\n    ELSE 'BUG: parallel scan returned wrong count'\n  END AS verdict;\n baseline | parallel_scan |     verdict      \n----------+---------------+------------------\n      200 |           200 | OK: counts match\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "2e1a3282127e"
+    }
+   },
+   "batch": "up3/corpus/s3",
+   "filed": "2025-10-31T17:53:07Z",
    "issue": 29198,
    "title": "[YSQL] Parallel scan on a hash sharded index returns 0 rows",
-   "url": "https://github.com/yugabyte/yugabyte-db/issues/29198",
-   "filed": "2025-10-31T17:53:07Z",
    "closed": "2026-03-13T18:37:26Z",
    "labels": [
     "kind/bug",
@@ -10797,53 +10847,28 @@
     "priority/medium",
     "2025.2 Backport Required"
    ],
-   "script": "-- Repro for issue #29198: Parallel scan on a hash sharded index returns 0 rows\n\n-- Clean up\nDROP TABLE IF EXISTS pctest1;\n\n-- Create table (parallel_workers warning is expected)\nCREATE TABLE pctest1(k int primary key, a int, b int, c int, d text) WITH (parallel_workers=2);\n\n-- Create hash-sharded index split into 3 tablets\nCREATE INDEX ON pctest1(c) SPLIT INTO 3 TABLETS;\n\n-- Insert data (smaller dataset to stay within timeout)\nINSERT INTO pctest1\n  SELECT i, 10000000 - i, i/30, i%500, 'Value' || i::text\n  FROM generate_series(1, 100000) i;\n\n-- Non-parallel count (baseline)\nSELECT count(*) AS baseline_count FROM pctest1 WHERE c = 10;\n\n-- Parallel scan count\n/*+ Parallel(pctest1 2 hard) */ SELECT count(*) AS parallel_count FROM pctest1 WHERE c = 10;\n\n-- Self-checking: compare the two\nSELECT\n  (SELECT count(*) FROM pctest1 WHERE c = 10) AS baseline,\n  (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10) AS parallel_scan,\n  CASE\n    WHEN (SELECT count(*) FROM pctest1 WHERE c = 10) =\n         (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10)\n    THEN 'OK: counts match'\n    ELSE 'BUG: parallel scan returned wrong count'\n  END AS verdict;\n",
-   "script_sha": "2e1a3282127e",
-   "signature": "parallel_count is 0 (or differs from baseline_count) and verdict shows 'BUG: parallel scan returned wrong count'",
-   "attempts": 1,
-   "why": "On 2025.2.0.1 the parallel scan on the hash-sharded index throws 'Error when decoding hashed components of a document key' (bug); on 2025.2.1.0 and 2026.1.3.2 the parallel scan returns the correct count of 200.",
-   "ran_as_intended": true,
-   "batch": "up3/corpus/s3",
-   "runs": {
-    "2025.2.0.1": {
-     "verdict": "BUG",
-     "secs": 3,
-     "excerpt": "-- Repro for issue #29198: Parallel scan on a hash sharded index returns 0 rows\n-- Clean up\nDROP TABLE IF EXISTS pctest1;\nysqlsh:/home/daytona/w/sql/29198-a1.sql:4: NOTICE:  table \"pctest1\" does not exist, skipping\nDROP TABLE\n-- Create table (parallel_workers warning is expected)\nCREATE TABLE pctest1(k int primary key, a int, b int, c int, d text) WITH (parallel_workers=2);\nysqlsh:/home/daytona/w/sql/29198-a1.sql:7: WARNING:  storage parameter parallel_workers is unsupported, ignoring\nCREATE TABLE\n-- Create hash-sharded index split into 3 tablets\nCREATE INDEX ON pctest1(c) SPLIT INTO 3 TABLETS;\nCREATE INDEX\n-- Insert data (smaller dataset to stay within timeout)\nINSERT INTO pctest1\n  SELECT i, 10000000 - i, i/30, i%500, 'Value' || i::text\n  FROM generate_series(1, 100000) i;\nINSERT 0 100000\n-- Non-parallel count (baseline)\nSELECT count(*) AS baseline_count FROM pctest1 WHERE c = 10;\n baseline_count \n----------------\n            200\n(1 row)\n\n-- Parallel scan count\n/*+ Parallel(pctest1 2 hard) */ SELECT count(*) AS parallel_count FROM pctest1 WHERE c = 10;\nysqlsh:/home/daytona/w/sql/29198-a1.sql:21: ERROR:  Error when decoding hashed components of a document key: Unexpected end of key when decoding document key\n-- Self-checking: compare the two\nSELECT\n  (SELECT count(*) FROM pctest1 WHERE c = 10) AS baseline,\n  (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10) AS parallel_scan,\n  CASE\n    WHEN (SELECT count(*) FROM pctest1 WHERE c = 10) =\n         (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10)\n    THEN 'OK: counts match'\n    ELSE 'BUG: parallel scan returned wrong count'\n  END AS verdict;\n baseline | parallel_scan |     verdict      \n----------+---------------+------------------\n      200 |           200 | OK: counts match\n(1 row)\n\nHARNESS_META release=2025.2.0.1 rc=0 secs=3 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s3",
-     "script_sha": "2e1a3282127e"
-    },
-    "2025.2.1.0": {
-     "verdict": "OK",
-     "secs": 3,
-     "excerpt": "-- Repro for issue #29198: Parallel scan on a hash sharded index returns 0 rows\n-- Clean up\nDROP TABLE IF EXISTS pctest1;\nysqlsh:/home/daytona/w/sql/29198-a1.sql:4: NOTICE:  table \"pctest1\" does not exist, skipping\nDROP TABLE\n-- Create table (parallel_workers warning is expected)\nCREATE TABLE pctest1(k int primary key, a int, b int, c int, d text) WITH (parallel_workers=2);\nysqlsh:/home/daytona/w/sql/29198-a1.sql:7: WARNING:  storage parameter parallel_workers is unsupported, ignoring\nCREATE TABLE\n-- Create hash-sharded index split into 3 tablets\nCREATE INDEX ON pctest1(c) SPLIT INTO 3 TABLETS;\nCREATE INDEX\n-- Insert data (smaller dataset to stay within timeout)\nINSERT INTO pctest1\n  SELECT i, 10000000 - i, i/30, i%500, 'Value' || i::text\n  FROM generate_series(1, 100000) i;\nINSERT 0 100000\n-- Non-parallel count (baseline)\nSELECT count(*) AS baseline_count FROM pctest1 WHERE c = 10;\n baseline_count \n----------------\n            200\n(1 row)\n\n-- Parallel scan count\n/*+ Parallel(pctest1 2 hard) */ SELECT count(*) AS parallel_count FROM pctest1 WHERE c = 10;\n parallel_count \n----------------\n            200\n(1 row)\n\n-- Self-checking: compare the two\nSELECT\n  (SELECT count(*) FROM pctest1 WHERE c = 10) AS baseline,\n  (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10) AS parallel_scan,\n  CASE\n    WHEN (SELECT count(*) FROM pctest1 WHERE c = 10) =\n         (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10)\n    THEN 'OK: counts match'\n    ELSE 'BUG: parallel scan returned wrong count'\n  END AS verdict;\n baseline | parallel_scan |     verdict      \n----------+---------------+------------------\n      200 |           200 | OK: counts match\n(1 row)\n\nHARNESS_META release=2025.2.1.0 rc=0 secs=3 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s3",
-     "script_sha": "2e1a3282127e"
-    },
-    "2026.1.3.2": {
-     "verdict": "OK",
-     "secs": 2,
-     "excerpt": "-- Repro for issue #29198: Parallel scan on a hash sharded index returns 0 rows\n-- Clean up\nDROP TABLE IF EXISTS pctest1;\nysqlsh:/home/daytona/w/sql/29198-a1.sql:4: NOTICE:  table \"pctest1\" does not exist, skipping\nDROP TABLE\n-- Create table (parallel_workers warning is expected)\nCREATE TABLE pctest1(k int primary key, a int, b int, c int, d text) WITH (parallel_workers=2);\nysqlsh:/home/daytona/w/sql/29198-a1.sql:7: WARNING:  storage parameter parallel_workers is unsupported, ignoring\nCREATE TABLE\n-- Create hash-sharded index split into 3 tablets\nCREATE INDEX ON pctest1(c) SPLIT INTO 3 TABLETS;\nCREATE INDEX\n-- Insert data (smaller dataset to stay within timeout)\nINSERT INTO pctest1\n  SELECT i, 10000000 - i, i/30, i%500, 'Value' || i::text\n  FROM generate_series(1, 100000) i;\nINSERT 0 100000\n-- Non-parallel count (baseline)\nSELECT count(*) AS baseline_count FROM pctest1 WHERE c = 10;\n baseline_count \n----------------\n            200\n(1 row)\n\n-- Parallel scan count\n/*+ Parallel(pctest1 2 hard) */ SELECT count(*) AS parallel_count FROM pctest1 WHERE c = 10;\n parallel_count \n----------------\n            200\n(1 row)\n\n-- Self-checking: compare the two\nSELECT\n  (SELECT count(*) FROM pctest1 WHERE c = 10) AS baseline,\n  (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10) AS parallel_scan,\n  CASE\n    WHEN (SELECT count(*) FROM pctest1 WHERE c = 10) =\n         (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10)\n    THEN 'OK: counts match'\n    ELSE 'BUG: parallel scan returned wrong count'\n  END AS verdict;\n baseline | parallel_scan |     verdict      \n----------+---------------+------------------\n      200 |           200 | OK: counts match\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s3",
-     "script_sha": "2e1a3282127e"
-    }
-   },
-   "release_notes": [
-    {
-     "release": "2025.2.0.1",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1521 (fixed in 2025.2.1.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.1.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2025.2.1.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1521 (fixed in 2025.2.1.0, Bug fixes)"
-    }
-   ],
    "proven": {
     "2025.2.0.1": "BUG",
     "2025.2.1.0": "OK",
     "2026.1.3.2": "OK"
-   }
+   },
+   "script": "-- Repro for issue #29198: Parallel scan on a hash sharded index returns 0 rows\n\n-- Clean up\nDROP TABLE IF EXISTS pctest1;\n\n-- Create table (parallel_workers warning is expected)\nCREATE TABLE pctest1(k int primary key, a int, b int, c int, d text) WITH (parallel_workers=2);\n\n-- Create hash-sharded index split into 3 tablets\nCREATE INDEX ON pctest1(c) SPLIT INTO 3 TABLETS;\n\n-- Insert data (smaller dataset to stay within timeout)\nINSERT INTO pctest1\n  SELECT i, 10000000 - i, i/30, i%500, 'Value' || i::text\n  FROM generate_series(1, 100000) i;\n\n-- Non-parallel count (baseline)\nSELECT count(*) AS baseline_count FROM pctest1 WHERE c = 10;\n\n-- Parallel scan count\n/*+ Parallel(pctest1 2 hard) */ SELECT count(*) AS parallel_count FROM pctest1 WHERE c = 10;\n\n-- Self-checking: compare the two\nSELECT\n  (SELECT count(*) FROM pctest1 WHERE c = 10) AS baseline,\n  (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10) AS parallel_scan,\n  CASE\n    WHEN (SELECT count(*) FROM pctest1 WHERE c = 10) =\n         (/*+ Parallel(pctest1 2 hard) */ SELECT count(*) FROM pctest1 WHERE c = 10)\n    THEN 'OK: counts match'\n    ELSE 'BUG: parallel scan returned wrong count'\n  END AS verdict;\n",
+   "attempts": 1,
+   "signature": "parallel_count is 0 (or differs from baseline_count) and verdict shows 'BUG: parallel scan returned wrong count'",
+   "script_sha": "2e1a3282127e",
+   "release_notes": [
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1521 (fixed in 2025.2.1.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.1.0, rule: released-after-createdAt-180d",
+     "release": "2025.2.0.1"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1521 (fixed in 2025.2.1.0, Bug fixes)",
+     "release": "2025.2.1.0"
+    }
+   ],
+   "ran_as_intended": true
   },
   "29325": {
    "issue": 29325,
@@ -17183,89 +17208,102 @@
    "proven": {}
   },
   "32716": {
+   "url": "https://github.com/yugabyte/yugabyte-db/issues/32716",
+   "why": "The script ran perfectly: 2025.2.5.2 and 2026.1.1.2 threw the spurious NOT NULL violation on UPDATE t_foo SET v1=2, v2=v2 WHERE k=1; 2025.2.6.0, 2026.1.2.0 and the reference 2026.1.3.2 all succeeded correctly.",
+   "runs": {
+    "2025.2.5.1": {
+     "secs": 2,
+     "batch": "queue/job-77",
+     "judge": {
+      "why": "The UPDATE fails with `ERROR: null value in column \"v2\" of relation \"t_foo\" violates not-null constraint`, and the output shows the row unchanged.",
+      "model": "gpt-6-luna"
+     },
+     "excerpt": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\nDROP TABLE IF EXISTS t_foo;\nysqlsh:/tmp/tmp.myvARNQ5Hk/sql/77.sql:3: NOTICE:  table \"t_foo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\nCREATE TABLE\nINSERT INTO t_foo VALUES (1, 1, 1);\nINSERT 0 1\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\nysqlsh:/tmp/tmp.myvARNQ5Hk/sql/77.sql:11: ERROR:  null value in column \"v2\" of relation \"t_foo\" violates not-null constraint\nDETAIL:  Failing row contains (1, 2, null).\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n k | v1 | v2 |          verdict          \n---+----+----+---------------------------\n 1 |  1 |  1 | BUG: unexpected row state\n(1 row)\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n           row_check            \n--------------------------------\n BUG: row missing or duplicated\n(1 row)\n\nHARNESS_META release=2025.2.5.1 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "asked_job": 77,
+     "script_sha": "1d0a0720b8ee"
+    },
+    "2025.2.5.2": {
+     "secs": 1,
+     "batch": "up3/corpus/s0",
+     "excerpt": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\nDROP TABLE IF EXISTS t_foo;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:3: NOTICE:  table \"t_foo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\nCREATE TABLE\nINSERT INTO t_foo VALUES (1, 1, 1);\nINSERT 0 1\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:11: ERROR:  null value in column \"v2\" of relation \"t_foo\" violates not-null constraint\nDETAIL:  Failing row contains (1, 2, null).\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n k | v1 | v2 |          verdict          \n---+----+----+---------------------------\n 1 |  1 |  1 | BUG: unexpected row state\n(1 row)\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n           row_check            \n--------------------------------\n BUG: row missing or duplicated\n(1 row)\n\nHARNESS_META release=2025.2.5.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "1d0a0720b8ee"
+    },
+    "2025.2.6.0": {
+     "secs": 1,
+     "batch": "up3/corpus/s0",
+     "excerpt": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\nDROP TABLE IF EXISTS t_foo;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:3: NOTICE:  table \"t_foo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\nCREATE TABLE\nINSERT INTO t_foo VALUES (1, 1, 1);\nINSERT 0 1\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\nUPDATE 1\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n k | v1 | v2 |            verdict             \n---+----+----+--------------------------------\n 1 |  2 |  1 | OK: update succeeded correctly\n(1 row)\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n   row_check    \n----------------\n OK: row exists\n(1 row)\n\nHARNESS_META release=2025.2.6.0 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "1d0a0720b8ee"
+    },
+    "2026.1.1.2": {
+     "secs": 0,
+     "batch": "up3/corpus/s0",
+     "excerpt": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\nDROP TABLE IF EXISTS t_foo;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:3: NOTICE:  table \"t_foo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\nCREATE TABLE\nINSERT INTO t_foo VALUES (1, 1, 1);\nINSERT 0 1\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:11: ERROR:  null value in column \"v2\" of relation \"t_foo\" violates not-null constraint\nDETAIL:  Failing row contains (1, 2, null).\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n k | v1 | v2 |          verdict          \n---+----+----+---------------------------\n 1 |  1 |  1 | BUG: unexpected row state\n(1 row)\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n           row_check            \n--------------------------------\n BUG: row missing or duplicated\n(1 row)\n\nHARNESS_META release=2026.1.1.2 rc=0 secs=0 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "1d0a0720b8ee"
+    },
+    "2026.1.2.0": {
+     "secs": 1,
+     "batch": "up3/corpus/s0",
+     "excerpt": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\nDROP TABLE IF EXISTS t_foo;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:3: NOTICE:  table \"t_foo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\nCREATE TABLE\nINSERT INTO t_foo VALUES (1, 1, 1);\nINSERT 0 1\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\nUPDATE 1\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n k | v1 | v2 |            verdict             \n---+----+----+--------------------------------\n 1 |  2 |  1 | OK: update succeeded correctly\n(1 row)\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n   row_check    \n----------------\n OK: row exists\n(1 row)\n\nHARNESS_META release=2026.1.2.0 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "1d0a0720b8ee"
+    },
+    "2026.1.3.2": {
+     "secs": 0,
+     "batch": "up3/corpus/s0",
+     "excerpt": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\nDROP TABLE IF EXISTS t_foo;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:3: NOTICE:  table \"t_foo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\nCREATE TABLE\nINSERT INTO t_foo VALUES (1, 1, 1);\nINSERT 0 1\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\nUPDATE 1\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n k | v1 | v2 |            verdict             \n---+----+----+--------------------------------\n 1 |  2 |  1 | OK: update succeeded correctly\n(1 row)\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n   row_check    \n----------------\n OK: row exists\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=0 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "1d0a0720b8ee"
+    }
+   },
+   "batch": "up3/corpus/s0",
+   "filed": "2026-07-17T15:56:45Z",
    "issue": 32716,
    "title": "[YSQL] Spurious NULL constraint violation in single shard update",
-   "url": "https://github.com/yugabyte/yugabyte-db/issues/32716",
-   "filed": "2026-07-17T15:56:45Z",
    "closed": "2026-08-10T13:51:15Z",
    "labels": [
     "kind/bug",
     "area/ysql",
     "priority/medium"
    ],
-   "script": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\n\nDROP TABLE IF EXISTS t_foo;\n\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\n\nINSERT INTO t_foo VALUES (1, 1, 1);\n\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\n\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n",
-   "script_sha": "1d0a0720b8ee",
-   "signature": "ERROR: null value in column \"v2\" of relation \"t_foo\" violates not-null constraint — the UPDATE fails with a spurious NOT NULL violation instead of succeeding",
-   "attempts": 1,
-   "why": "The script ran perfectly: 2025.2.5.2 and 2026.1.1.2 threw the spurious NOT NULL violation on UPDATE t_foo SET v1=2, v2=v2 WHERE k=1; 2025.2.6.0, 2026.1.2.0 and the reference 2026.1.3.2 all succeeded correctly.",
-   "ran_as_intended": true,
-   "batch": "up3/corpus/s0",
-   "runs": {
-    "2025.2.5.2": {
-     "verdict": "BUG",
-     "secs": 1,
-     "excerpt": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\nDROP TABLE IF EXISTS t_foo;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:3: NOTICE:  table \"t_foo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\nCREATE TABLE\nINSERT INTO t_foo VALUES (1, 1, 1);\nINSERT 0 1\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:11: ERROR:  null value in column \"v2\" of relation \"t_foo\" violates not-null constraint\nDETAIL:  Failing row contains (1, 2, null).\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n k | v1 | v2 |          verdict          \n---+----+----+---------------------------\n 1 |  1 |  1 | BUG: unexpected row state\n(1 row)\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n           row_check            \n--------------------------------\n BUG: row missing or duplicated\n(1 row)\n\nHARNESS_META release=2025.2.5.2 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "1d0a0720b8ee"
-    },
-    "2025.2.6.0": {
-     "verdict": "OK",
-     "secs": 1,
-     "excerpt": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\nDROP TABLE IF EXISTS t_foo;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:3: NOTICE:  table \"t_foo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\nCREATE TABLE\nINSERT INTO t_foo VALUES (1, 1, 1);\nINSERT 0 1\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\nUPDATE 1\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n k | v1 | v2 |            verdict             \n---+----+----+--------------------------------\n 1 |  2 |  1 | OK: update succeeded correctly\n(1 row)\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n   row_check    \n----------------\n OK: row exists\n(1 row)\n\nHARNESS_META release=2025.2.6.0 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "1d0a0720b8ee"
-    },
-    "2026.1.1.2": {
-     "verdict": "BUG",
-     "secs": 0,
-     "excerpt": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\nDROP TABLE IF EXISTS t_foo;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:3: NOTICE:  table \"t_foo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\nCREATE TABLE\nINSERT INTO t_foo VALUES (1, 1, 1);\nINSERT 0 1\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:11: ERROR:  null value in column \"v2\" of relation \"t_foo\" violates not-null constraint\nDETAIL:  Failing row contains (1, 2, null).\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n k | v1 | v2 |          verdict          \n---+----+----+---------------------------\n 1 |  1 |  1 | BUG: unexpected row state\n(1 row)\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n           row_check            \n--------------------------------\n BUG: row missing or duplicated\n(1 row)\n\nHARNESS_META release=2026.1.1.2 rc=0 secs=0 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "1d0a0720b8ee"
-    },
-    "2026.1.2.0": {
-     "verdict": "OK",
-     "secs": 1,
-     "excerpt": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\nDROP TABLE IF EXISTS t_foo;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:3: NOTICE:  table \"t_foo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\nCREATE TABLE\nINSERT INTO t_foo VALUES (1, 1, 1);\nINSERT 0 1\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\nUPDATE 1\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n k | v1 | v2 |            verdict             \n---+----+----+--------------------------------\n 1 |  2 |  1 | OK: update succeeded correctly\n(1 row)\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n   row_check    \n----------------\n OK: row exists\n(1 row)\n\nHARNESS_META release=2026.1.2.0 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "1d0a0720b8ee"
-    },
-    "2026.1.3.2": {
-     "verdict": "OK",
-     "secs": 0,
-     "excerpt": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\nDROP TABLE IF EXISTS t_foo;\nysqlsh:/home/daytona/w/sql/32716-a1.sql:3: NOTICE:  table \"t_foo\" does not exist, skipping\nDROP TABLE\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\nCREATE TABLE\nINSERT INTO t_foo VALUES (1, 1, 1);\nINSERT 0 1\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\nUPDATE 1\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n k | v1 | v2 |            verdict             \n---+----+----+--------------------------------\n 1 |  2 |  1 | OK: update succeeded correctly\n(1 row)\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n   row_check    \n----------------\n OK: row exists\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=0 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "1d0a0720b8ee"
-    }
-   },
-   "release_notes": [
-    {
-     "release": "2025.2.5.2",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:559 (fixed in 2025.2.6.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.6.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2025.2.6.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:559 (fixed in 2025.2.6.0, Bug fixes)"
-    },
-    {
-     "release": "2026.1.1.2",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:386 (fixed in 2026.1.2.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.2.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2026.1.2.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:386 (fixed in 2026.1.2.0, Bug fixes)"
-    }
-   ],
    "proven": {
+    "2025.2.5.1": "BUG",
     "2025.2.5.2": "BUG",
     "2025.2.6.0": "OK",
     "2026.1.1.2": "BUG",
     "2026.1.2.0": "OK",
     "2026.1.3.2": "OK"
-   }
+   },
+   "script": "-- Repro for YugabyteDB issue #32716: spurious NULL constraint violation in single-shard update\n\nDROP TABLE IF EXISTS t_foo;\n\nCREATE TABLE t_foo (k INT PRIMARY KEY, v1 INT NOT NULL, v2 INT NOT NULL);\n\nINSERT INTO t_foo VALUES (1, 1, 1);\n\n-- This should succeed: v2 = v2 means keep the existing value\n-- On buggy versions it throws: null value in column \"v2\" violates not-null constraint\nUPDATE t_foo SET v1 = 2, v2 = v2 WHERE k = 1;\n\n-- Check result: should show (1, 2, 1) if OK\nSELECT\n  k, v1, v2,\n  CASE\n    WHEN v1 = 2 AND v2 = 1 THEN 'OK: update succeeded correctly'\n    ELSE 'BUG: unexpected row state'\n  END AS verdict\nFROM t_foo WHERE k = 1;\n\n-- Also confirm with count\nSELECT\n  CASE WHEN COUNT(*) = 1 THEN 'OK: row exists' ELSE 'BUG: row missing or duplicated' END AS row_check\nFROM t_foo WHERE k = 1 AND v1 = 2 AND v2 = 1;\n",
+   "attempts": 1,
+   "signature": "ERROR: null value in column \"v2\" of relation \"t_foo\" violates not-null constraint — the UPDATE fails with a spurious NOT NULL violation instead of succeeding",
+   "script_sha": "1d0a0720b8ee",
+   "release_notes": [
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:559 (fixed in 2025.2.6.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.6.0, rule: released-after-createdAt-180d",
+     "release": "2025.2.5.2"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:559 (fixed in 2025.2.6.0, Bug fixes)",
+     "release": "2025.2.6.0"
+    },
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:386 (fixed in 2026.1.2.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.2.0, rule: released-after-createdAt-180d",
+     "release": "2026.1.1.2"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:386 (fixed in 2026.1.2.0, Bug fixes)",
+     "release": "2026.1.2.0"
+    }
+   ],
+   "ran_as_intended": true
   },
   "32732": {
    "issue": 32732,
@@ -20459,10 +20497,47 @@
    "ran_as_intended": true
   },
   "36753": {
+   "url": "https://github.com/yugabyte/yugabyte-db/issues/36753",
+   "why": "2025.2.8.1: ALTER succeeds silently, search fails with 'different vector dimensions -1 and 4', wrong-size inserts accepted (cnt=3). 2025.2.9.0: ALTER is refused with 'cannot alter type of a column used by a vector index', search keeps working, wrong-size inserts rejected. Reference 2026.1.3.2 also shows the bug (ALTER succeeds, search fails, wrong-size rows accepted).",
+   "runs": {
+    "2025.2.8.0": {
+     "secs": 10,
+     "batch": "queue/job-79",
+     "judge": {
+      "why": "The ALTER succeeds, then the output shows `ERROR: different vector dimensions -1 and 4` and `WRONG_SIZE_ROWS | 3`.",
+      "model": "gpt-6-luna"
+     },
+     "excerpt": "-- Repro for issue #36753: ALTER COLUMN ... TYPE vector drops dimensions causing search failures\nCREATE EXTENSION IF NOT EXISTS vector;\nCREATE EXTENSION\nDROP TABLE IF EXISTS fb1;\nysqlsh:/tmp/tmp.O1ClYL7GaS/sql/79.sql:5: NOTICE:  table \"fb1\" does not exist, skipping\nDROP TABLE\nCREATE TABLE fb1 (id int PRIMARY KEY, v vector(4));\nCREATE TABLE\nINSERT INTO fb1 SELECT g, ARRAY[g % 17, g % 13, g % 11, g % 7]::real[]::vector FROM generate_series(1, 500) g;\nINSERT 0 500\nCREATE INDEX fb1_v ON fb1 USING ybhnsw (v vector_l2_ops);\nCREATE INDEX\n-- Baseline: search should work, returning 3 rows\nSELECT 'BASELINE_SEARCH' AS step, id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n      step       | id  \n-----------------+-----\n BASELINE_SEARCH |   1\n BASELINE_SEARCH | 442\n BASELINE_SEARCH |   2\n(3 rows)\n\n-- Check atttypmod before ALTER (should be 8 = 4 dims encoded as N+4)\nSELECT 'BEFORE_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n          step          | atttypmod \n------------------------+-----------\n BEFORE_ALTER_atttypmod |         4\n(1 row)\n\n-- The problematic ALTER: drops dimensions\nALTER TABLE fb1 ALTER COLUMN v TYPE vector;\nALTER TABLE\n-- Check atttypmod after ALTER (BUG: becomes -1 instead of refusing or keeping 4)\nSELECT 'AFTER_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n         step          | atttypmod \n-----------------------+-----------\n AFTER_ALTER_atttypmod |        -1\n(1 row)\n\n-- Check index column atttypmod\nSELECT 'INDEX_atttypmod' AS step, atttypmod F\n... [648 characters cut] ...\n:/tmp/tmp.O1ClYL7GaS/sql/79.sql:29: ERROR:  different vector dimensions -1 and 4\n-- BUG INDICATOR 2: Wrong-size vectors are accepted (should be refused)\nINSERT INTO fb1 VALUES (1001, '[1,2,3,4,5,6,7,8]');\nINSERT 0 1\nINSERT INTO fb1 VALUES (1002, '[1,2]');\nINSERT 0 1\nINSERT INTO fb1 VALUES (1003, '[9]');\nINSERT 0 1\n-- Check if wrong-size rows got in\nSELECT 'WRONG_SIZE_ROWS' AS step, count(*) AS cnt FROM fb1 WHERE id IN (1001, 1002, 1003);\n      step       | cnt \n-----------------+-----\n WRONG_SIZE_ROWS |   3\n(1 row)\n\n-- Summary:\n-- BUG: POST_ALTER_SEARCH errors with 'different vector dimensions -1 and N' AND/OR wrong-size inserts succeed (cnt=3)\n-- OK: ALTER is refused OR search keeps working AND wrong-size inserts fail\nHARNESS_META release=2025.2.8.0 rc=0 secs=10 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "asked_job": 79,
+     "script_sha": "757c563b98e5"
+    },
+    "2025.2.8.1": {
+     "secs": 2,
+     "batch": "up3/corpus/s3",
+     "excerpt": "-- Repro for issue #36753: ALTER COLUMN ... TYPE vector drops dimensions causing search failures\nCREATE EXTENSION IF NOT EXISTS vector;\nCREATE EXTENSION\nDROP TABLE IF EXISTS fb1;\nysqlsh:/home/daytona/w/sql/36753-a1.sql:5: NOTICE:  table \"fb1\" does not exist, skipping\nDROP TABLE\nCREATE TABLE fb1 (id int PRIMARY KEY, v vector(4));\nCREATE TABLE\nINSERT INTO fb1 SELECT g, ARRAY[g % 17, g % 13, g % 11, g % 7]::real[]::vector FROM generate_series(1, 500) g;\nINSERT 0 500\nCREATE INDEX fb1_v ON fb1 USING ybhnsw (v vector_l2_ops);\nCREATE INDEX\n-- Baseline: search should work, returning 3 rows\nSELECT 'BASELINE_SEARCH' AS step, id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n      step       | id  \n-----------------+-----\n BASELINE_SEARCH |   1\n BASELINE_SEARCH | 442\n BASELINE_SEARCH |   2\n(3 rows)\n\n-- Check atttypmod before ALTER (should be 8 = 4 dims encoded as N+4)\nSELECT 'BEFORE_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n          step          | atttypmod \n------------------------+-----------\n BEFORE_ALTER_atttypmod |         4\n(1 row)\n\n-- The problematic ALTER: drops dimensions\nALTER TABLE fb1 ALTER COLUMN v TYPE vector;\nALTER TABLE\n-- Check atttypmod after ALTER (BUG: becomes -1 instead of refusing or keeping 4)\nSELECT 'AFTER_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n         step          | atttypmod \n-----------------------+-----------\n AFTER_ALTER_atttypmod |        -1\n(1 row)\n\n-- Check index column atttypmod\nSELECT 'INDEX_atttypmod' AS step, atttypmod\n... [651 characters cut] ...\n/home/daytona/w/sql/36753-a1.sql:29: ERROR:  different vector dimensions -1 and 4\n-- BUG INDICATOR 2: Wrong-size vectors are accepted (should be refused)\nINSERT INTO fb1 VALUES (1001, '[1,2,3,4,5,6,7,8]');\nINSERT 0 1\nINSERT INTO fb1 VALUES (1002, '[1,2]');\nINSERT 0 1\nINSERT INTO fb1 VALUES (1003, '[9]');\nINSERT 0 1\n-- Check if wrong-size rows got in\nSELECT 'WRONG_SIZE_ROWS' AS step, count(*) AS cnt FROM fb1 WHERE id IN (1001, 1002, 1003);\n      step       | cnt \n-----------------+-----\n WRONG_SIZE_ROWS |   3\n(1 row)\n\n-- Summary:\n-- BUG: POST_ALTER_SEARCH errors with 'different vector dimensions -1 and N' AND/OR wrong-size inserts succeed (cnt=3)\n-- OK: ALTER is refused OR search keeps working AND wrong-size inserts fail\nHARNESS_META release=2025.2.8.1 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "757c563b98e5"
+    },
+    "2025.2.9.0": {
+     "secs": 2,
+     "batch": "up3/corpus/s3",
+     "excerpt": "-- Repro for issue #36753: ALTER COLUMN ... TYPE vector drops dimensions causing search failures\nCREATE EXTENSION IF NOT EXISTS vector;\nCREATE EXTENSION\nDROP TABLE IF EXISTS fb1;\nysqlsh:/home/daytona/w/sql/36753-a1.sql:5: NOTICE:  table \"fb1\" does not exist, skipping\nDROP TABLE\nCREATE TABLE fb1 (id int PRIMARY KEY, v vector(4));\nCREATE TABLE\nINSERT INTO fb1 SELECT g, ARRAY[g % 17, g % 13, g % 11, g % 7]::real[]::vector FROM generate_series(1, 500) g;\nINSERT 0 500\nCREATE INDEX fb1_v ON fb1 USING ybhnsw (v vector_l2_ops);\nCREATE INDEX\n-- Baseline: search should work, returning 3 rows\nSELECT 'BASELINE_SEARCH' AS step, id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n      step       | id  \n-----------------+-----\n BASELINE_SEARCH |   1\n BASELINE_SEARCH | 442\n BASELINE_SEARCH |   2\n(3 rows)\n\n-- Check atttypmod before ALTER (should be 8 = 4 dims encoded as N+4)\nSELECT 'BEFORE_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n          step          | atttypmod \n------------------------+-----------\n BEFORE_ALTER_atttypmod |         4\n(1 row)\n\n-- The problematic ALTER: drops dimensions\nALTER TABLE fb1 ALTER COLUMN v TYPE vector;\nysqlsh:/home/daytona/w/sql/36753-a1.sql:17: ERROR:  cannot alter type of a column used by a vector index\nDETAIL:  index fb1_v depends on column \"v\"\nHINT:  Drop the index first, or add a new column with the new type.\n-- Check atttypmod after ALTER (BUG: becomes -1 instead of refusing or keeping 4)\nSELECT 'AFTER_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND at\n... [1113 characters cut] ...\nsh:/home/daytona/w/sql/36753-a1.sql:32: ERROR:  expected 4 dimensions, not 8\nINSERT INTO fb1 VALUES (1002, '[1,2]');\nysqlsh:/home/daytona/w/sql/36753-a1.sql:33: ERROR:  expected 4 dimensions, not 2\nINSERT INTO fb1 VALUES (1003, '[9]');\nysqlsh:/home/daytona/w/sql/36753-a1.sql:34: ERROR:  expected 4 dimensions, not 1\n-- Check if wrong-size rows got in\nSELECT 'WRONG_SIZE_ROWS' AS step, count(*) AS cnt FROM fb1 WHERE id IN (1001, 1002, 1003);\n      step       | cnt \n-----------------+-----\n WRONG_SIZE_ROWS |   0\n(1 row)\n\n-- Summary:\n-- BUG: POST_ALTER_SEARCH errors with 'different vector dimensions -1 and N' AND/OR wrong-size inserts succeed (cnt=3)\n-- OK: ALTER is refused OR search keeps working AND wrong-size inserts fail\nHARNESS_META release=2025.2.9.0 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "757c563b98e5"
+    },
+    "2026.1.3.2": {
+     "secs": 2,
+     "batch": "up3/corpus/s3",
+     "excerpt": "-- Repro for issue #36753: ALTER COLUMN ... TYPE vector drops dimensions causing search failures\nCREATE EXTENSION IF NOT EXISTS vector;\nCREATE EXTENSION\nDROP TABLE IF EXISTS fb1;\nysqlsh:/home/daytona/w/sql/36753-a1.sql:5: NOTICE:  table \"fb1\" does not exist, skipping\nDROP TABLE\nCREATE TABLE fb1 (id int PRIMARY KEY, v vector(4));\nCREATE TABLE\nINSERT INTO fb1 SELECT g, ARRAY[g % 17, g % 13, g % 11, g % 7]::real[]::vector FROM generate_series(1, 500) g;\nINSERT 0 500\nCREATE INDEX fb1_v ON fb1 USING ybhnsw (v vector_l2_ops);\nCREATE INDEX\n-- Baseline: search should work, returning 3 rows\nSELECT 'BASELINE_SEARCH' AS step, id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n      step       | id  \n-----------------+-----\n BASELINE_SEARCH |   1\n BASELINE_SEARCH | 442\n BASELINE_SEARCH |   2\n(3 rows)\n\n-- Check atttypmod before ALTER (should be 8 = 4 dims encoded as N+4)\nSELECT 'BEFORE_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n          step          | atttypmod \n------------------------+-----------\n BEFORE_ALTER_atttypmod |         4\n(1 row)\n\n-- The problematic ALTER: drops dimensions\nALTER TABLE fb1 ALTER COLUMN v TYPE vector;\nALTER TABLE\n-- Check atttypmod after ALTER (BUG: becomes -1 instead of refusing or keeping 4)\nSELECT 'AFTER_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n         step          | atttypmod \n-----------------------+-----------\n AFTER_ALTER_atttypmod |        -1\n(1 row)\n\n-- Check index column atttypmod\nSELECT 'INDEX_atttypmod' AS step, atttypmod\n... [651 characters cut] ...\n/home/daytona/w/sql/36753-a1.sql:29: ERROR:  different vector dimensions -1 and 4\n-- BUG INDICATOR 2: Wrong-size vectors are accepted (should be refused)\nINSERT INTO fb1 VALUES (1001, '[1,2,3,4,5,6,7,8]');\nINSERT 0 1\nINSERT INTO fb1 VALUES (1002, '[1,2]');\nINSERT 0 1\nINSERT INTO fb1 VALUES (1003, '[9]');\nINSERT 0 1\n-- Check if wrong-size rows got in\nSELECT 'WRONG_SIZE_ROWS' AS step, count(*) AS cnt FROM fb1 WHERE id IN (1001, 1002, 1003);\n      step       | cnt \n-----------------+-----\n WRONG_SIZE_ROWS |   3\n(1 row)\n\n-- Summary:\n-- BUG: POST_ALTER_SEARCH errors with 'different vector dimensions -1 and N' AND/OR wrong-size inserts succeed (cnt=3)\n-- OK: ALTER is refused OR search keeps working AND wrong-size inserts fail\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "757c563b98e5"
+    }
+   },
+   "batch": "up3/corpus/s3",
+   "filed": "2026-11-03T10:28:24Z",
    "issue": 36753,
    "title": "[YSQL][PgVector] ALTER COLUMN ... TYPE vector drops the dimensions of a column with a ybhnsw index: searches fail, vectors of any size get into the index",
-   "url": "https://github.com/yugabyte/yugabyte-db/issues/36753",
-   "filed": "2026-11-03T10:28:24Z",
    "closed": "2026-11-07T20:52:16Z",
    "labels": [
     "kind/bug",
@@ -20470,53 +20545,29 @@
     "area/docdb",
     "priority/medium"
    ],
-   "script": "-- Repro for issue #36753: ALTER COLUMN ... TYPE vector drops dimensions causing search failures\n\nCREATE EXTENSION IF NOT EXISTS vector;\n\nDROP TABLE IF EXISTS fb1;\nCREATE TABLE fb1 (id int PRIMARY KEY, v vector(4));\nINSERT INTO fb1 SELECT g, ARRAY[g % 17, g % 13, g % 11, g % 7]::real[]::vector FROM generate_series(1, 500) g;\nCREATE INDEX fb1_v ON fb1 USING ybhnsw (v vector_l2_ops);\n\n-- Baseline: search should work, returning 3 rows\nSELECT 'BASELINE_SEARCH' AS step, id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n\n-- Check atttypmod before ALTER (should be 8 = 4 dims encoded as N+4)\nSELECT 'BEFORE_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n\n-- The problematic ALTER: drops dimensions\nALTER TABLE fb1 ALTER COLUMN v TYPE vector;\n\n-- Check atttypmod after ALTER (BUG: becomes -1 instead of refusing or keeping 4)\nSELECT 'AFTER_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n\n-- Check index column atttypmod\nSELECT 'INDEX_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1_v'::regclass;\n\n-- Show query plan (should still use index)\nEXPLAIN (COSTS OFF) SELECT id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n\n-- BUG INDICATOR 1: Search through index fails with 'different vector dimensions -1 and 4'\nSELECT 'POST_ALTER_SEARCH' AS step, id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n\n-- BUG INDICATOR 2: Wrong-size vectors are accepted (should be refused)\nINSERT INTO fb1 VALUES (1001, '[1,2,3,4,5,6,7,8]');\nINSERT INTO fb1 VALUES (1002, '[1,2]');\nINSERT INTO fb1 VALUES (1003, '[9]');\n\n-- Check if wrong-size rows got in\nSELECT 'WRONG_SIZE_ROWS' AS step, count(*) AS cnt FROM fb1 WHERE id IN (1001, 1002, 1003);\n\n-- Summary:\n-- BUG: POST_ALTER_SEARCH errors with 'different vector dimensions -1 and N' AND/OR wrong-size inserts succeed (cnt=3)\n-- OK: ALTER is refused OR search keeps working AND wrong-size inserts fail\n",
-   "script_sha": "757c563b98e5",
-   "signature": "BUG if: (1) 'ERROR: different vector dimensions -1 and 4' appears after POST_ALTER_SEARCH, OR (2) WRONG_SIZE_ROWS count=3 (wrong-size vectors accepted into index after ALTER dropped dimensions). OK if ALTER itself errors out preventing the problem, or if search works and wrong-size inserts are rejected.",
-   "attempts": 1,
-   "why": "2025.2.8.1: ALTER succeeds silently, search fails with 'different vector dimensions -1 and 4', wrong-size inserts accepted (cnt=3). 2025.2.9.0: ALTER is refused with 'cannot alter type of a column used by a vector index', search keeps working, wrong-size inserts rejected. Reference 2026.1.3.2 also shows the bug (ALTER succeeds, search fails, wrong-size rows accepted).",
-   "ran_as_intended": true,
-   "batch": "up3/corpus/s3",
-   "runs": {
-    "2025.2.8.1": {
-     "verdict": "BUG",
-     "secs": 2,
-     "excerpt": "-- Repro for issue #36753: ALTER COLUMN ... TYPE vector drops dimensions causing search failures\nCREATE EXTENSION IF NOT EXISTS vector;\nCREATE EXTENSION\nDROP TABLE IF EXISTS fb1;\nysqlsh:/home/daytona/w/sql/36753-a1.sql:5: NOTICE:  table \"fb1\" does not exist, skipping\nDROP TABLE\nCREATE TABLE fb1 (id int PRIMARY KEY, v vector(4));\nCREATE TABLE\nINSERT INTO fb1 SELECT g, ARRAY[g % 17, g % 13, g % 11, g % 7]::real[]::vector FROM generate_series(1, 500) g;\nINSERT 0 500\nCREATE INDEX fb1_v ON fb1 USING ybhnsw (v vector_l2_ops);\nCREATE INDEX\n-- Baseline: search should work, returning 3 rows\nSELECT 'BASELINE_SEARCH' AS step, id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n      step       | id  \n-----------------+-----\n BASELINE_SEARCH |   1\n BASELINE_SEARCH | 442\n BASELINE_SEARCH |   2\n(3 rows)\n\n-- Check atttypmod before ALTER (should be 8 = 4 dims encoded as N+4)\nSELECT 'BEFORE_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n          step          | atttypmod \n------------------------+-----------\n BEFORE_ALTER_atttypmod |         4\n(1 row)\n\n-- The problematic ALTER: drops dimensions\nALTER TABLE fb1 ALTER COLUMN v TYPE vector;\nALTER TABLE\n-- Check atttypmod after ALTER (BUG: becomes -1 instead of refusing or keeping 4)\nSELECT 'AFTER_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n         step          | atttypmod \n-----------------------+-----------\n AFTER_ALTER_atttypmod |        -1\n(1 row)\n\n-- Check index column atttypmod\nSELECT 'INDEX_atttypmod' AS step, atttypmod\n... [651 characters cut] ...\n/home/daytona/w/sql/36753-a1.sql:29: ERROR:  different vector dimensions -1 and 4\n-- BUG INDICATOR 2: Wrong-size vectors are accepted (should be refused)\nINSERT INTO fb1 VALUES (1001, '[1,2,3,4,5,6,7,8]');\nINSERT 0 1\nINSERT INTO fb1 VALUES (1002, '[1,2]');\nINSERT 0 1\nINSERT INTO fb1 VALUES (1003, '[9]');\nINSERT 0 1\n-- Check if wrong-size rows got in\nSELECT 'WRONG_SIZE_ROWS' AS step, count(*) AS cnt FROM fb1 WHERE id IN (1001, 1002, 1003);\n      step       | cnt \n-----------------+-----\n WRONG_SIZE_ROWS |   3\n(1 row)\n\n-- Summary:\n-- BUG: POST_ALTER_SEARCH errors with 'different vector dimensions -1 and N' AND/OR wrong-size inserts succeed (cnt=3)\n-- OK: ALTER is refused OR search keeps working AND wrong-size inserts fail\nHARNESS_META release=2025.2.8.1 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s3",
-     "script_sha": "757c563b98e5"
-    },
-    "2025.2.9.0": {
-     "verdict": "OK",
-     "secs": 2,
-     "excerpt": "-- Repro for issue #36753: ALTER COLUMN ... TYPE vector drops dimensions causing search failures\nCREATE EXTENSION IF NOT EXISTS vector;\nCREATE EXTENSION\nDROP TABLE IF EXISTS fb1;\nysqlsh:/home/daytona/w/sql/36753-a1.sql:5: NOTICE:  table \"fb1\" does not exist, skipping\nDROP TABLE\nCREATE TABLE fb1 (id int PRIMARY KEY, v vector(4));\nCREATE TABLE\nINSERT INTO fb1 SELECT g, ARRAY[g % 17, g % 13, g % 11, g % 7]::real[]::vector FROM generate_series(1, 500) g;\nINSERT 0 500\nCREATE INDEX fb1_v ON fb1 USING ybhnsw (v vector_l2_ops);\nCREATE INDEX\n-- Baseline: search should work, returning 3 rows\nSELECT 'BASELINE_SEARCH' AS step, id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n      step       | id  \n-----------------+-----\n BASELINE_SEARCH |   1\n BASELINE_SEARCH | 442\n BASELINE_SEARCH |   2\n(3 rows)\n\n-- Check atttypmod before ALTER (should be 8 = 4 dims encoded as N+4)\nSELECT 'BEFORE_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n          step          | atttypmod \n------------------------+-----------\n BEFORE_ALTER_atttypmod |         4\n(1 row)\n\n-- The problematic ALTER: drops dimensions\nALTER TABLE fb1 ALTER COLUMN v TYPE vector;\nysqlsh:/home/daytona/w/sql/36753-a1.sql:17: ERROR:  cannot alter type of a column used by a vector index\nDETAIL:  index fb1_v depends on column \"v\"\nHINT:  Drop the index first, or add a new column with the new type.\n-- Check atttypmod after ALTER (BUG: becomes -1 instead of refusing or keeping 4)\nSELECT 'AFTER_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND at\n... [1113 characters cut] ...\nsh:/home/daytona/w/sql/36753-a1.sql:32: ERROR:  expected 4 dimensions, not 8\nINSERT INTO fb1 VALUES (1002, '[1,2]');\nysqlsh:/home/daytona/w/sql/36753-a1.sql:33: ERROR:  expected 4 dimensions, not 2\nINSERT INTO fb1 VALUES (1003, '[9]');\nysqlsh:/home/daytona/w/sql/36753-a1.sql:34: ERROR:  expected 4 dimensions, not 1\n-- Check if wrong-size rows got in\nSELECT 'WRONG_SIZE_ROWS' AS step, count(*) AS cnt FROM fb1 WHERE id IN (1001, 1002, 1003);\n      step       | cnt \n-----------------+-----\n WRONG_SIZE_ROWS |   0\n(1 row)\n\n-- Summary:\n-- BUG: POST_ALTER_SEARCH errors with 'different vector dimensions -1 and N' AND/OR wrong-size inserts succeed (cnt=3)\n-- OK: ALTER is refused OR search keeps working AND wrong-size inserts fail\nHARNESS_META release=2025.2.9.0 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s3",
-     "script_sha": "757c563b98e5"
-    },
-    "2026.1.3.2": {
-     "verdict": "BUG",
-     "secs": 2,
-     "excerpt": "-- Repro for issue #36753: ALTER COLUMN ... TYPE vector drops dimensions causing search failures\nCREATE EXTENSION IF NOT EXISTS vector;\nCREATE EXTENSION\nDROP TABLE IF EXISTS fb1;\nysqlsh:/home/daytona/w/sql/36753-a1.sql:5: NOTICE:  table \"fb1\" does not exist, skipping\nDROP TABLE\nCREATE TABLE fb1 (id int PRIMARY KEY, v vector(4));\nCREATE TABLE\nINSERT INTO fb1 SELECT g, ARRAY[g % 17, g % 13, g % 11, g % 7]::real[]::vector FROM generate_series(1, 500) g;\nINSERT 0 500\nCREATE INDEX fb1_v ON fb1 USING ybhnsw (v vector_l2_ops);\nCREATE INDEX\n-- Baseline: search should work, returning 3 rows\nSELECT 'BASELINE_SEARCH' AS step, id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n      step       | id  \n-----------------+-----\n BASELINE_SEARCH |   1\n BASELINE_SEARCH | 442\n BASELINE_SEARCH |   2\n(3 rows)\n\n-- Check atttypmod before ALTER (should be 8 = 4 dims encoded as N+4)\nSELECT 'BEFORE_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n          step          | atttypmod \n------------------------+-----------\n BEFORE_ALTER_atttypmod |         4\n(1 row)\n\n-- The problematic ALTER: drops dimensions\nALTER TABLE fb1 ALTER COLUMN v TYPE vector;\nALTER TABLE\n-- Check atttypmod after ALTER (BUG: becomes -1 instead of refusing or keeping 4)\nSELECT 'AFTER_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n         step          | atttypmod \n-----------------------+-----------\n AFTER_ALTER_atttypmod |        -1\n(1 row)\n\n-- Check index column atttypmod\nSELECT 'INDEX_atttypmod' AS step, atttypmod\n... [651 characters cut] ...\n/home/daytona/w/sql/36753-a1.sql:29: ERROR:  different vector dimensions -1 and 4\n-- BUG INDICATOR 2: Wrong-size vectors are accepted (should be refused)\nINSERT INTO fb1 VALUES (1001, '[1,2,3,4,5,6,7,8]');\nINSERT 0 1\nINSERT INTO fb1 VALUES (1002, '[1,2]');\nINSERT 0 1\nINSERT INTO fb1 VALUES (1003, '[9]');\nINSERT 0 1\n-- Check if wrong-size rows got in\nSELECT 'WRONG_SIZE_ROWS' AS step, count(*) AS cnt FROM fb1 WHERE id IN (1001, 1002, 1003);\n      step       | cnt \n-----------------+-----\n WRONG_SIZE_ROWS |   3\n(1 row)\n\n-- Summary:\n-- BUG: POST_ALTER_SEARCH errors with 'different vector dimensions -1 and N' AND/OR wrong-size inserts succeed (cnt=3)\n-- OK: ALTER is refused OR search keeps working AND wrong-size inserts fail\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s3",
-     "script_sha": "757c563b98e5"
-    }
-   },
-   "release_notes": [
-    {
-     "release": "2025.2.8.1",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:167 (fixed in 2025.2.9.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.9.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2025.2.9.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:167 (fixed in 2025.2.9.0, Bug fixes)"
-    }
-   ],
    "proven": {
+    "2025.2.8.0": "BUG",
     "2025.2.8.1": "BUG",
     "2025.2.9.0": "OK",
     "2026.1.3.2": "BUG"
-   }
+   },
+   "script": "-- Repro for issue #36753: ALTER COLUMN ... TYPE vector drops dimensions causing search failures\n\nCREATE EXTENSION IF NOT EXISTS vector;\n\nDROP TABLE IF EXISTS fb1;\nCREATE TABLE fb1 (id int PRIMARY KEY, v vector(4));\nINSERT INTO fb1 SELECT g, ARRAY[g % 17, g % 13, g % 11, g % 7]::real[]::vector FROM generate_series(1, 500) g;\nCREATE INDEX fb1_v ON fb1 USING ybhnsw (v vector_l2_ops);\n\n-- Baseline: search should work, returning 3 rows\nSELECT 'BASELINE_SEARCH' AS step, id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n\n-- Check atttypmod before ALTER (should be 8 = 4 dims encoded as N+4)\nSELECT 'BEFORE_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n\n-- The problematic ALTER: drops dimensions\nALTER TABLE fb1 ALTER COLUMN v TYPE vector;\n\n-- Check atttypmod after ALTER (BUG: becomes -1 instead of refusing or keeping 4)\nSELECT 'AFTER_ALTER_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1'::regclass AND attname = 'v';\n\n-- Check index column atttypmod\nSELECT 'INDEX_atttypmod' AS step, atttypmod FROM pg_attribute WHERE attrelid = 'fb1_v'::regclass;\n\n-- Show query plan (should still use index)\nEXPLAIN (COSTS OFF) SELECT id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n\n-- BUG INDICATOR 1: Search through index fails with 'different vector dimensions -1 and 4'\nSELECT 'POST_ALTER_SEARCH' AS step, id FROM fb1 ORDER BY v <-> '[1,1,1,1]' LIMIT 3;\n\n-- BUG INDICATOR 2: Wrong-size vectors are accepted (should be refused)\nINSERT INTO fb1 VALUES (1001, '[1,2,3,4,5,6,7,8]');\nINSERT INTO fb1 VALUES (1002, '[1,2]');\nINSERT INTO fb1 VALUES (1003, '[9]');\n\n-- Check if wrong-size rows got in\nSELECT 'WRONG_SIZE_ROWS' AS step, count(*) AS cnt FROM fb1 WHERE id IN (1001, 1002, 1003);\n\n-- Summary:\n-- BUG: POST_ALTER_SEARCH errors with 'different vector dimensions -1 and N' AND/OR wrong-size inserts succeed (cnt=3)\n-- OK: ALTER is refused OR search keeps working AND wrong-size inserts fail\n",
+   "attempts": 1,
+   "signature": "BUG if: (1) 'ERROR: different vector dimensions -1 and 4' appears after POST_ALTER_SEARCH, OR (2) WRONG_SIZE_ROWS count=3 (wrong-size vectors accepted into index after ALTER dropped dimensions). OK if ALTER itself errors out preventing the problem, or if search works and wrong-size inserts are rejected.",
+   "script_sha": "757c563b98e5",
+   "release_notes": [
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:167 (fixed in 2025.2.9.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.9.0, rule: released-after-createdAt-180d",
+     "release": "2025.2.8.1"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:167 (fixed in 2025.2.9.0, Bug fixes)",
+     "release": "2025.2.9.0"
+    }
+   ],
+   "ran_as_intended": true
   },
   "37376": {
    "issue": 37376,

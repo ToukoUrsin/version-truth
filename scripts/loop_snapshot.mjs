@@ -16,7 +16,8 @@ const cnt = (a, f) => a.reduce((o, x) => (o[f(x)] = (o[f(x)] || 0) + 1, o), {});
 const ids = filled.map(j => j.result.learning).filter(Boolean);
 const lstate = Object.fromEntries((await q('select memory_id::text id, state, superseded_by from vt_learnings where memory_id::text = any($1)', [ids])).rows.map(r => [r.id, r]));
 const settled = filled.filter(j => ['BUG', 'OK'].includes(j.result.verdict));
-const out = { at: new Date().toISOString(), worker: 'tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs',
+const now = new Date();
+const out = { at: now.toISOString(), at_text: now.toISOString().slice(0, 16).replace('T', ' ') + ' UTC', worker: 'tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs',
   worker_starts: starts.filter(s => s.action === 'worker_start').length, worker_start_failures: starts.filter(s => s.action !== 'worker_start').length,
   first_worker_start: starts[0]?.at || null,
   jobs_run_by_worker: filled.length, verdicts: cnt(filled, j => j.result.verdict),
