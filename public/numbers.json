@@ -1,6 +1,6 @@
 {
- "commit": "f221d601791f3dcbb6ed751485c2525ec35d0a2d",
- "measured_at": "2026-12-12T09:45Z",
+ "commit": "466c8978295340cb0ceb11ef6268bb175e5c9055",
+ "measured_at": "2026-12-12T10:53Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -54,9 +54,9 @@
   "issues_run": 278,
   "issues_without_control": 42,
   "issues_with_proof": 133,
-  "proven_pairs": 619,
-  "runs": 1200,
-  "releases_run": 103
+  "proven_pairs": 624,
+  "runs": 1207,
+  "releases_run": 104
  },
  "selfcheck": {
   "proven_runs_with_selfcheck": 30,
@@ -192,6 +192,46 @@
   },
   "source": "eval/first-vs-repeat.json"
  },
+ "match": {
+  "what": "eval/prereg-match.md",
+  "run_at": "2026-12-12T10:43:19.891Z",
+  "conversation": "cd521490f0bf4afe812ab1b0e9ad1634",
+  "n": 153,
+  "learned_issues": 175,
+  "dropped": 22,
+  "hit5_meko": 115,
+  "hit5_keyword": 107,
+  "hit1_meko": 87,
+  "hit1_keyword": 75,
+  "hit10_product": 128,
+  "diff_pts": 5.2,
+  "ci": [
+   -2,
+   12.4
+  ],
+  "meko_errors": 0,
+  "meko_ms_median": 911,
+  "hit5_meko_acc": 0.7516,
+  "hit5_keyword_acc": 0.6993,
+  "hit1_meko_acc": 0.5686,
+  "hit1_keyword_acc": 0.4902,
+  "hit10_product_acc": 0.8366,
+  "hit1_diff_pts": 7.8,
+  "source": "eval/match/result.json",
+  "prereg": "eval/prereg-match.md"
+ },
+ "blind": {
+  "what": "eval/prereg-blind.md",
+  "calls": 303,
+  "pairs_bug_or_ok": 548,
+  "same": 531,
+  "agreement": 0.969,
+  "bug_to_ok": 2,
+  "ok_to_bug": 1,
+  "to_na_unclear_missing": 14,
+  "source": "eval/blind/rows.jsonl",
+  "prereg": "eval/prereg-blind.md"
+ },
  "lessons": {
   "made_from": "first attempts that did not run as intended, prover batches corpus/s0-s3, corpus/demo and queue batches; the 90 issues of the headline test (baseline + hybrid) excluded",
   "n_failures": 93,
@@ -250,43 +290,44 @@
   "verdict": "Neither test shows a gain, so provers do not read the lessons by default. What does carry over between agents is the proofs themselves: an approved Learning answers the next agent with no new run (see \"With and without Meko\")."
  },
  "curation": {
-  "at": "2026-12-12T09:45:59.466Z",
+  "at": "2026-12-12T10:53:02.228Z",
   "current_learnings": 175,
-  "promoted": 30,
-  "promoted_by_checker": 28,
+  "promoted": 33,
+  "promoted_by_checker": 31,
   "promoted_on_curator_page": 2,
-  "private_waiting": 145,
+  "private_waiting": 142,
   "rejected": 0,
   "lessons": 18,
   "lessons_promoted": 18
  },
  "loop": {
-  "at": "2026-12-12T09:45:58.110Z",
-  "at_text": "2026-12-12 09:45 UTC",
+  "at": "2026-12-12T10:53:00.955Z",
+  "at_text": "2026-12-12 10:53 UTC",
   "worker": "tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs",
-  "worker_starts": 4,
+  "worker_starts": 6,
   "worker_start_failures": 0,
   "first_worker_start": "2026-12-12T05:17:03.885Z",
-  "jobs_run_by_worker": 28,
+  "jobs_run_by_worker": 35,
   "verdicts": {
-   "BUG": 18,
-   "UNCLEAR": 3,
-   "OK": 7
+   "BUG": 23,
+   "UNCLEAR": 4,
+   "OK": 7,
+   "NA": 1
   },
-  "settled": 25,
-  "learnings_written": 23,
-  "promoted_by_checker": 17,
-  "learnings_promoted_now": 19,
+  "settled": 30,
+  "learnings_written": 28,
+  "promoted_by_checker": 22,
+  "learnings_promoted_now": 24,
   "could_not_run": {
    "failed: release download failed": 1,
    "failed: release failed to boot": 3,
    "cannot: no repro script for this issue yet": 5
   },
-  "still_queued": 0,
+  "still_queued": 1,
   "running": 0,
   "claim_to_result_minutes_median": 4.5,
-  "proofs_pulled_back": 22,
-  "not_settled": 3,
+  "proofs_pulled_back": 27,
+  "not_settled": 5,
   "could_not_run_n": 9,
   "source": "eval/loop.json"
  },

@@ -46,4 +46,16 @@ for x in cases:
     pv = P.get(str(x['issue']), {}).get('proven', {})
     if x['release'] in pv and set(pv.values()) == {'BUG', 'OK'}: n += 1; c += (pv[x['release']] == 'BUG') == (x['label'] == 'present')
 show('proven with a control: right / n', '%d/%d' % (N['control_rule']['after']['correct'], N['control_rule']['after']['n']), '%d/%d' % (c, n))
+# 5. report matching (eval/prereg-match.md): Meko memory_search vs keyword, rows in eval/match/rows.jsonl
+MR = [json.loads(l) for l in open(os.path.join(R, 'eval/match/rows.jsonl'))]
+show('matching: queries', N['match']['n'], len(MR))
+show('matching: Meko right issue in top 5', N['match']['hit5_meko'], sum(r['issue'] in r['meko'][:5] for r in MR))
+show('matching: keyword right issue in top 5', N['match']['hit5_keyword'], sum(r['issue'] in r['keyword'][:5] for r in MR))
+show('matching: live path right issue in top 10', N['match']['hit10_product'], sum(r['issue'] in r['product'][:10] for r in MR))
+
+# 6. blind re-judge (eval/prereg-blind.md): same verdict with every release name hidden
+BR = [json.loads(l) for l in open(os.path.join(R, 'eval/blind/rows.jsonl'))]; BD = [r for r in BR if r['orig'] in ('BUG', 'OK')]
+show('blind: BUG/OK verdicts', N['blind']['pairs_bug_or_ok'], len(BD))
+show('blind: same verdict', N['blind']['same'], sum(r['orig'] == r['blind'] for r in BD))
+
 print('all recounts match' if not bad else '%d recounts differ' % bad); sys.exit(1 if bad else 0)

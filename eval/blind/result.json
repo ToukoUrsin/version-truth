@@ -1,0 +1,10 @@
+{
+ "what": "eval/prereg-blind.md",
+ "calls": 303,
+ "pairs_bug_or_ok": 548,
+ "same": 531,
+ "agreement": 0.969,
+ "bug_to_ok": 2,
+ "ok_to_bug": 1,
+ "to_na_unclear_missing": 14
+}

@@ -56,6 +56,8 @@ out = {
     'proven_n': len(keep), 'proven_correct': sum(1 for x in keep if x['with_meko'] == x['label']), 'dropped': [[x['issue'], x['release']] for x in M['rows'] if x not in keep]})(
     [x for x in M['rows'] if str(x['issue']) in P and x['release'] in P[str(x['issue'])]['proven']]))(json.load(open(R + '/eval/meko-with-without.json'))),
   'first_vs_repeat': (lambda X: {k: X[k] for k in ('n_issues', 'n_pairs', 'first_time', 'repeat')} | {'source': 'eval/first-vs-repeat.json'})(json.load(open(R + '/eval/first-vs-repeat.json'))),
+  'match': (lambda M: {k: v for k, v in M.items() if k != 'dropped_why'} | {'hit5_meko_acc': round(M['hit5_meko'] / M['n'], 4), 'hit5_keyword_acc': round(M['hit5_keyword'] / M['n'], 4), 'hit1_meko_acc': round(M['hit1_meko'] / M['n'], 4), 'hit1_keyword_acc': round(M['hit1_keyword'] / M['n'], 4), 'hit10_product_acc': round(M['hit10_product'] / M['n'], 4), 'hit1_diff_pts': round((M['hit1_meko'] - M['hit1_keyword']) / M['n'] * 100, 1), 'source': 'eval/match/result.json', 'prereg': 'eval/prereg-match.md'})(json.load(open(R + '/eval/match/result.json'))),
+  'blind': json.load(open(R + '/eval/blind/result.json')) | {'source': 'eval/blind/rows.jsonl', 'prereg': 'eval/prereg-blind.md'},
   'lessons': json.load(open(R + '/eval/lessons.json')) if os.path.exists(R + '/eval/lessons.json') else None,
   'curation': json.load(open(R + '/eval/curation.json')) if os.path.exists(R + '/eval/curation.json') else None,
   'loop': (lambda L: {k: v for k, v in L.items() if k != 'runs'} | {'not_settled': L['jobs_run_by_worker'] - L['settled'], 'could_not_run_n': sum(L['could_not_run'].values()), 'source': 'eval/loop.json'})(json.load(open(R + '/eval/loop.json'))) if os.path.exists(R + '/eval/loop.json') else None,

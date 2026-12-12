@@ -1,0 +1,110 @@
+{
+ "what": "eval/prereg-match.md",
+ "run_at": "2026-12-12T10:43:19.891Z",
+ "conversation": "cd521490f0bf4afe812ab1b0e9ad1634",
+ "n": 153,
+ "learned_issues": 175,
+ "dropped": 22,
+ "dropped_why": [
+  {
+   "n": 1002,
+   "why": "no release-note case"
+  },
+  {
+   "n": 18785,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 20302,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 20914,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 22472,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 22473,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 24692,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 24784,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 25078,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 25080,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 25521,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 26311,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 26358,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 29056,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 30565,
+   "why": "line lists 4 issues"
+  },
+  {
+   "n": 32132,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 34610,
+   "why": "line lists 3 issues"
+  },
+  {
+   "n": 34829,
+   "why": "line lists 3 issues"
+  },
+  {
+   "n": 35048,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 35476,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 36130,
+   "why": "line lists 2 issues"
+  },
+  {
+   "n": 40820,
+   "why": "no release-note case"
+  }
+ ],
+ "hit5_meko": 115,
+ "hit5_keyword": 107,
+ "hit1_meko": 87,
+ "hit1_keyword": 75,
+ "hit10_product": 128,
+ "diff_pts": 5.2,
+ "ci": [
+  -2,
+  12.4
+ ],
+ "meko_errors": 0,
+ "meko_ms_median": 911
+}

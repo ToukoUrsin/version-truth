@@ -1,29 +1,30 @@
 {
- "at": "2026-12-12T09:45:58.110Z",
- "at_text": "2026-12-12 09:45 UTC",
+ "at": "2026-12-12T10:53:00.955Z",
+ "at_text": "2026-12-12 10:53 UTC",
  "worker": "tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs",
- "worker_starts": 4,
+ "worker_starts": 6,
  "worker_start_failures": 0,
  "first_worker_start": "2026-12-12T05:17:03.885Z",
- "jobs_run_by_worker": 28,
+ "jobs_run_by_worker": 35,
  "verdicts": {
-  "BUG": 18,
-  "UNCLEAR": 3,
-  "OK": 7
+  "BUG": 23,
+  "UNCLEAR": 4,
+  "OK": 7,
+  "NA": 1
  },
- "settled": 25,
- "learnings_written": 23,
- "promoted_by_checker": 17,
- "learnings_promoted_now": 19,
+ "settled": 30,
+ "learnings_written": 28,
+ "promoted_by_checker": 22,
+ "learnings_promoted_now": 24,
  "could_not_run": {
   "failed: release download failed": 1,
   "failed: release failed to boot": 3,
   "cannot: no repro script for this issue yet": 5
  },
- "still_queued": 0,
+ "still_queued": 1,
  "running": 0,
  "claim_to_result_minutes_median": 4.5,
- "proofs_pulled_back": 22,
+ "proofs_pulled_back": 27,
  "runs": [
   {
    "job": 39,
@@ -275,6 +276,69 @@
    "verdict": "BUG",
    "secs": 2,
    "learning": "7d76e7e4-cb3a-4f82-aaed-cad6f7421649",
+   "approved": true
+  },
+  {
+   "job": 87,
+   "issue": 34985,
+   "release": "2025.2.8.0",
+   "verdict": "BUG",
+   "secs": 7,
+   "learning": "ecd0e7a6-d75d-4ab9-9438-c8279e768819",
+   "approved": true
+  },
+  {
+   "job": 88,
+   "issue": 32733,
+   "release": "2025.2.5.2",
+   "verdict": "UNCLEAR",
+   "secs": 5,
+   "learning": null,
+   "approved": false
+  },
+  {
+   "job": 89,
+   "issue": 34009,
+   "release": "2026.1.1.0",
+   "verdict": "BUG",
+   "secs": 18,
+   "learning": "518bf2dd-da93-40ba-9a97-96cdd2ac7a83",
+   "approved": true
+  },
+  {
+   "job": 90,
+   "issue": 29079,
+   "release": "2025.2.3.0",
+   "verdict": "BUG",
+   "secs": 4,
+   "learning": "a448b24d-986f-499e-b4a4-ebb5c749e982",
+   "approved": true
+  },
+  {
+   "job": 91,
+   "issue": 35048,
+   "release": "2.20.7.1",
+   "verdict": "NA",
+   "secs": 2,
+   "learning": null,
+   "approved": false
+  },
+  {
+   "job": 92,
+   "issue": 33699,
+   "release": "2025.2.3.1",
+   "verdict": "BUG",
+   "secs": 2,
+   "learning": "7bd22e28-08de-4bd0-89ee-5890dea4a034",
+   "approved": true
+  },
+  {
+   "job": 93,
+   "issue": 29685,
+   "release": "2025.1.2.0",
+   "verdict": "BUG",
+   "secs": 6,
+   "learning": "ab651f14-8323-4d8e-a53b-bd8305473c5f",
    "approved": true
   }
  ]
