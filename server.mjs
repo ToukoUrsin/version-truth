@@ -110,6 +110,7 @@ http.createServer(async (req, res) => {
         }
         // the session settings the recorded run's script used (from the proof), shown as "Ran with"
         if (pf && d.outcome === 'PROVEN' && !d.script_note && !d.settings) d.settings = X.pr.settingsOf(pf.script);
+        if (d.outcome === 'PROVEN' && d.settings && !d.conditions) d.conditions = X.pr.conditionsOf(d.settings);
       } catch (e) { console.error('default.json', e.message); }
       return send(res, 200, d);
     }

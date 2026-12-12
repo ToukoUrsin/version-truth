@@ -41,7 +41,7 @@ $('#examples').addEventListener('click', e => { const b = e.target.closest('butt
 $('#askForm').addEventListener('submit', e => { e.preventDefault(); run(); });
 // first screen: a real answer recorded from this app, so the result is visible before anyone types
 async function showDefault() {
-  try { const r = await (await fetch('/default.json')).json(); if ($('#answer').innerHTML) return; shownExample = true; $('#answer').innerHTML = shown = '<p class="recorded"><b>Example:</b> a real answer recorded ' + esc(String(r.recorded_at).slice(0, 10)) + ', not your question.' + (r.learning_recorded ? ' A newer run has since replaced its Learning (' + esc(r.learning_recorded.slice(0, 8)) + '), so the current one is shown.' : '') + ' <a href="/?issue=' + r.issue.issue + '&release=' + esc(r.release) + '" data-nav>Run it live</a> or ask your own.</p>' + card(r); scrollLogs($('#answer')); } catch {}
+  try { const r = await (await fetch('/default.json')).json(); if ($('#answer').innerHTML) return; shownExample = true; $('#answer').innerHTML = shown = '<div class="example"><p class="recorded"><b>Example:</b> a real answer recorded ' + esc(String(r.recorded_at).slice(0, 10)) + ', not your question.' + (r.learning_recorded ? ' A newer run has since replaced its Learning (' + esc(r.learning_recorded.slice(0, 8)) + '), so the current one is shown.' : '') + ' <a href="/?issue=' + r.issue.issue + '&release=' + esc(r.release) + '" data-nav>Run it live</a> or ask your own.</p>' + card(r) + '</div>'; scrollLogs($('#answer')); } catch {}
 }
 // a new ask supersedes the one still waiting: its request is aborted and its answer never lands
 let pending = null, shown = '', shownExample = false;
@@ -85,8 +85,10 @@ function card(r) {
   const title = iss?.title ? '<a href="' + esc(iss.url) + '" target="_blank" rel="noopener">#' + n + ' ' + esc(iss.title) + '</a>' : n ? '#' + n : 'your pasted report';
   let verdict, sub;
   if (r.outcome === 'PROVEN') {
-    verdict = r.verdict === 'BUG' ? 'Bug present in <span class="rel">' + esc(r.release) + '</span>' : 'Not in <span class="rel">' + esc(r.release) + '</span>: the bug is gone there';
-    sub = 'A script built from the reporter\'s SQL ran on the real ' + esc(r.release) + ' build and the bug ' + (r.verdict === 'BUG' ? 'showed' : 'did not show') + '.';
+    // a run with non-default settings proves the verdict only with them, so the headline names them
+    const cs = r.conditions || [], withC = cs.length === 1 ? ' <span class="cond">with <code>' + esc(cs[0]) + '</code></span>' : cs.length > 1 ? ' <span class="cond">with ' + cs.length + ' non-default settings</span>' : '';
+    verdict = r.verdict === 'BUG' ? 'Bug present in <span class="rel">' + esc(r.release) + '</span>' + withC : 'Not in <span class="rel">' + esc(r.release) + '</span>' + withC + ': the bug is gone there';
+    sub = (cs.length > 1 ? '<ul class="conds">' + cs.map(c => '<li><code>' + esc(c) + '</code></li>').join('') + '</ul>' : '') + 'A script built from the reporter\'s SQL ran on the real ' + esc(r.release) + ' build and the bug ' + (r.verdict === 'BUG' ? 'showed' : 'did not show') + '.';
     if (r.learning?.state === 'private') sub += '<br><span class="tag private">not yet approved</span> <span class="hint">The run is real, but no curator has approved this Learning, so the team agent will not use it yet.</span>';
   } else {
     const w = r.verdict === 'present' ? 'probably present in' : r.verdict === 'absent' ? 'probably not in' : 'no answer for';
@@ -261,20 +263,25 @@ async function renderLessons() {
 let teamPending = null;
 $('#teamAsk').addEventListener('submit', async e => {
   e.preventDefault(); $('#tqErr').textContent = '';
-  const qv = $('#tq').value.trim(); if (!qv) { $('#tqErr').textContent = 'Ask something, for example: is #24819 in 2024.1.5.0?'; return; }
+  // an empty question keeps the last answer, marked as the previous one (as on the Ask page)
+  const qv = $('#tq').value.trim(); if (!qv) { const prev = $('#tqOut .tqa'); if (prev && !prev.querySelector('.prevq')) prev.insertAdjacentHTML('afterbegin', '<p class="prevq"><b>Previous answer</b>, to: ' + esc(prev.dataset.q) + '</p>'); $('#tqErr').textContent = 'Ask something, for example: is #24819 in 2024.1.5.0?' + (prev ? ' Your last answer stays below.' : ''); $('#tq').focus(); return; }
   teamPending?.abort(); const ctl = teamPending = new AbortController(), slow = setTimeout(() => ctl.abort(), 40e3);
   $('#tqOut').innerHTML = '<div class="spinner"><i></i>The team agent is reading Collective Memory...</div>';
   try {
     const r = await api('/api/team-ask', { question: qv }, ctl.signal); if (teamPending !== ctl) return;
     const cls = r.outcome === 'PROVEN' ? (r.verdict === 'BUG' ? 'BUG' : 'OK') : 'none';
-    $('#tqOut').innerHTML = '<div class="tqa ' + cls + '"><span class="stamp ' + (r.outcome === 'PROVEN' ? 'PROVEN' : 'UNPROVEN') + '">' + esc(r.outcome.replace(/_/g, ' ')) + '</span><p class="tqtext">' + esc(r.answer) + '</p>' +
-      (r.found?.length ? '<p class="hint">' + r.found.slice(0, 3).map(f => '<a href="/issue/' + f.issue + '" data-nav>#' + f.issue + '</a>' + (f.score != null ? ' (score ' + Number(f.score).toFixed(2) + ')' : '')).join(' · ') + '</p>' : '') +
+    $('#tqOut').innerHTML = '<div class="tqa ' + cls + '" data-q="' + esc(qv) + '"><span class="stamp ' + (r.outcome === 'PROVEN' ? 'PROVEN' : 'UNPROVEN') + '">' + esc(r.outcome.replace(/_/g, ' ')) + '</span><p class="tqtext">' + esc(r.answer) + '</p>' +
+      (r.conditions?.length > 1 ? '<ul class="conds">' + r.conditions.map(c => '<li><code>' + esc(c) + '</code></li>').join('') + '</ul>' : '') +
+      // no issue number: the closest Learnings, each a button that asks again with its number (never a verdict)
+      (r.found?.length ? '<ol class="cands">' + r.found.slice(0, 3).map(f => '<li><button type="button" class="linkbtn" data-tq="' + esc('is #' + f.issue + ' in ' + (r.release || '') + (r.release ? '?' : '')) + '">#' + f.issue + (f.title ? ' ' + esc(f.title) : '') + '</button></li>').join('') + '</ol>' : '') +
       (r.learning ? '<p class="hint mono">from Learning ' + esc(r.learning.memory_id.slice(0, 8)) + ' in Collective Memory</p>' : '') +
       '<ol class="trace">' + r.trace.map(t => '<li><span class="who">team-agent</span><span class="what">' + esc(t.action) + (t.current != null ? ' <span class="hint">' + t.count + ' promoted Learnings, ' + t.current + ' current</span>' + (t.note ? '<span class="hint tnote">' + esc(t.note) + '</span>' : '') : t.count != null ? ' <span class="hint">' + t.count + ' Learnings</span>' : '') + (t.hits != null ? ' <span class="hint">' + t.hits + ' hits</span>' : '') + '</span><span class="ms">' + fmtMs(t.ms) + '</span></li>').join('') + '</ol>' +
       '<p class="hint">' + r.tokens + ' model tokens · ' + fmtMs(r.ms) + ' · Meko conversation ' + esc(String(r.conversation).slice(0, 8)) + '</p></div>';
   } catch (err) { if (teamPending !== ctl) return; $('#tqOut').innerHTML = ''; $('#tqErr').textContent = ctl.signal.aborted ? 'No answer within 40 s. Try again shortly.' : err.message; }
   finally { clearTimeout(slow); if (teamPending === ctl) teamPending = null; }
 });
+
+$('#tqOut').addEventListener('click', e => { const b = e.target.closest('button[data-tq]'); if (!b) return; $('#tq').value = b.dataset.tq; if (/\?$/.test(b.dataset.tq)) $('#teamAsk').requestSubmit(); else { $('#tq').focus(); $('#tqErr').textContent = 'Add your release, for example 2024.1.5.0.'; } });
 
 // ---------- numbers ----------
 function pct(x) { return (Math.round(x * 1000) / 10).toFixed(1) + '%'; }
