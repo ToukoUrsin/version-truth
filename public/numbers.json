@@ -1,6 +1,6 @@
 {
- "commit": "52ce446f47828a815cf55dba538e9c66ece975e3",
- "measured_at": "2026-12-12T17:47Z",
+ "commit": "2c90de516978be22ff36aa104ade99a74f62971a",
+ "measured_at": "2026-12-12T17:49Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -232,6 +232,16 @@
   "to_na_unclear_missing": 14,
   "source": "eval/blind/rows.jsonl",
   "prereg": "eval/prereg-blind.md"
+ },
+ "asked_again": {
+  "what": "live asks (vt_asks in AMP) for the same issue and release more than once; askers are mostly our own testers and reviewers",
+  "at": "2026-12-12T17:49:56.956Z",
+  "asks": 355,
+  "pairs": 235,
+  "asked_again": 53,
+  "first_unproven": 28,
+  "unproven_then_proven": 10,
+  "source": "eval/asked-again.json"
  },
  "outmatch": {
   "what": "leave-one-out: a run gets the verdict of builds with the same output (lib/outmatch.mjs), compared with its judged verdict",
