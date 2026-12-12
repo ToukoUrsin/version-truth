@@ -58,10 +58,11 @@ out = {
   'first_vs_repeat': (lambda X: {k: X[k] for k in ('n_issues', 'n_pairs', 'first_time', 'repeat')} | {'source': 'eval/first-vs-repeat.json'})(json.load(open(R + '/eval/first-vs-repeat.json'))),
   'match': (lambda M: {k: v for k, v in M.items() if k != 'dropped_why'} | {'hit5_meko_acc': round(M['hit5_meko'] / M['n'], 4), 'hit5_keyword_acc': round(M['hit5_keyword'] / M['n'], 4), 'hit1_meko_acc': round(M['hit1_meko'] / M['n'], 4), 'hit1_keyword_acc': round(M['hit1_keyword'] / M['n'], 4), 'hit10_product_acc': round(M['hit10_product'] / M['n'], 4), 'hit1_diff_pts': round((M['hit1_meko'] - M['hit1_keyword']) / M['n'] * 100, 1), 'source': 'eval/match/result.json', 'prereg': 'eval/prereg-match.md'})(json.load(open(R + '/eval/match/result.json'))),
   'blind': json.load(open(R + '/eval/blind/result.json')) | {'source': 'eval/blind/rows.jsonl', 'prereg': 'eval/prereg-blind.md'},
+  'outmatch': json.load(open(R + '/eval/outmatch.json')) | {'source': 'eval/outmatch.json'},
   'lessons': json.load(open(R + '/eval/lessons.json')) if os.path.exists(R + '/eval/lessons.json') else None,
   'curation': json.load(open(R + '/eval/curation.json')) if os.path.exists(R + '/eval/curation.json') else None,
   'loop': (lambda L: {k: v for k, v in L.items() if k != 'runs'} | {'not_settled': L['jobs_run_by_worker'] - L['settled'], 'could_not_run_n': sum(L['could_not_run'].values()), 'source': 'eval/loop.json'})(json.load(open(R + '/eval/loop.json'))) if os.path.exists(R + '/eval/loop.json') else None,
-  'fine': 'Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a capped relay.',
+  'fine': 'Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a relay with a hard spend cap; when the cap is reached, an UNPROVEN answer says there is no model guess (runs on the same release line can still decide it) and the job is still queued. Worker-loop runs whose output is identical to judged builds take their verdict with no model.',
 }
 json.dump(out, open(R + '/public/numbers.json', 'w'), indent=1)
 print(json.dumps(out['headline']), json.dumps(out['corpus']))

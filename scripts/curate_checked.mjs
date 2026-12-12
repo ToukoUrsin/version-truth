@@ -8,7 +8,10 @@ const max = +process.argv[2] || 10;
 const P = JSON.parse(fs.readFileSync(new URL('../data/proofs.json', import.meta.url))).proofs;
 const vk = v => v.split('.').map(Number);
 const cmp = (a, b) => { const x = vk(a), y = vk(b); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+import { norm } from '../lib/outmatch.mjs';
+function noConflict(p) { const seen = {}; for (const [r, v] of Object.entries(p.proven)) { const n = norm(p.runs[r]?.excerpt); if (n.length < 40) continue; if (seen[n] && seen[n] !== v) return false; seen[n] = v; } return true; }
 function clean(p) {
+  if (!noConflict(p)) return false;
   const pr = p.proven || {}; const rels = Object.keys(pr).sort(cmp);
   if (rels.length < 3) return false;
   const byLine = {}; for (const r of rels) (byLine[r.split('.').slice(0, 2).join('.')] ||= []).push(pr[r]);

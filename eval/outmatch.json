@@ -1,0 +1,18 @@
+{
+ "what": "leave-one-out: a run gets the verdict of builds with the same output (lib/outmatch.mjs), compared with its judged verdict",
+ "batch_runs": 698,
+ "batch_decided": 427,
+ "batch_agree": 427,
+ "loop_runs": 35,
+ "loop_decided": 20,
+ "loop_agree": 20,
+ "disagreements_now": 0,
+ "rejudged": [
+  {
+   "issue": 35565,
+   "release": "2025.2.7.0",
+   "now": "BUG",
+   "why": "same output as on 2025.2.8.0, 2025.2.8.1, 2026.1.3.2; first judged OK by gpt-6-luna: The DISTINCT and GROUP BY counts both equal the expected 26666: NOTICE:  OK: DISTINCT query returned correct count 26666"
+  }
+ ]
+}

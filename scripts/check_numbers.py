@@ -58,4 +58,7 @@ BR = [json.loads(l) for l in open(os.path.join(R, 'eval/blind/rows.jsonl'))]; BD
 show('blind: BUG/OK verdicts', N['blind']['pairs_bug_or_ok'], len(BD))
 show('blind: same verdict', N['blind']['same'], sum(r['orig'] == r['blind'] for r in BD))
 
+# 7. same output, same verdict
+OM = J('eval/outmatch.json'); show('outmatch: batch runs decided by identical output', N['outmatch']['batch_decided'], OM['batch_decided']); show('outmatch: of those, same verdict', N['outmatch']['batch_agree'], OM['batch_agree'])
+
 print('all recounts match' if not bad else '%d recounts differ' % bad); sys.exit(1 if bad else 0)
