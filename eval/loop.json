@@ -1,30 +1,30 @@
 {
- "at": "2026-12-12T18:29:50.124Z",
- "at_text": "2026-12-12 18:29 UTC",
+ "at": "2026-12-12T19:00:18.349Z",
+ "at_text": "2026-12-12 19:00 UTC",
  "worker": "tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs",
- "worker_starts": 9,
- "worker_start_failures": 0,
+ "worker_starts": 11,
+ "worker_start_failures": 4,
  "first_worker_start": "2026-12-12T05:17:03.885Z",
- "jobs_run_by_worker": 44,
+ "jobs_run_by_worker": 49,
  "verdicts": {
-  "BUG": 29,
-  "UNCLEAR": 5,
+  "BUG": 32,
+  "UNCLEAR": 7,
   "OK": 9,
   "NA": 1
  },
- "settled": 38,
- "learnings_written": 36,
- "promoted_by_checker": 30,
- "learnings_promoted_now": 32,
+ "settled": 41,
+ "learnings_written": 39,
+ "promoted_by_checker": 33,
+ "learnings_promoted_now": 35,
  "could_not_run": {
   "failed: release download failed": 1,
   "failed: release failed to boot": 3,
   "cannot: no repro script for this issue yet": 5
  },
- "still_queued": 3,
+ "still_queued": 0,
  "running": 0,
- "claim_to_result_minutes_median": 4.5,
- "proofs_pulled_back": 32,
+ "claim_to_result_minutes_median": 4.4,
+ "proofs_pulled_back": 34,
  "runs": [
   {
    "job": 39,
@@ -420,6 +420,51 @@
    "verdict": "BUG",
    "secs": 2,
    "learning": "2a05d1b2-53b2-4cd0-ba7e-c6f84303dc5b",
+   "approved": true
+  },
+  {
+   "job": 109,
+   "issue": 32473,
+   "release": "2024.2.4.0",
+   "verdict": "BUG",
+   "secs": 1,
+   "learning": "d0186baf-4c86-49be-8b26-ca33f6ba2770",
+   "approved": true
+  },
+  {
+   "job": 110,
+   "issue": 30104,
+   "release": "2025.1.0.0",
+   "verdict": "UNCLEAR",
+   "secs": 5,
+   "learning": null,
+   "approved": false
+  },
+  {
+   "job": 111,
+   "issue": 29685,
+   "release": "2024.1.6.0",
+   "verdict": "UNCLEAR",
+   "secs": 6,
+   "learning": null,
+   "approved": false
+  },
+  {
+   "job": 113,
+   "issue": 33699,
+   "release": "2025.2.1.0",
+   "verdict": "BUG",
+   "secs": 2,
+   "learning": "0b737267-5753-44de-9684-af455cdf8861",
+   "approved": true
+  },
+  {
+   "job": 114,
+   "issue": 35565,
+   "release": "2025.2.5.1",
+   "verdict": "BUG",
+   "secs": 10,
+   "learning": "7758aec0-eac5-4e02-b55c-9ff20c12425e",
    "approved": true
   }
  ]

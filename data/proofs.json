@@ -11472,6 +11472,18 @@
    "url": "https://github.com/yugabyte/yugabyte-db/issues/29685",
    "why": "The DO block clearly detected negative costs (cost=-107374161.xx) in 2024.2.6.1, 2025.1.2.2, and 2025.2.0.1; the fixed releases 2024.2.6.2, 2025.1.3.0, 2025.2.1.0, and reference 2026.1.3.2 all show positive costs only.",
    "runs": {
+    "2024.1.6.0": {
+     "secs": 6,
+     "batch": "queue/job-111",
+     "judge": {
+      "why": "no judge was available and the output matches no judged build; the output is kept",
+      "model": "none"
+     },
+     "excerpt": "-- Reproduce issue #29685: negative costs in new CBO leading to poor plan choice\n-- The bug causes negative costs when reltuples > 2147483583, leading to poor plan selection\nSET yb_enable_cbo = ON;\nysqlsh:/tmp/tmp.7Y4fYMKI1F/sql/111.sql:4: ERROR:  unrecognized configuration parameter \"yb_enable_cbo\"\nCREATE TABLE test (k1 INT, k2 INT);\nCREATE TABLE\nINSERT INTO test (SELECT s, s FROM generate_series(1, 10000) s);\nINSERT 0 10000\nCREATE INDEX test_idx ON test (k1 ASC) INCLUDE (k2);\nCREATE INDEX\nANALYZE test;\nysqlsh:/tmp/tmp.7Y4fYMKI1F/sql/111.sql:9: WARNING:  'analyze' is a beta feature!\nLINE 1: ANALYZE test;\n        ^\nHINT:  Set 'ysql_beta_features' yb-tserver gflag to true to suppress the warning for all beta features.\nANALYZE\n-- Artificially increase reltuples to simulate a large table (triggers integer overflow in costsize.c)\nSET yb_non_ddl_txn_for_sys_tables_allowed = ON;\nSET\nUPDATE pg_class SET reltuples = 2147483584 WHERE relname LIKE 'test%';\nUPDATE 2\n-- Capture the EXPLAIN output; on buggy versions the Index Scan cost is negative\n-- or the planner picks a worse plan\nEXPLAIN SELECT count(*) FROM test WHERE k2 = 1;\n                                QUERY PLAN                                 \n---------------------------------------------------------------------------\n Finalize Aggregate  (cost=225485783.04..225485783.05 rows=1 width=8)\n   ->  Seq Scan on test  (cost=0.00..220117073.92 rows=2147483648 width=0)\n         Storage Filter: (k2 = 1)\n         Partial Aggregate: true\n(4 rows)\n\n-- Self-check: look for negative cost in plan.\n-- We use a DO block to run EXPLAIN and che\n... [899 characters cut] ...\n: (k2 = 1)\n        Partial Aggregate: true\n\nDO\n-- Also check: on buggy versions, the index scan (which should be chosen for k2 filter)\n-- may have a negative cost causing it to be preferred or not preferred incorrectly.\n-- Print a summary line\nSELECT\n    CASE\n        WHEN COUNT(*) > 0 THEN 'BUG: negative cost detected'\n        ELSE 'OK: no negative cost'\n    END AS result\nFROM (\n    SELECT unnest(string_to_array(\n        (SELECT string_agg(plan_row, E'\\n') FROM\n            (SELECT * FROM pg_catalog.pg_class LIMIT 0) t,  -- dummy\n            LATERAL (VALUES ('placeholder')) v(plan_row)\n        ), E'\\n'\n    )) AS line\n) sub\nWHERE line ~ 'cost=-';\n        result        \n----------------------\n OK: no negative cost\n(1 row)\n\nHARNESS_META release=2024.1.6.0 rc=0 secs=6 alive_after=1 restarted=0\n",
+     "verdict": "UNCLEAR",
+     "asked_job": 111,
+     "script_sha": "e52e1feadb89"
+    },
     "2024.2.6.1": {
      "secs": 3,
      "batch": "up3/baseline",
@@ -12331,10 +12343,75 @@
    }
   },
   "30104": {
+   "url": "https://github.com/yugabyte/yugabyte-db/issues/30104",
+   "why": "yb_index_check raised ERROR on 2024.2.7.2, 2025.1.3.0, 2025.2.0.1 (spurious/missing row); returned cleanly on 2024.2.7.3, 2025.1.3.1, 2025.2.1.0 and reference 2026.1.3.2",
+   "runs": {
+    "2024.2.7.2": {
+     "secs": 6,
+     "batch": "up3/corpus/s1",
+     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j1\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j1\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j1\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1691 characters cut] ...\n error on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\nysqlsh:/home/daytona/w/sql/30104-a3.sql:43: ERROR:  index is missing some rows: expected 2, actual 1\nDETAIL:  index: 'tbug2_v1_idx'\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2024.2.7.2 rc=0 secs=6 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "c1dab40a0751"
+    },
+    "2024.2.7.3": {
+     "secs": 6,
+     "batch": "up3/corpus/s1",
+     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j1\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j1\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j1\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1500 characters cut] ...\nss);\n yb_index_check \n----------------\n \n(1 row)\n\nSELECT 'CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\n yb_index_check \n----------------\n \n(1 row)\n\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2024.2.7.3 rc=0 secs=6 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "c1dab40a0751"
+    },
+    "2025.1.0.0": {
+     "secs": 5,
+     "batch": "queue/job-110",
+     "judge": {
+      "why": "no judge was available and the output matches no judged build; the output is kept",
+      "model": "none"
+     },
+     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/tmp/tmp.7Y4fYMKI1F/sql/110.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/tmp/tmp.7Y4fYMKI1F/sql/110.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j1\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j1\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j1\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query in\n... [1687 characters cut] ...\no error on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\nysqlsh:/tmp/tmp.7Y4fYMKI1F/sql/110.sql:43: ERROR:  index is missing some rows: expected 2, actual 1\nDETAIL:  index: 'tbug2_v1_idx'\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2025.1.0.0 rc=0 secs=5 alive_after=1 restarted=0\n",
+     "verdict": "UNCLEAR",
+     "asked_job": 110,
+     "script_sha": "c1dab40a0751"
+    },
+    "2025.1.3.0": {
+     "secs": 2,
+     "batch": "up3/corpus/s1",
+     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j1\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j1\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j1\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1696 characters cut] ...\nr on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\nysqlsh:/home/daytona/w/sql/30104-a3.sql:43: ERROR:  index 'tbug2_v1_idx' is missing row corresponding to ybctid '\\x47c0c448800000022121'\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2025.1.3.0 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "c1dab40a0751"
+    },
+    "2025.1.3.1": {
+     "secs": 5,
+     "batch": "up3/corpus/s1",
+     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j1\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j1\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j1\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1500 characters cut] ...\nss);\n yb_index_check \n----------------\n \n(1 row)\n\nSELECT 'CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\n yb_index_check \n----------------\n \n(1 row)\n\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2025.1.3.1 rc=0 secs=5 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "c1dab40a0751"
+    },
+    "2025.2.0.1": {
+     "secs": 2,
+     "batch": "up3/corpus/s1",
+     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j2\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j2\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j2\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1696 characters cut] ...\nr on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\nysqlsh:/home/daytona/w/sql/30104-a3.sql:43: ERROR:  index 'tbug2_v1_idx' is missing row corresponding to ybctid '\\x47c0c448800000022121'\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2025.2.0.1 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "c1dab40a0751"
+    },
+    "2025.2.1.0": {
+     "secs": 3,
+     "batch": "up3/corpus/s1",
+     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j2\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j2\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j2\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1500 characters cut] ...\nss);\n yb_index_check \n----------------\n \n(1 row)\n\nSELECT 'CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\n yb_index_check \n----------------\n \n(1 row)\n\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2025.2.1.0 rc=0 secs=3 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "c1dab40a0751"
+    },
+    "2026.1.3.2": {
+     "secs": 18,
+     "batch": "up3/corpus/s1",
+     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j2\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j2\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j2\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1499 characters cut] ...\nass);\n yb_index_check \n----------------\n(0 rows)\n\nSELECT 'CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\n yb_index_check \n----------------\n(0 rows)\n\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=18 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "c1dab40a0751"
+    }
+   },
+   "batch": "up3/corpus/s1",
+   "filed": "2026-01-26T15:11:10Z",
    "issue": 30104,
    "title": "[YSQL] INSERT ... ON CONFLICT skips index writes for partial indexes on first query in backend",
-   "url": "https://github.com/yugabyte/yugabyte-db/issues/30104",
-   "filed": "2026-01-26T15:11:10Z",
    "closed": "2026-02-02T22:41:51Z",
    "labels": [
     "kind/bug",
@@ -12347,96 +12424,6 @@
     "2024.2.7.0_blocker",
     "2025.1.4_blocker"
    ],
-   "script": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nDROP TABLE IF EXISTS tbug2;\n\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\n\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\n\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\n\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query in this fresh backend that references tbug1\nINSERT INTO tbug1 VALUES (1, 1, 1, true) ON CONFLICT (k) DO UPDATE SET boolcol = false;\nSELECT 'Case1 after insert: k=1 boolcol should be false:', k, v1, boolcol FROM tbug1 WHERE k=1;\n\n-- Case 2: row 2 has boolcol=false; update sets boolcol=true\n-- Should ADD row to partial index\n-- This is the FIRST query in this fresh backend that references tbug2\nINSERT INTO tbug2 VALUES (2, 2, 2, false) ON CONFLICT (k) DO UPDATE SET boolcol = true;\nSELECT 'Case2 after insert: k=2 boolcol should be true:', k, v1, boolcol FROM tbug2 WHERE k=2;\n\n-- Check index consistency\n-- BUG: ERROR with 'spurious row' or 'missing row'\n-- OK: query returns no rows / no error\nSELECT 'CHECK tbug1_v1_idx (expect no error on OK, spurious row error on BUG):' AS label;\nSELECT yb_index_check('tbug1_v1_idx'::regclass);\n\nSELECT 'CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):' AS label;\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\n\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n",
-   "script_sha": "c1dab40a0751",
-   "signature": "yb_index_check raises ERROR 'index contains spurious row' or 'index is missing row' for tbug1_v1_idx or tbug2_v1_idx after INSERT ON CONFLICT as first query in fresh backend",
-   "attempts": 3,
-   "why": "yb_index_check raised ERROR on 2024.2.7.2, 2025.1.3.0, 2025.2.0.1 (spurious/missing row); returned cleanly on 2024.2.7.3, 2025.1.3.1, 2025.2.1.0 and reference 2026.1.3.2",
-   "ran_as_intended": true,
-   "batch": "up3/corpus/s1",
-   "runs": {
-    "2024.2.7.2": {
-     "verdict": "BUG",
-     "secs": 6,
-     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j1\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j1\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j1\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1691 characters cut] ...\n error on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\nysqlsh:/home/daytona/w/sql/30104-a3.sql:43: ERROR:  index is missing some rows: expected 2, actual 1\nDETAIL:  index: 'tbug2_v1_idx'\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2024.2.7.2 rc=0 secs=6 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s1",
-     "script_sha": "c1dab40a0751"
-    },
-    "2024.2.7.3": {
-     "verdict": "OK",
-     "secs": 6,
-     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j1\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j1\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j1\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1500 characters cut] ...\nss);\n yb_index_check \n----------------\n \n(1 row)\n\nSELECT 'CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\n yb_index_check \n----------------\n \n(1 row)\n\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2024.2.7.3 rc=0 secs=6 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s1",
-     "script_sha": "c1dab40a0751"
-    },
-    "2025.1.3.0": {
-     "verdict": "BUG",
-     "secs": 2,
-     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j1\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j1\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j1\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1696 characters cut] ...\nr on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\nysqlsh:/home/daytona/w/sql/30104-a3.sql:43: ERROR:  index 'tbug2_v1_idx' is missing row corresponding to ybctid '\\x47c0c448800000022121'\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2025.1.3.0 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s1",
-     "script_sha": "c1dab40a0751"
-    },
-    "2025.1.3.1": {
-     "verdict": "OK",
-     "secs": 5,
-     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j1\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j1\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j1\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1500 characters cut] ...\nss);\n yb_index_check \n----------------\n \n(1 row)\n\nSELECT 'CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\n yb_index_check \n----------------\n \n(1 row)\n\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2025.1.3.1 rc=0 secs=5 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s1",
-     "script_sha": "c1dab40a0751"
-    },
-    "2025.2.0.1": {
-     "verdict": "BUG",
-     "secs": 2,
-     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j2\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j2\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j2\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1696 characters cut] ...\nr on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\nysqlsh:/home/daytona/w/sql/30104-a3.sql:43: ERROR:  index 'tbug2_v1_idx' is missing row corresponding to ybctid '\\x47c0c448800000022121'\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2025.2.0.1 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s1",
-     "script_sha": "c1dab40a0751"
-    },
-    "2025.2.1.0": {
-     "verdict": "OK",
-     "secs": 3,
-     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j2\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j2\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j2\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1500 characters cut] ...\nss);\n yb_index_check \n----------------\n \n(1 row)\n\nSELECT 'CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\n yb_index_check \n----------------\n \n(1 row)\n\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2025.2.1.0 rc=0 secs=3 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s1",
-     "script_sha": "c1dab40a0751"
-    },
-    "2026.1.3.2": {
-     "verdict": "OK",
-     "secs": 18,
-     "excerpt": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:3: NOTICE:  table \"tbug1\" does not exist, skipping\nDROP TABLE\nDROP TABLE IF EXISTS tbug2;\nysqlsh:/home/daytona/w/sql/30104-a3.sql:4: NOTICE:  table \"tbug2\" does not exist, skipping\nDROP TABLE\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\nINSERT 0 1\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE TABLE\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nCREATE INDEX\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT 0 1\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\nINSERT 0 1\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n           setup_info           \n--------------------------------\n Setup complete, current db: j2\n(1 row)\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\nYou are now connected to database \"j2\" as user \"yugabyte\".\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n       reconnect_info        \n-----------------------------\n Reconnected, current db: j2\n(1 row)\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query \n... [1499 characters cut] ...\nass);\n yb_index_check \n----------------\n(0 rows)\n\nSELECT 'CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):' AS label;\n                                 label                                 \n-----------------------------------------------------------------------\n CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):\n(1 row)\n\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\n yb_index_check \n----------------\n(0 rows)\n\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n                       final_summary                       \n-----------------------------------------------------------\n DONE: BUG if yb_index_check errors above, OK if no errors\n(1 row)\n\nHARNESS_META release=2026.1.3.2 rc=0 secs=18 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s1",
-     "script_sha": "c1dab40a0751"
-    }
-   },
-   "release_notes": [
-    {
-     "release": "2024.2.7.2",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:367 (fixed in 2024.2.7.3, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.7.3, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2024.2.7.3",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:367 (fixed in 2024.2.7.3, Bug fixes)"
-    },
-    {
-     "release": "2025.1.3.0",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:161 (fixed in 2025.1.3.1, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.3.1, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2025.1.3.1",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:161 (fixed in 2025.1.3.1, Bug fixes)"
-    },
-    {
-     "release": "2025.2.0.1",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1542 (fixed in 2025.2.1.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.1.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2025.2.1.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1542 (fixed in 2025.2.1.0, Bug fixes)"
-    }
-   ],
    "proven": {
     "2024.2.7.2": "BUG",
     "2024.2.7.3": "OK",
@@ -12445,7 +12432,44 @@
     "2025.2.0.1": "BUG",
     "2025.2.1.0": "OK",
     "2026.1.3.2": "OK"
-   }
+   },
+   "script": "-- Bug 30104: INSERT ON CONFLICT skips index writes for partial indexes on first query\n-- Setup in initial connection\nDROP TABLE IF EXISTS tbug1;\nDROP TABLE IF EXISTS tbug2;\n\nCREATE TABLE tbug1 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE UNIQUE INDEX tbug1_v1_idx ON tbug1 (v1) WHERE boolcol = true;\nINSERT INTO tbug1 VALUES (1, 1, 1, true);\nINSERT INTO tbug1 VALUES (2, 2, 2, false);\n\nCREATE TABLE tbug2 (k INT PRIMARY KEY, v1 INT, v2 INT, boolcol BOOL);\nCREATE UNIQUE INDEX tbug2_v1_idx ON tbug2 (v1) WHERE boolcol = true;\nINSERT INTO tbug2 VALUES (1, 1, 1, true);\nINSERT INTO tbug2 VALUES (2, 2, 2, false);\n\nSELECT 'Setup complete, current db: ' || current_database() AS setup_info;\n\n-- Reconnect to SAME database to get a fresh backend (clears YBCPgTableCache)\n-- Use '-' to keep the same database\n\\connect - yugabyte\n\nSELECT 'Reconnected, current db: ' || current_database() AS reconnect_info;\n\n-- Case 1: row 1 has boolcol=true; update sets boolcol=false\n-- Should REMOVE row from partial index\n-- This is the FIRST query in this fresh backend that references tbug1\nINSERT INTO tbug1 VALUES (1, 1, 1, true) ON CONFLICT (k) DO UPDATE SET boolcol = false;\nSELECT 'Case1 after insert: k=1 boolcol should be false:', k, v1, boolcol FROM tbug1 WHERE k=1;\n\n-- Case 2: row 2 has boolcol=false; update sets boolcol=true\n-- Should ADD row to partial index\n-- This is the FIRST query in this fresh backend that references tbug2\nINSERT INTO tbug2 VALUES (2, 2, 2, false) ON CONFLICT (k) DO UPDATE SET boolcol = true;\nSELECT 'Case2 after insert: k=2 boolcol should be true:', k, v1, boolcol FROM tbug2 WHERE k=2;\n\n-- Check index consistency\n-- BUG: ERROR with 'spurious row' or 'missing row'\n-- OK: query returns no rows / no error\nSELECT 'CHECK tbug1_v1_idx (expect no error on OK, spurious row error on BUG):' AS label;\nSELECT yb_index_check('tbug1_v1_idx'::regclass);\n\nSELECT 'CHECK tbug2_v1_idx (expect no error on OK, missing row error on BUG):' AS label;\nSELECT yb_index_check('tbug2_v1_idx'::regclass);\n\nSELECT 'DONE: BUG if yb_index_check errors above, OK if no errors' AS final_summary;\n",
+   "attempts": 3,
+   "signature": "yb_index_check raises ERROR 'index contains spurious row' or 'index is missing row' for tbug1_v1_idx or tbug2_v1_idx after INSERT ON CONFLICT as first query in fresh backend",
+   "script_sha": "c1dab40a0751",
+   "release_notes": [
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:367 (fixed in 2024.2.7.3, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.7.3, rule: released-after-createdAt-180d",
+     "release": "2024.2.7.2"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:367 (fixed in 2024.2.7.3, Bug fixes)",
+     "release": "2024.2.7.3"
+    },
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:161 (fixed in 2025.1.3.1, Bug fixes); P = newest tarball release in 2025.1 line before 2025.1.3.1, rule: released-after-createdAt-180d",
+     "release": "2025.1.3.0"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.1.md:161 (fixed in 2025.1.3.1, Bug fixes)",
+     "release": "2025.1.3.1"
+    },
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1542 (fixed in 2025.2.1.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.1.0, rule: released-after-createdAt-180d",
+     "release": "2025.2.0.1"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:1542 (fixed in 2025.2.1.0, Bug fixes)",
+     "release": "2025.2.1.0"
+    }
+   ],
+   "ran_as_intended": true
   },
   "30141": {
    "issue": 30141,
@@ -16250,10 +16274,75 @@
    }
   },
   "32473": {
+   "url": "https://github.com/yugabyte/yugabyte-db/issues/32473",
+   "why": "Script ran perfectly; BUG releases (2024.2.10.0, 2025.2.5.2, 2026.1.1.2) silently inserted a row with NULL in NOT NULL column b, while OK releases correctly raised a not-null constraint violation error.",
+   "runs": {
+    "2024.2.4.0": {
+     "secs": 1,
+     "batch": "queue/job-109",
+     "judge": {
+      "why": "same output as on 2025.2.5.2, 2026.1.1.2, 2024.2.10.0 (judged BUG)",
+      "model": "output match (no model)"
+     },
+     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/tmp/tmp.7Y4fYMKI1F/sql/109.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nCOPY 1\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                     verdict                      \n--------------------------------------------------\n BUG: row inserted with NULL in NOT NULL column b\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n 1 |  \n(1 row)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2024.2.4.0 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "asked_job": 109,
+     "script_sha": "5a82d4ab3091"
+    },
+    "2025.2.5.2": {
+     "secs": 0,
+     "batch": "up3/corpus/s0",
+     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nCOPY 1\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                     verdict                      \n--------------------------------------------------\n BUG: row inserted with NULL in NOT NULL column b\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n 1 |  \n(1 row)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2025.2.5.2 rc=0 secs=0 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "5a82d4ab3091"
+    },
+    "2025.2.6.0": {
+     "secs": 0,
+     "batch": "up3/corpus/s0",
+     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:12: ERROR:  null value in column \"b\" of relation \"ct\" violates not-null constraint\nDETAIL:  Failing row contains (1, null).\nCONTEXT:  COPY ct, line 1: \"1\"\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                              verdict                               \n--------------------------------------------------------------------\n OK: COPY correctly rejected the row (NOT NULL constraint enforced)\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n(0 rows)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2025.2.6.0 rc=0 secs=0 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "5a82d4ab3091"
+    },
+    "2026.1.1.2": {
+     "secs": 1,
+     "batch": "up3/corpus/s0",
+     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nCOPY 1\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                     verdict                      \n--------------------------------------------------\n BUG: row inserted with NULL in NOT NULL column b\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n 1 |  \n(1 row)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2026.1.1.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "5a82d4ab3091"
+    },
+    "2026.1.2.0": {
+     "secs": 1,
+     "batch": "up3/corpus/s0",
+     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:12: ERROR:  null value in column \"b\" of relation \"ct\" violates not-null constraint\nDETAIL:  Failing row contains (1, null).\nCONTEXT:  COPY ct, line 1: \"1\"\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                              verdict                               \n--------------------------------------------------------------------\n OK: COPY correctly rejected the row (NOT NULL constraint enforced)\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n(0 rows)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2026.1.2.0 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "5a82d4ab3091"
+    },
+    "2026.1.3.2": {
+     "secs": 1,
+     "batch": "up3/corpus/s0",
+     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:12: ERROR:  null value in column \"b\" of relation \"ct\" violates not-null constraint\nDETAIL:  Failing row contains (1, null).\nCONTEXT:  COPY ct, line 1: \"1\"\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                              verdict                               \n--------------------------------------------------------------------\n OK: COPY correctly rejected the row (NOT NULL constraint enforced)\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n(0 rows)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "5a82d4ab3091"
+    },
+    "2024.2.10.0": {
+     "secs": 1,
+     "batch": "up3/corpus/s0",
+     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nCOPY 1\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                     verdict                      \n--------------------------------------------------\n BUG: row inserted with NULL in NOT NULL column b\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n 1 |  \n(1 row)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2024.2.10.0 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "5a82d4ab3091"
+    },
+    "2024.2.11.0": {
+     "secs": 1,
+     "batch": "up3/corpus/s0",
+     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:12: ERROR:  null value in column \"b\" violates not-null constraint\nDETAIL:  Failing row contains (1, null).\nCONTEXT:  COPY ct, line 1: \"1\"\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                              verdict                               \n--------------------------------------------------------------------\n OK: COPY correctly rejected the row (NOT NULL constraint enforced)\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n(0 rows)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2024.2.11.0 rc=0 secs=1 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "5a82d4ab3091"
+    }
+   },
+   "batch": "up3/corpus/s0",
+   "filed": "2026-07-03T01:23:46Z",
    "issue": 32473,
    "title": "[YSQL] COPY silently skips NOT NULL constraint checks for columns omitted from the column list",
-   "url": "https://github.com/yugabyte/yugabyte-db/issues/32473",
-   "filed": "2026-07-03T01:23:46Z",
    "closed": "2026-07-24T19:28:57Z",
    "labels": [
     "kind/bug",
@@ -16264,105 +16353,53 @@
     "2025.2 Backport Required",
     "2026.1 Backport Required"
    ],
-   "script": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\n\nDROP TABLE IF EXISTS ct;\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\n\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\n1\n\\.\n\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\n",
-   "script_sha": "5a82d4ab3091",
-   "signature": "Output contains 'BUG: row inserted with NULL in NOT NULL column b' OR the COPY command succeeds without error and SELECT shows a row with b IS NULL",
-   "attempts": 1,
-   "why": "Script ran perfectly; BUG releases (2024.2.10.0, 2025.2.5.2, 2026.1.1.2) silently inserted a row with NULL in NOT NULL column b, while OK releases correctly raised a not-null constraint violation error.",
-   "ran_as_intended": true,
-   "batch": "up3/corpus/s0",
-   "runs": {
-    "2024.2.10.0": {
-     "verdict": "BUG",
-     "secs": 1,
-     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nCOPY 1\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                     verdict                      \n--------------------------------------------------\n BUG: row inserted with NULL in NOT NULL column b\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n 1 |  \n(1 row)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2024.2.10.0 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "5a82d4ab3091"
-    },
-    "2024.2.11.0": {
-     "verdict": "OK",
-     "secs": 1,
-     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:12: ERROR:  null value in column \"b\" violates not-null constraint\nDETAIL:  Failing row contains (1, null).\nCONTEXT:  COPY ct, line 1: \"1\"\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                              verdict                               \n--------------------------------------------------------------------\n OK: COPY correctly rejected the row (NOT NULL constraint enforced)\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n(0 rows)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2024.2.11.0 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "5a82d4ab3091"
-    },
-    "2025.2.5.2": {
-     "verdict": "BUG",
-     "secs": 0,
-     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nCOPY 1\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                     verdict                      \n--------------------------------------------------\n BUG: row inserted with NULL in NOT NULL column b\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n 1 |  \n(1 row)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2025.2.5.2 rc=0 secs=0 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "5a82d4ab3091"
-    },
-    "2025.2.6.0": {
-     "verdict": "OK",
-     "secs": 0,
-     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:12: ERROR:  null value in column \"b\" of relation \"ct\" violates not-null constraint\nDETAIL:  Failing row contains (1, null).\nCONTEXT:  COPY ct, line 1: \"1\"\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                              verdict                               \n--------------------------------------------------------------------\n OK: COPY correctly rejected the row (NOT NULL constraint enforced)\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n(0 rows)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2025.2.6.0 rc=0 secs=0 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "5a82d4ab3091"
-    },
-    "2026.1.1.2": {
-     "verdict": "BUG",
-     "secs": 1,
-     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nCOPY 1\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                     verdict                      \n--------------------------------------------------\n BUG: row inserted with NULL in NOT NULL column b\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n 1 |  \n(1 row)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2026.1.1.2 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "5a82d4ab3091"
-    },
-    "2026.1.2.0": {
-     "verdict": "OK",
-     "secs": 1,
-     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:12: ERROR:  null value in column \"b\" of relation \"ct\" violates not-null constraint\nDETAIL:  Failing row contains (1, null).\nCONTEXT:  COPY ct, line 1: \"1\"\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                              verdict                               \n--------------------------------------------------------------------\n OK: COPY correctly rejected the row (NOT NULL constraint enforced)\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n(0 rows)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2026.1.2.0 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "5a82d4ab3091"
-    },
-    "2026.1.3.2": {
-     "verdict": "OK",
-     "secs": 1,
-     "excerpt": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\nDROP TABLE IF EXISTS ct;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:4: NOTICE:  table \"ct\" does not exist, skipping\nDROP TABLE\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\nCREATE TABLE\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\nysqlsh:/home/daytona/w/sql/32473-a1.sql:12: ERROR:  null value in column \"b\" of relation \"ct\" violates not-null constraint\nDETAIL:  Failing row contains (1, null).\nCONTEXT:  COPY ct, line 1: \"1\"\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n                              verdict                               \n--------------------------------------------------------------------\n OK: COPY correctly rejected the row (NOT NULL constraint enforced)\n(1 row)\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n a | b \n---+---\n(0 rows)\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=1 alive_after=1 restarted=0\n",
-     "batch": "up3/corpus/s0",
-     "script_sha": "5a82d4ab3091"
-    }
-   },
-   "release_notes": [
-    {
-     "release": "2024.2.10.0",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:60 (fixed in 2024.2.11.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.11.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2024.2.11.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:60 (fixed in 2024.2.11.0, Bug fixes)"
-    },
-    {
-     "release": "2025.2.5.2",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:553 (fixed in 2025.2.6.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.6.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2025.2.6.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:553 (fixed in 2025.2.6.0, Bug fixes)"
-    },
-    {
-     "release": "2026.1.1.2",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:376 (fixed in 2026.1.2.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.2.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2026.1.2.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:376 (fixed in 2026.1.2.0, Bug fixes)"
-    }
-   ],
    "proven": {
-    "2024.2.10.0": "BUG",
-    "2024.2.11.0": "OK",
+    "2024.2.4.0": "BUG",
     "2025.2.5.2": "BUG",
     "2025.2.6.0": "OK",
     "2026.1.1.2": "BUG",
     "2026.1.2.0": "OK",
-    "2026.1.3.2": "OK"
-   }
+    "2026.1.3.2": "OK",
+    "2024.2.10.0": "BUG",
+    "2024.2.11.0": "OK"
+   },
+   "script": "-- Repro for YugabyteDB issue #32473\n-- COPY silently skips NOT NULL constraint checks for omitted columns\n\nDROP TABLE IF EXISTS ct;\nCREATE TABLE ct (a int PRIMARY KEY, b int NOT NULL);\n\n-- Attempt COPY omitting the NOT NULL column 'b'\n-- PostgreSQL/correct behavior: should raise ERROR for NOT NULL violation\n-- Buggy behavior: silently inserts row with b = NULL\nCOPY ct (a) FROM STDIN;\n1\n\\.\n\n-- Check result\nSELECT\n  CASE\n    WHEN COUNT(*) = 1 AND (SELECT b FROM ct WHERE a = 1) IS NULL\n      THEN 'BUG: row inserted with NULL in NOT NULL column b'\n    WHEN COUNT(*) = 0\n      THEN 'OK: COPY correctly rejected the row (NOT NULL constraint enforced)'\n    ELSE 'UNCLEAR: unexpected state'\n  END AS verdict\nFROM ct;\n\n-- Also show the actual table contents\nSELECT * FROM ct;\n\n-- Cleanup\nDROP TABLE IF EXISTS ct;\n",
+   "attempts": 1,
+   "signature": "Output contains 'BUG: row inserted with NULL in NOT NULL column b' OR the COPY command succeeds without error and SELECT shows a row with b IS NULL",
+   "script_sha": "5a82d4ab3091",
+   "release_notes": [
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:60 (fixed in 2024.2.11.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.11.0, rule: released-after-createdAt-180d",
+     "release": "2024.2.10.0"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:60 (fixed in 2024.2.11.0, Bug fixes)",
+     "release": "2024.2.11.0"
+    },
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:553 (fixed in 2025.2.6.0, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.6.0, rule: released-after-createdAt-180d",
+     "release": "2025.2.5.2"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:553 (fixed in 2025.2.6.0, Bug fixes)",
+     "release": "2025.2.6.0"
+    },
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:376 (fixed in 2026.1.2.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.2.0, rule: released-after-createdAt-180d",
+     "release": "2026.1.1.2"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:376 (fixed in 2026.1.2.0, Bug fixes)",
+     "release": "2026.1.2.0"
+    }
+   ],
+   "ran_as_intended": true
   },
   "32475": {
    "issue": 32475,
@@ -18449,6 +18486,18 @@
      "asked_job": 96,
      "script_sha": "961ecae1feff"
     },
+    "2025.2.1.0": {
+     "secs": 2,
+     "batch": "queue/job-113",
+     "judge": {
+      "why": "same output as on 2024.2.8.0, 2024.2.9.1, 2025.1.3.0, 2025.2.0.0, 2025.2.2.1, 2025.2.3.1, 2025.2.4.1, 2025.2.5.1, 2025.2.6.0, 2026.1.1.2 (judged BUG)",
+      "model": "output match (no model)"
+     },
+     "excerpt": "-- Test for SIGSEGV when running row comparison query with NULL\nCREATE TABLE t (a int, b bytea, PRIMARY KEY (a ASC, b ASC));\nCREATE TABLE\n-- Insert a row to make result non-trivial\nINSERT INTO t VALUES (1, '\\x01'), (2, '\\x02');\nINSERT 0 2\n-- This query should return results without crashing\n-- If it causes SIGSEGV, the connection will be lost\nSELECT 'BEFORE_QUERY' AS status;\n    status    \n--------------\n BEFORE_QUERY\n(1 row)\n\nSELECT * FROM t WHERE (a, b) > (0, NULL);\nysqlsh:/tmp/tmp.AopmRjMJzk/sql/113.sql:11: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/tmp/tmp.AopmRjMJzk/sql/113.sql:11: error: connection to server was lost\nHARNESS_META release=2025.2.1.0 rc=2 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "asked_job": 113,
+     "script_sha": "961ecae1feff"
+    },
     "2025.2.2.1": {
      "secs": 2,
      "batch": "queue/job-80",
@@ -18543,6 +18592,7 @@
     "2024.2.9.1": "BUG",
     "2025.1.3.0": "BUG",
     "2025.2.0.0": "BUG",
+    "2025.2.1.0": "BUG",
     "2025.2.2.1": "BUG",
     "2025.2.3.1": "BUG",
     "2025.2.4.1": "BUG",
@@ -20267,6 +20317,18 @@
    "url": "https://github.com/yugabyte/yugabyte-db/issues/35565",
    "why": "Direct SELECT with DISTINCT hint returns 26700 (extra rows) on 2025.2.8.1 and 2026.1.3.2, confirming the bug; 2025.2.9.0 returns correct 26666 (fixed). The DO block hints are ineffective inside PL/pgSQL so only the direct queries matter.",
    "runs": {
+    "2025.2.5.1": {
+     "secs": 10,
+     "batch": "queue/job-114",
+     "judge": {
+      "why": "same output as on 2025.2.7.0, 2025.2.8.0, 2025.2.8.1, 2026.1.3.2 (judged BUG)",
+      "model": "output match (no model)"
+     },
+     "excerpt": "-- Repro for YugabyteDB issue #35565\n-- DISTINCT under batched nested loop join returns duplicate keys\nCREATE TABLE t (k1 int, k2 int, v int, PRIMARY KEY (v ASC));\nCREATE TABLE\nCREATE INDEX t_k1_k2_idx ON t (k1 HASH, k2 ASC);\nCREATE INDEX\nINSERT INTO t SELECT i, i % 7, i FROM generate_series(1, 20000) i;\nINSERT 0 20000\nINSERT INTO t SELECT i, i % 7, i + 20000\nFROM generate_series(1, 20000) i WHERE i % 3 = 0;\nINSERT 0 6666\nANALYZE t;\nANALYZE\n-- Expected count: 20000 + 6666 = 26666\n-- BUG: returns 26700 (or some value > 26666)\n/*+ YbBatchedNL(t d) Set(enable_hashagg off)\n    Set(yb_enable_distinct_pushdown off) */\nSELECT count(*) AS distinct_count FROM t\nJOIN (SELECT DISTINCT k1, k2 FROM t) d ON t.k1 = d.k1 AND t.k2 = d.k2;\n distinct_count \n----------------\n          26700\n(1 row)\n\n-- Control: GROUP BY should return correct 26666\n/*+ YbBatchedNL(t d) Set(enable_hashagg off) */\nSELECT count(*) AS groupby_count FROM t\nJOIN (SELECT k1, k2 FROM t GROUP BY k1, k2) d\n  ON t.k1 = d.k1 AND t.k2 = d.k2;\n groupby_count \n---------------\n         26666\n(1 row)\n\n-- Self-check: compare counts\nDO $$\nDECLARE\n  distinct_cnt bigint;\n  groupby_cnt bigint;\nBEGIN\n  /*+ YbBatchedNL(t d) Set(enable_hashagg off) Set(yb_enable_distinct_pushdown off) */\n  SELECT count(*) INTO distinct_cnt FROM t\n  JOIN (SELECT DISTINCT k1, k2 FROM t) d ON t.k1 = d.k1 AND t.k2 = d.k2;\n\n  /*+ YbBatchedNL(t d) Set(enable_hashagg off) */\n  SELECT count(*) INTO groupby_cnt FROM t\n  JOIN (SELECT k1, k2 FROM t GROUP BY k1, k2) d\n    ON t.k1 = d.k1 AND t.k2 = d.k2;\n\n  RAISE NOTICE 'DISTINCT count: %, GROUP BY count: %, expected: 26666', distinct_cnt, groupby_cnt;\n  IF distinct_cnt <> 26666 THEN\n    RAISE NOTICE 'BUG: DISTINCT query returned % instead of 26666 (extra rows: %)', distinct_cnt, distinct_cnt - 26666;\n  ELSE\n    RAISE NOTICE 'OK: DISTINCT query returned correct count 26666';\n  END IF;\nEND;\n$$;\nysqlsh:/tmp/tmp.AopmRjMJzk/sql/114.sql:47: NOTICE:  DISTINCT count: 26666, GROUP BY count: 26666, expected: 26666\nysqlsh:/tmp/tmp.AopmRjMJzk/sql/114.sql:47: NOTICE:  OK: DISTINCT query returned correct count 26666\nDO\nHARNESS_META release=2025.2.5.1 rc=0 secs=10 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "asked_job": 114,
+     "script_sha": "6f92b89194a5"
+    },
     "2025.2.7.0": {
      "secs": 10,
      "batch": "queue/job-66",
@@ -20330,6 +20392,7 @@
     "correctness"
    ],
    "proven": {
+    "2025.2.5.1": "BUG",
     "2025.2.7.0": "BUG",
     "2025.2.8.0": "BUG",
     "2025.2.8.1": "BUG",
