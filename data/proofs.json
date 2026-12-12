@@ -15580,123 +15580,136 @@
    }
   },
   "32223": {
+   "url": "https://github.com/yugabyte/yugabyte-db/issues/32223",
+   "why": "Server crashed (SIGSEGV, connection lost) on 2024.2.10.0, 2025.2.4.1, 2026.1.0.1; completed successfully with 2 rows on 2024.2.11.0, 2025.2.5.1, 2026.1.1.0, and reference 2026.1.3.2",
+   "runs": {
+    "2025.2.2.1": {
+     "secs": 5,
+     "batch": "up3/queue/q202612111822",
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: error: connection to server was lost\nHARNESS_META release=2025.2.2.1 rc=2 secs=5 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "54dd8b8f1782"
+    },
+    "2025.2.3.1": {
+     "secs": 2,
+     "batch": "queue/job-82",
+     "judge": {
+      "why": "The INSERT triggered a server crash: `server closed the connection unexpectedly`",
+      "model": "gpt-6-luna"
+     },
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/tmp/tmp.ADKcEAQ5I5/sql/82.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nysqlsh:/tmp/tmp.ADKcEAQ5I5/sql/82.sql:21: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/tmp/tmp.ADKcEAQ5I5/sql/82.sql:21: error: connection to server was lost\nHARNESS_META release=2025.2.3.1 rc=2 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "asked_job": 82,
+     "script_sha": "54dd8b8f1782"
+    },
+    "2025.2.4.1": {
+     "secs": 24,
+     "batch": "up3/baseline/hybrid",
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: error: connection to server was lost\nHARNESS_META release=2025.2.4.1 rc=2 secs=24 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "54dd8b8f1782"
+    },
+    "2025.2.5.1": {
+     "secs": 23,
+     "batch": "up3/baseline/hybrid",
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nINSERT 0 2\n-- If we reach here without a crash, check the row count\nSELECT\n  CASE WHEN count(*) = 2 THEN 'OK: 2 rows inserted successfully, no crash'\n       ELSE 'UNEXPECTED: row count = ' || count(*)::text\n  END AS result\nFROM public.sigsegv_repro_a;\n                   result                   \n--------------------------------------------\n OK: 2 rows inserted successfully, no crash\n(1 row)\n\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nDROP TABLE\nHARNESS_META release=2025.2.5.1 rc=0 secs=23 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "54dd8b8f1782"
+    },
+    "2026.1.0.1": {
+     "secs": 22,
+     "batch": "up3/baseline/hybrid",
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: error: connection to server was lost\nHARNESS_META release=2026.1.0.1 rc=2 secs=22 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "54dd8b8f1782"
+    },
+    "2026.1.1.0": {
+     "secs": 22,
+     "batch": "up3/baseline/hybrid",
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nINSERT 0 2\n-- If we reach here without a crash, check the row count\nSELECT\n  CASE WHEN count(*) = 2 THEN 'OK: 2 rows inserted successfully, no crash'\n       ELSE 'UNEXPECTED: row count = ' || count(*)::text\n  END AS result\nFROM public.sigsegv_repro_a;\n                   result                   \n--------------------------------------------\n OK: 2 rows inserted successfully, no crash\n(1 row)\n\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nDROP TABLE\nHARNESS_META release=2026.1.1.0 rc=0 secs=22 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "54dd8b8f1782"
+    },
+    "2026.1.3.2": {
+     "secs": 2,
+     "batch": "up3/queue/q202612111822",
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nINSERT 0 2\n-- If we reach here without a crash, check the row count\nSELECT\n  CASE WHEN count(*) = 2 THEN 'OK: 2 rows inserted successfully, no crash'\n       ELSE 'UNEXPECTED: row count = ' || count(*)::text\n  END AS result\nFROM public.sigsegv_repro_a;\n                   result                   \n--------------------------------------------\n OK: 2 rows inserted successfully, no crash\n(1 row)\n\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "54dd8b8f1782"
+    },
+    "2024.2.10.0": {
+     "secs": 2,
+     "batch": "up3/baseline/hybrid",
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: connection to server was lost\nHARNESS_META release=2024.2.10.0 rc=2 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "script_sha": "54dd8b8f1782"
+    },
+    "2024.2.11.0": {
+     "secs": 3,
+     "batch": "up3/baseline/hybrid",
+     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nINSERT 0 2\n-- If we reach here without a crash, check the row count\nSELECT\n  CASE WHEN count(*) = 2 THEN 'OK: 2 rows inserted successfully, no crash'\n       ELSE 'UNEXPECTED: row count = ' || count(*)::text\n  END AS result\nFROM public.sigsegv_repro_a;\n                   result                   \n--------------------------------------------\n OK: 2 rows inserted successfully, no crash\n(1 row)\n\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nDROP TABLE\nHARNESS_META release=2024.2.11.0 rc=0 secs=3 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "script_sha": "54dd8b8f1782"
+    }
+   },
+   "batch": "up3/baseline/hybrid",
+   "filed": "2026-06-16T19:40:13Z",
    "issue": 32223,
    "title": "[YSQL] YB crashes during IOC on a unique index where the same column appears in both the index key and INCLUDE list.",
-   "url": "https://github.com/yugabyte/yugabyte-db/issues/32223",
-   "filed": "2026-06-16T19:40:13Z",
    "closed": "2026-06-29T22:25:35Z",
    "labels": [
     "kind/bug",
     "area/ysql",
     "priority/medium"
    ],
-   "script": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\n\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\n\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\n\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\n\n-- If we reach here without a crash, check the row count\nSELECT\n  CASE WHEN count(*) = 2 THEN 'OK: 2 rows inserted successfully, no crash'\n       ELSE 'UNEXPECTED: row count = ' || count(*)::text\n  END AS result\nFROM public.sigsegv_repro_a;\n\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\n",
-   "script_sha": "54dd8b8f1782",
-   "signature": "Server crashes with 'server closed the connection unexpectedly' or 'Terminated by SIGSEGV'; on OK builds the query completes and prints 'OK: 2 rows inserted successfully, no crash'",
-   "attempts": 1,
-   "why": "Server crashed (SIGSEGV, connection lost) on 2024.2.10.0, 2025.2.4.1, 2026.1.0.1; completed successfully with 2 rows on 2024.2.11.0, 2025.2.5.1, 2026.1.1.0, and reference 2026.1.3.2",
-   "ran_as_intended": true,
-   "batch": "up3/baseline/hybrid",
-   "runs": {
-    "2024.2.10.0": {
-     "verdict": "BUG",
-     "secs": 2,
-     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: connection to server was lost\nHARNESS_META release=2024.2.10.0 rc=2 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
-     "script_sha": "54dd8b8f1782"
-    },
-    "2024.2.11.0": {
-     "verdict": "OK",
-     "secs": 3,
-     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nINSERT 0 2\n-- If we reach here without a crash, check the row count\nSELECT\n  CASE WHEN count(*) = 2 THEN 'OK: 2 rows inserted successfully, no crash'\n       ELSE 'UNEXPECTED: row count = ' || count(*)::text\n  END AS result\nFROM public.sigsegv_repro_a;\n                   result                   \n--------------------------------------------\n OK: 2 rows inserted successfully, no crash\n(1 row)\n\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nDROP TABLE\nHARNESS_META release=2024.2.11.0 rc=0 secs=3 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
-     "script_sha": "54dd8b8f1782"
-    },
-    "2025.2.2.1": {
-     "verdict": "BUG",
-     "secs": 5,
-     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: error: connection to server was lost\nHARNESS_META release=2025.2.2.1 rc=2 secs=5 alive_after=1 restarted=0\n",
-     "batch": "up3/queue/q202612111822",
-     "script_sha": "54dd8b8f1782"
-    },
-    "2025.2.4.1": {
-     "verdict": "BUG",
-     "secs": 24,
-     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: error: connection to server was lost\nHARNESS_META release=2025.2.4.1 rc=2 secs=24 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
-     "script_sha": "54dd8b8f1782"
-    },
-    "2025.2.5.1": {
-     "verdict": "OK",
-     "secs": 23,
-     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nINSERT 0 2\n-- If we reach here without a crash, check the row count\nSELECT\n  CASE WHEN count(*) = 2 THEN 'OK: 2 rows inserted successfully, no crash'\n       ELSE 'UNEXPECTED: row count = ' || count(*)::text\n  END AS result\nFROM public.sigsegv_repro_a;\n                   result                   \n--------------------------------------------\n OK: 2 rows inserted successfully, no crash\n(1 row)\n\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nDROP TABLE\nHARNESS_META release=2025.2.5.1 rc=0 secs=23 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
-     "script_sha": "54dd8b8f1782"
-    },
-    "2026.1.0.1": {
-     "verdict": "BUG",
-     "secs": 22,
-     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/home/daytona/w/sql/32223-a1.sql:21: error: connection to server was lost\nHARNESS_META release=2026.1.0.1 rc=2 secs=22 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
-     "script_sha": "54dd8b8f1782"
-    },
-    "2026.1.1.0": {
-     "verdict": "OK",
-     "secs": 22,
-     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nINSERT 0 2\n-- If we reach here without a crash, check the row count\nSELECT\n  CASE WHEN count(*) = 2 THEN 'OK: 2 rows inserted successfully, no crash'\n       ELSE 'UNEXPECTED: row count = ' || count(*)::text\n  END AS result\nFROM public.sigsegv_repro_a;\n                   result                   \n--------------------------------------------\n OK: 2 rows inserted successfully, no crash\n(1 row)\n\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nDROP TABLE\nHARNESS_META release=2026.1.1.0 rc=0 secs=22 alive_after=1 restarted=0\n",
-     "batch": "up3/baseline/hybrid",
-     "script_sha": "54dd8b8f1782"
-    },
-    "2026.1.3.2": {
-     "verdict": "OK",
-     "secs": 2,
-     "excerpt": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nysqlsh:/home/daytona/w/sql/32223-a1.sql:2: NOTICE:  table \"sigsegv_repro_a\" does not exist, skipping\nDROP TABLE\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\nCREATE TABLE\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\nCREATE INDEX\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\nSET\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\nINSERT 0 2\n-- If we reach here without a crash, check the row count\nSELECT\n  CASE WHEN count(*) = 2 THEN 'OK: 2 rows inserted successfully, no crash'\n       ELSE 'UNEXPECTED: row count = ' || count(*)::text\n  END AS result\nFROM public.sigsegv_repro_a;\n                   result                   \n--------------------------------------------\n OK: 2 rows inserted successfully, no crash\n(1 row)\n\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nDROP TABLE\nHARNESS_META release=2026.1.3.2 rc=0 secs=2 alive_after=1 restarted=0\n",
-     "batch": "up3/queue/q202612111822",
-     "script_sha": "54dd8b8f1782"
-    }
-   },
-   "release_notes": [
-    {
-     "release": "2024.2.10.0",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:52 (fixed in 2024.2.11.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.11.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2024.2.11.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:52 (fixed in 2024.2.11.0, Bug fixes)"
-    },
-    {
-     "release": "2025.2.4.1",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:733 (fixed in 2025.2.5.1, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.5.1, rule: reporter-version>=2025.2.2.1"
-    },
-    {
-     "release": "2025.2.5.1",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:733 (fixed in 2025.2.5.1, Bug fixes)"
-    },
-    {
-     "release": "2026.1.0.1",
-     "label": "present",
-     "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:652 (fixed in 2026.1.1.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.1.0, rule: released-after-createdAt-180d"
-    },
-    {
-     "release": "2026.1.1.0",
-     "label": "absent",
-     "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:652 (fixed in 2026.1.1.0, Bug fixes)"
-    }
-   ],
    "proven": {
-    "2024.2.10.0": "BUG",
-    "2024.2.11.0": "OK",
     "2025.2.2.1": "BUG",
+    "2025.2.3.1": "BUG",
     "2025.2.4.1": "BUG",
     "2025.2.5.1": "OK",
     "2026.1.0.1": "BUG",
     "2026.1.1.0": "OK",
-    "2026.1.3.2": "OK"
-   }
+    "2026.1.3.2": "OK",
+    "2024.2.10.0": "BUG",
+    "2024.2.11.0": "OK"
+   },
+   "script": "-- Setup\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\nCREATE TABLE public.sigsegv_repro_a (\n    customer_id          int,\n    \"timestamp\"          timestamptz,\n    fraud_transaction_id uuid,\n    rule_id              text\n);\n\nCREATE UNIQUE INDEX sigsegv_repro_a_uq\n    ON public.sigsegv_repro_a USING lsm ((fraud_transaction_id, rule_id) HASH)\n    INCLUDE (customer_id, \"timestamp\", fraud_transaction_id);\n\n-- Enable read batching for IOC (this is the trigger for the bug)\nSET yb_insert_on_conflict_read_batch_size = 1024;\n\n-- This INSERT ON CONFLICT should succeed but causes a server crash (SIGSEGV) on buggy builds\nINSERT INTO public.sigsegv_repro_a (customer_id, \"timestamp\", fraud_transaction_id, rule_id)\nVALUES (1, now(), '11111111-1111-1111-1111-111111111111', 'r1'),\n       (1, now(), '22222222-2222-2222-2222-222222222222', 'r2')\nON CONFLICT DO NOTHING;\n\n-- If we reach here without a crash, check the row count\nSELECT\n  CASE WHEN count(*) = 2 THEN 'OK: 2 rows inserted successfully, no crash'\n       ELSE 'UNEXPECTED: row count = ' || count(*)::text\n  END AS result\nFROM public.sigsegv_repro_a;\n\nDROP TABLE IF EXISTS public.sigsegv_repro_a;\n",
+   "attempts": 1,
+   "signature": "Server crashes with 'server closed the connection unexpectedly' or 'Terminated by SIGSEGV'; on OK builds the query completes and prints 'OK: 2 rows inserted successfully, no crash'",
+   "script_sha": "54dd8b8f1782",
+   "release_notes": [
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:52 (fixed in 2024.2.11.0, Bug fixes); P = newest tarball release in 2024.2 line before 2024.2.11.0, rule: released-after-createdAt-180d",
+     "release": "2024.2.10.0"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2024.2.md:52 (fixed in 2024.2.11.0, Bug fixes)",
+     "release": "2024.2.11.0"
+    },
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:733 (fixed in 2025.2.5.1, Bug fixes); P = newest tarball release in 2025.2 line before 2025.2.5.1, rule: reporter-version>=2025.2.2.1",
+     "release": "2025.2.4.1"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2025.2.md:733 (fixed in 2025.2.5.1, Bug fixes)",
+     "release": "2025.2.5.1"
+    },
+    {
+     "label": "present",
+     "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:652 (fixed in 2026.1.1.0, Bug fixes); P = newest tarball release in 2026.1 line before 2026.1.1.0, rule: released-after-createdAt-180d",
+     "release": "2026.1.0.1"
+    },
+    {
+     "label": "absent",
+     "source": "docs/content/stable/releases/ybdb-releases/v2026.1.md:652 (fixed in 2026.1.1.0, Bug fixes)",
+     "release": "2026.1.1.0"
+    }
+   ],
+   "ran_as_intended": true
   },
   "32345": {
    "issue": 32345,
@@ -18298,6 +18311,18 @@
      "asked_job": 69,
      "script_sha": "961ecae1feff"
     },
+    "2025.2.2.1": {
+     "secs": 2,
+     "batch": "queue/job-80",
+     "judge": {
+      "why": "The query caused the connection to be lost: “server closed the connection unexpectedly”",
+      "model": "gpt-6-luna"
+     },
+     "excerpt": "-- Test for SIGSEGV when running row comparison query with NULL\nCREATE TABLE t (a int, b bytea, PRIMARY KEY (a ASC, b ASC));\nCREATE TABLE\n-- Insert a row to make result non-trivial\nINSERT INTO t VALUES (1, '\\x01'), (2, '\\x02');\nINSERT 0 2\n-- This query should return results without crashing\n-- If it causes SIGSEGV, the connection will be lost\nSELECT 'BEFORE_QUERY' AS status;\n    status    \n--------------\n BEFORE_QUERY\n(1 row)\n\nSELECT * FROM t WHERE (a, b) > (0, NULL);\nysqlsh:/tmp/tmp.ADKcEAQ5I5/sql/80.sql:11: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/tmp/tmp.ADKcEAQ5I5/sql/80.sql:11: error: connection to server was lost\nHARNESS_META release=2025.2.2.1 rc=2 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "asked_job": 80,
+     "script_sha": "961ecae1feff"
+    },
     "2025.2.4.1": {
      "secs": 1,
      "batch": "up3/queue/q202612112211",
@@ -18365,6 +18390,7 @@
    ],
    "proven": {
     "2025.1.3.0": "BUG",
+    "2025.2.2.1": "BUG",
     "2025.2.4.1": "BUG",
     "2025.2.5.1": "BUG",
     "2025.2.6.0": "BUG",

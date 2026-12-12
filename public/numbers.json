@@ -1,6 +1,6 @@
 {
- "commit": "f93df34258d120e05a50f742d2d1f79f9a36dd52",
- "measured_at": "2026-12-12T06:43Z",
+ "commit": "f221d601791f3dcbb6ed751485c2525ec35d0a2d",
+ "measured_at": "2026-12-12T09:45Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -54,8 +54,8 @@
   "issues_run": 278,
   "issues_without_control": 42,
   "issues_with_proof": 133,
-  "proven_pairs": 617,
-  "runs": 1198,
+  "proven_pairs": 619,
+  "runs": 1200,
   "releases_run": 103
  },
  "selfcheck": {
@@ -250,7 +250,7 @@
   "verdict": "Neither test shows a gain, so provers do not read the lessons by default. What does carry over between agents is the proofs themselves: an approved Learning answers the next agent with no new run (see \"With and without Meko\")."
  },
  "curation": {
-  "at": "2026-12-12T06:43:40.757Z",
+  "at": "2026-12-12T09:45:59.466Z",
   "current_learnings": 175,
   "promoted": 30,
   "promoted_by_checker": 28,
@@ -261,33 +261,33 @@
   "lessons_promoted": 18
  },
  "loop": {
-  "at": "2026-12-12T06:43:52.004Z",
-  "at_text": "2026-12-12 06:43 UTC",
+  "at": "2026-12-12T09:45:58.110Z",
+  "at_text": "2026-12-12 09:45 UTC",
   "worker": "tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs",
-  "worker_starts": 3,
+  "worker_starts": 4,
   "worker_start_failures": 0,
   "first_worker_start": "2026-12-12T05:17:03.885Z",
-  "jobs_run_by_worker": 26,
+  "jobs_run_by_worker": 28,
   "verdicts": {
-   "BUG": 16,
+   "BUG": 18,
    "UNCLEAR": 3,
    "OK": 7
   },
-  "settled": 23,
-  "learnings_written": 21,
-  "promoted_by_checker": 15,
-  "learnings_promoted_now": 17,
+  "settled": 25,
+  "learnings_written": 23,
+  "promoted_by_checker": 17,
+  "learnings_promoted_now": 19,
   "could_not_run": {
    "failed: release download failed": 1,
    "failed: release failed to boot": 3,
-   "cannot: no repro script for this issue yet": 3
+   "cannot: no repro script for this issue yet": 5
   },
-  "still_queued": 4,
+  "still_queued": 0,
   "running": 0,
-  "claim_to_result_minutes_median": 5.4,
-  "proofs_pulled_back": 21,
+  "claim_to_result_minutes_median": 4.5,
+  "proofs_pulled_back": 22,
   "not_settled": 3,
-  "could_not_run_n": 7,
+  "could_not_run_n": 9,
   "source": "eval/loop.json"
  },
  "fine": "Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a capped relay."
