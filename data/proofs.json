@@ -4796,6 +4796,18 @@
      "verdict": "OK",
      "script_sha": "540e7c57f49e"
     },
+    "2024.2.9.1": {
+     "secs": 2,
+     "batch": "queue/job-105",
+     "judge": {
+      "why": "same output as on 2024.1.6.0, 2024.2.3.0, 2026.1.3.2, 2024.2.10.0, 2024.2.11.0 (judged OK)",
+      "model": "output match (no model)"
+     },
+     "excerpt": "-- Repro for YugabyteDB issue #24819\n-- WARNING: relcache reference leak from query against table with expression-based index\nSET client_min_messages = WARNING;\nSET\nDROP TABLE IF EXISTS t CASCADE;\nDROP TABLE\nCREATE TABLE t (a int, b int);\nCREATE TABLE\nCREATE INDEX t_expr_idx ON t ((a % 10) ASC);\nCREATE INDEX\n-- Enable the new CBO which triggers the bug\nSET yb_enable_base_scans_cost_model = on;\nSET\n-- Reset client_min_messages to see WARNINGs\nSET client_min_messages = WARNING;\nSET\n-- This query should trigger the WARNING on buggy versions\nSELECT 'Running SELECT with expression index active:' AS test_step;\n                  test_step                   \n----------------------------------------------\n Running SELECT with expression index active:\n(1 row)\n\nSELECT * FROM t WHERE a % 10 = 0;\n a | b \n---+---\n(0 rows)\n\n-- EXPLAIN also triggers it\nSELECT 'Running EXPLAIN with expression index active:' AS test_step;\n                   test_step                   \n-----------------------------------------------\n Running EXPLAIN with expression index active:\n(1 row)\n\nEXPLAIN SELECT * FROM t WHERE a % 10 = 0;\n                              QUERY PLAN                              \n----------------------------------------------------------------------\n Index Scan using t_expr_idx on t  (cost=40.03..68.43 rows=5 width=8)\n   Index Cond: ((a % 10) = 0)\n(2 rows)\n\n-- If WARNING appeared above, it's BUG. If no WARNING, it's OK.\nSELECT 'Test complete: check output above for WARNING relcache reference leak' AS result;\n                                result                                 \n-----------------------------------------------------------------------\n Test complete: check output above for WARNING relcache reference leak\n(1 row)\n\nHARNESS_META release=2024.2.9.1 rc=0 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "OK",
+     "asked_job": 105,
+     "script_sha": "540e7c57f49e"
+    },
     "2026.1.3.2": {
      "secs": 1,
      "batch": "up3/queue/q202612112211",
@@ -4846,6 +4858,7 @@
     "2024.2.1.0": "BUG",
     "2024.2.2.5": "BUG",
     "2024.2.3.0": "OK",
+    "2024.2.9.1": "OK",
     "2026.1.3.2": "OK",
     "2024.2.10.0": "OK",
     "2024.2.11.0": "OK"
@@ -18388,6 +18401,30 @@
    "url": "https://github.com/yugabyte/yugabyte-db/issues/33699",
    "why": "2025.2.6.0 and 2026.1.1.2 crash with SIGSEGV (connection lost); 2025.2.7.0, 2026.1.2.0, and 2026.1.3.2 complete without crash.",
    "runs": {
+    "2024.2.8.0": {
+     "secs": 2,
+     "batch": "queue/job-108",
+     "judge": {
+      "why": "same output as on 2024.2.9.1, 2025.1.3.0, 2025.2.0.0, 2025.2.2.1, 2025.2.3.1, 2025.2.4.1, 2025.2.5.1, 2025.2.6.0, 2026.1.1.2 (judged BUG)",
+      "model": "output match (no model)"
+     },
+     "excerpt": "-- Test for SIGSEGV when running row comparison query with NULL\nCREATE TABLE t (a int, b bytea, PRIMARY KEY (a ASC, b ASC));\nCREATE TABLE\n-- Insert a row to make result non-trivial\nINSERT INTO t VALUES (1, '\\x01'), (2, '\\x02');\nINSERT 0 2\n-- This query should return results without crashing\n-- If it causes SIGSEGV, the connection will be lost\nSELECT 'BEFORE_QUERY' AS status;\n    status    \n--------------\n BEFORE_QUERY\n(1 row)\n\nSELECT * FROM t WHERE (a, b) > (0, NULL);\nysqlsh:/tmp/tmp.VNKHNb3QUO/sql/108.sql:11: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/tmp/tmp.VNKHNb3QUO/sql/108.sql:11: connection to server was lost\nHARNESS_META release=2024.2.8.0 rc=2 secs=2 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "asked_job": 108,
+     "script_sha": "961ecae1feff"
+    },
+    "2024.2.9.1": {
+     "secs": 1,
+     "batch": "queue/job-104",
+     "judge": {
+      "why": "same output as on 2025.1.3.0, 2025.2.0.0, 2025.2.2.1, 2025.2.3.1, 2025.2.4.1, 2025.2.5.1, 2025.2.6.0, 2026.1.1.2 (judged BUG)",
+      "model": "output match (no model)"
+     },
+     "excerpt": "-- Test for SIGSEGV when running row comparison query with NULL\nCREATE TABLE t (a int, b bytea, PRIMARY KEY (a ASC, b ASC));\nCREATE TABLE\n-- Insert a row to make result non-trivial\nINSERT INTO t VALUES (1, '\\x01'), (2, '\\x02');\nINSERT 0 2\n-- This query should return results without crashing\n-- If it causes SIGSEGV, the connection will be lost\nSELECT 'BEFORE_QUERY' AS status;\n    status    \n--------------\n BEFORE_QUERY\n(1 row)\n\nSELECT * FROM t WHERE (a, b) > (0, NULL);\nysqlsh:/tmp/tmp.VNKHNb3QUO/sql/104.sql:11: server closed the connection unexpectedly\n\tThis probably means the server terminated abnormally\n\tbefore or while processing the request.\nysqlsh:/tmp/tmp.VNKHNb3QUO/sql/104.sql:11: connection to server was lost\nHARNESS_META release=2024.2.9.1 rc=2 secs=1 alive_after=1 restarted=0\n",
+     "verdict": "BUG",
+     "asked_job": 104,
+     "script_sha": "961ecae1feff"
+    },
     "2025.1.3.0": {
      "secs": 1,
      "batch": "queue/job-69",
@@ -18502,6 +18539,8 @@
     "priority/medium"
    ],
    "proven": {
+    "2024.2.8.0": "BUG",
+    "2024.2.9.1": "BUG",
     "2025.1.3.0": "BUG",
     "2025.2.0.0": "BUG",
     "2025.2.2.1": "BUG",

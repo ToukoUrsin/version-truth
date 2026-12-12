@@ -1,6 +1,6 @@
 {
- "commit": "2c90de516978be22ff36aa104ade99a74f62971a",
- "measured_at": "2026-12-12T17:49Z",
+ "commit": "d870e48a3efb76090733a0e0d2ccd5afa9c34aa9",
+ "measured_at": "2026-12-12T18:29Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -54,8 +54,8 @@
   "issues_run": 278,
   "issues_without_control": 42,
   "issues_with_proof": 133,
-  "proven_pairs": 629,
-  "runs": 1213,
+  "proven_pairs": 632,
+  "runs": 1216,
   "releases_run": 107
  },
  "selfcheck": {
@@ -235,12 +235,12 @@
  },
  "asked_again": {
   "what": "live asks (vt_asks in AMP) for the same issue and release more than once; askers are mostly our own testers and reviewers",
-  "at": "2026-12-12T17:49:56.956Z",
-  "asks": 355,
-  "pairs": 235,
-  "asked_again": 53,
-  "first_unproven": 28,
-  "unproven_then_proven": 10,
+  "at": "2026-12-12T18:29:52.648Z",
+  "asks": 372,
+  "pairs": 241,
+  "asked_again": 57,
+  "first_unproven": 30,
+  "unproven_then_proven": 11,
   "source": "eval/asked-again.json"
  },
  "outmatch": {
@@ -248,9 +248,9 @@
   "batch_runs": 698,
   "batch_decided": 427,
   "batch_agree": 427,
-  "loop_runs": 35,
-  "loop_decided": 20,
-  "loop_agree": 20,
+  "loop_runs": 38,
+  "loop_decided": 23,
+  "loop_agree": 23,
   "disagreements_now": 0,
   "rejudged": [
    {
@@ -320,7 +320,7 @@
   "verdict": "Neither test shows a gain, so provers do not read the lessons by default. What does carry over between agents is the proofs themselves: an approved Learning answers the next agent with no new run (see \"With and without Meko\")."
  },
  "curation": {
-  "at": "2026-12-12T17:47:58.504Z",
+  "at": "2026-12-12T18:29:51.452Z",
   "current_learnings": 175,
   "promoted": 37,
   "promoted_by_checker": 35,
@@ -331,31 +331,31 @@
   "lessons_promoted": 18
  },
  "loop": {
-  "at": "2026-12-12T17:47:57.157Z",
-  "at_text": "2026-12-12 17:47 UTC",
+  "at": "2026-12-12T18:29:50.124Z",
+  "at_text": "2026-12-12 18:29 UTC",
   "worker": "tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs",
-  "worker_starts": 8,
+  "worker_starts": 9,
   "worker_start_failures": 0,
   "first_worker_start": "2026-12-12T05:17:03.885Z",
-  "jobs_run_by_worker": 41,
+  "jobs_run_by_worker": 44,
   "verdicts": {
-   "BUG": 27,
+   "BUG": 29,
    "UNCLEAR": 5,
-   "OK": 8,
+   "OK": 9,
    "NA": 1
   },
-  "settled": 35,
-  "learnings_written": 33,
-  "promoted_by_checker": 27,
-  "learnings_promoted_now": 29,
+  "settled": 38,
+  "learnings_written": 36,
+  "promoted_by_checker": 30,
+  "learnings_promoted_now": 32,
   "could_not_run": {
    "failed: release download failed": 1,
    "failed: release failed to boot": 3,
    "cannot: no repro script for this issue yet": 5
   },
-  "still_queued": 2,
+  "still_queued": 3,
   "running": 0,
-  "claim_to_result_minutes_median": 5.4,
+  "claim_to_result_minutes_median": 4.5,
   "proofs_pulled_back": 32,
   "not_settled": 6,
   "could_not_run_n": 9,

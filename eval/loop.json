@@ -1,29 +1,29 @@
 {
- "at": "2026-12-12T17:47:57.157Z",
- "at_text": "2026-12-12 17:47 UTC",
+ "at": "2026-12-12T18:29:50.124Z",
+ "at_text": "2026-12-12 18:29 UTC",
  "worker": "tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs",
- "worker_starts": 8,
+ "worker_starts": 9,
  "worker_start_failures": 0,
  "first_worker_start": "2026-12-12T05:17:03.885Z",
- "jobs_run_by_worker": 41,
+ "jobs_run_by_worker": 44,
  "verdicts": {
-  "BUG": 27,
+  "BUG": 29,
   "UNCLEAR": 5,
-  "OK": 8,
+  "OK": 9,
   "NA": 1
  },
- "settled": 35,
- "learnings_written": 33,
- "promoted_by_checker": 27,
- "learnings_promoted_now": 29,
+ "settled": 38,
+ "learnings_written": 36,
+ "promoted_by_checker": 30,
+ "learnings_promoted_now": 32,
  "could_not_run": {
   "failed: release download failed": 1,
   "failed: release failed to boot": 3,
   "cannot: no repro script for this issue yet": 5
  },
- "still_queued": 2,
+ "still_queued": 3,
  "running": 0,
- "claim_to_result_minutes_median": 5.4,
+ "claim_to_result_minutes_median": 4.5,
  "proofs_pulled_back": 32,
  "runs": [
   {
@@ -393,6 +393,33 @@
    "verdict": "BUG",
    "secs": 6,
    "learning": "82d6defd-0b22-4225-b824-488cdf7eeb5a",
+   "approved": true
+  },
+  {
+   "job": 104,
+   "issue": 33699,
+   "release": "2024.2.9.1",
+   "verdict": "BUG",
+   "secs": 1,
+   "learning": "a7fe507b-e1c9-4cba-8a3c-46f65fc683d4",
+   "approved": true
+  },
+  {
+   "job": 105,
+   "issue": 24819,
+   "release": "2024.2.9.1",
+   "verdict": "OK",
+   "secs": 2,
+   "learning": "1992f121-b5fb-4502-9a0a-a44cade22a60",
+   "approved": true
+  },
+  {
+   "job": 108,
+   "issue": 33699,
+   "release": "2024.2.8.0",
+   "verdict": "BUG",
+   "secs": 2,
+   "learning": "2a05d1b2-53b2-4cd0-ba7e-c6f84303dc5b",
    "approved": true
   }
  ]
