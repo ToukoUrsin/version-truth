@@ -1,5 +1,5 @@
 {
- "at": "2026-12-12T05:51:39.476Z",
+ "at": "2026-12-12T06:07:46.564Z",
  "worker": "tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs",
  "worker_starts": 2,
  "worker_start_failures": 0,
@@ -13,6 +13,7 @@
  "settled": 20,
  "learnings_written": 18,
  "promoted_by_checker": 12,
+ "learnings_promoted_now": 14,
  "could_not_run": {
   "failed: release download failed": 1,
   "failed: release failed to boot": 2,
