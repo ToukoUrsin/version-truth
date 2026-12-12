@@ -39,7 +39,7 @@ h3{font-size:19px;margin:0 0 8px}
 .hero{display:block;padding-top:30px;padding-bottom:18px}
 .hero .hero-text{display:block}
 .hero .lede{margin:10px 0 0;font-size:17px}
-.askwrap{padding-bottom:36px}
+.askwrap{padding-bottom:22px}
 .ask-title{margin:0 0 12px;font-weight:750;font-stretch:80%;font-size:19px}
 form.ask{background:var(--paper);border:1px solid var(--rule);border-radius:14px;padding:20px;box-shadow:0 1px 0 var(--rule),0 18px 40px -28px rgba(22,20,15,.35)}
 .ask-row{display:flex;gap:12px;align-items:flex-end}
