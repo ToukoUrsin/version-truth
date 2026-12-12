@@ -2,7 +2,7 @@
 
 **Is this yugabyte-db bug in my release? Proven, or flagged.**
 
-Theme: **Challenge 2, Never Solve It Twice** (one agent proves a fix once; every agent knows it after a curator approves). Live: https://version-truth-yb.fly.dev · Film: https://version-truth-yb.fly.dev/video · Every number below comes from [public/numbers.json](public/numbers.json) (commit 44593f3).
+Theme: **Challenge 2, Never Solve It Twice** (one agent proves a fix once; every agent knows it after a curator approves). Live: https://version-truth-yb.fly.dev · Film: https://version-truth-yb.fly.dev/video · Every number below comes from [public/numbers.json](public/numbers.json) (commit 430ab80).
 
 You give a yugabyte-db issue (number, link, or a pasted bug report) and the release you run. Version Truth answers one of two ways:
 
@@ -23,8 +23,8 @@ A test written down before it was run ([eval/prereg-hybrid.md](eval/prereg-hybri
 - Unproven answers (flagged, model fallback): 46.8% on 47. That is why they are flagged.
 - With and without Meko, live ([eval/meko-with-without.json](eval/meko-with-without.json)): on the 55 proven questions, answers read back from the Meko Learnings were 87.3% right with 0 model tokens (median Meko read 930 ms). Without them, the model alone: 50.9%.
 - First time vs repeat ([eval/first-vs-repeat.json](eval/first-vs-repeat.json), the 15 issues the test proved): the first answer took a median of 7 steps (2 model calls, 5 release runs), 11750 model tokens and 71.6 s (not counting installing the builds). Asked again, the answer is read from the Learning: 2 steps, 0 model tokens, 0.93 s.
-- After the test, two rules changed: a run that hit the 150 s timeout now counts as "run didn't tell", and #29831 (a request for a new flag, not a bug) is left out. Proven answers under the new rules: 46/51. #29831 had already been promoted, and Meko cannot delete a promoted memory, so the app ignores it.
-- Corpus so far: 278 issues run, 171 with a proof, 682 proven (issue, release) pairs from 1172 runs on 99 releases.
+- After the test, two rules changed: a run that hit the 150 s timeout now counts as "run didn't tell", and #29831 (a request for a new flag, not a bug) is left out. Proven answers under the new rules: 47/53. #29831 had already been promoted, and Meko cannot delete a promoted memory, so the app ignores it.
+- Corpus so far: 278 issues run, 173 with a proof, 690 proven (issue, release) pairs from 1172 runs on 99 releases.
 
 Release notes are not perfect labels: a note can name the wrong release, and some bugs only show on a multi-node cluster, which a one-node run cannot reproduce. Those cases end UNPROVEN or as a wrong PROVEN answer and count against us above.
 

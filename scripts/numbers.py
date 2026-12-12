@@ -6,9 +6,13 @@ H = json.load(open(R + '/eval/hybrid/results.json'))
 F = json.load(open(R + '/eval/first-run/results.json'))
 P = json.load(open(R + '/data/proofs.json'))['proofs']
 # same rule as lib/proofs.mjs markUntelling: BUG on every build incl. the newest line of a closed issue is no proof
-_lk = lambda r: tuple(map(int, r.split('.')[:2]))
-_newest = max((_lk(r) for p in P.values() for r in p['runs']), default=None)
-UNTELLING = sorted(int(k) for k, p in P.items() if p.get('closed') and len(p['proven']) >= 2 and all(v == 'BUG' for v in p['proven'].values()) and any(_lk(r) == _newest for r in p['proven']))
+import email.utils as _eu, datetime as _dt
+_D = json.load(open(R + '/data/release_dates.json')) if os.path.exists(R + '/data/release_dates.json') else {}
+def _late(p, r):
+    if r not in _D or not p.get('closed'): return False
+    pub = _eu.parsedate_to_datetime(_D[r]['last_modified']); cl = _dt.datetime.fromisoformat(p['closed'].replace('Z', '+00:00'))
+    return (pub - cl).days > 60
+UNTELLING = sorted(int(k) for k, p in P.items() if len(p['proven']) >= 2 and all(v == 'BUG' for v in p['proven'].values()) and any(_late(p, r) for r in p['proven']))
 for k in UNTELLING: P[str(k)]['proven'] = {}
 pr, se = H['primary'], H['secondary']
 r1 = lambda x: round(x, 4)
