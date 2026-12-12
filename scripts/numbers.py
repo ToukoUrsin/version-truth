@@ -5,14 +5,19 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 H = json.load(open(R + '/eval/hybrid/results.json'))
 F = json.load(open(R + '/eval/first-run/results.json'))
 P = json.load(open(R + '/data/proofs.json'))['proofs']
-# same rule as lib/proofs.mjs markUntelling: BUG on every build incl. the newest line of a closed issue is no proof
-import email.utils as _eu, datetime as _dt
-_D = json.load(open(R + '/data/release_dates.json')) if os.path.exists(R + '/data/release_dates.json') else {}
-def _late(p, r):
-    if r not in _D or not p.get('closed'): return False
-    pub = _eu.parsedate_to_datetime(_D[r]['last_modified']); cl = _dt.datetime.fromisoformat(p['closed'].replace('Z', '+00:00'))
-    return (pub - cl).days > 60
-UNTELLING = sorted(int(k) for k, p in P.items() if len(p['proven']) >= 2 and all(v == 'BUG' for v in p['proven'].values()) and any(_late(p, r) for r in p['proven']))
+# same rule as lib/proofs.mjs markUntelling: a proof needs a control (the script shows BUG on one build and OK on another)
+_P0 = {k: dict(p['proven']) for k, p in P.items()}
+UNTELLING = sorted(int(k) for k, p in P.items() if p['proven'] and set(p['proven'].values()) != {'BUG', 'OK'})
+# post hoc check of that rule against every release-note label we have (eval/cases.jsonl): proven answers before / after
+_cases = [json.loads(l) for l in open(R + '/eval/cases.jsonl')]
+def _acc(keep):
+    n = c = 0
+    for x in _cases:
+        pv = _P0.get(str(x['issue']), {})
+        if x['release'] not in pv or not keep(pv): continue
+        n += 1; c += (pv[x['release']] == 'BUG') == (x['label'] == 'present')
+    return {'n': n, 'correct': c, 'acc': round(c / n, 4) if n else None}
+CONTROL = {'before': _acc(lambda pv: True), 'after': _acc(lambda pv: set(pv.values()) == {'BUG', 'OK'}), 'no_control': _acc(lambda pv: set(pv.values()) != {'BUG', 'OK'}), 'issues_without_control': len(UNTELLING), 'note': 'post hoc, all labelled pairs in eval/cases.jsonl'}
 for k in UNTELLING: P[str(k)]['proven'] = {}
 pr, se = H['primary'], H['secondary']
 r1 = lambda x: round(x, 4)
@@ -31,8 +36,9 @@ out = {
   'proven': {'n': se['proven']['n_pairs'], 'acc': r1(se['proven']['accuracy']), 'coverage': r1(se['proven']['coverage']), 'baseline_acc': r1(se['baseline_on_proven_pairs']['accuracy'])},
   'unproven': {'n': se['unproven']['n_pairs'], 'acc': r1(se['unproven']['accuracy'])},
   'first_run_method_only': {'note': 'first sample, method alone with unknown counted wrong (failed its pre-registered test)', 'acc': r1(F['primary']['method']['accuracy']) if 'primary' in F and 'method' in F['primary'] else None},
+  'control_rule': CONTROL,
   'corpus': {
-    'issues_run': len(P), 'untelling_issues': UNTELLING, 'issues_with_proof': sum(1 for p in P.values() if p['proven']),
+    'issues_run': len(P), 'issues_without_control': len(UNTELLING), 'issues_with_proof': sum(1 for p in P.values() if p['proven']),
     'proven_pairs': sum(len(p['proven']) for p in P.values()), 'runs': sum(len(p['runs']) for p in P.values()),
     'releases_run': len({r for p in P.values() for r in p['runs']}),
   },

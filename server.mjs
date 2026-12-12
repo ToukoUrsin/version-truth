@@ -64,7 +64,7 @@ http.createServer(async (req, res) => {
       }
       if (u.pathname === '/api/proofs') {
         const learn = new Map((await X.q('select issue, state from vt_learnings where superseded_by is null')).rows.map(r => [r.issue, r.state]));
-        return send(res, 200, { stats: X.pr.stats, proofs: Object.values(X.pr.proofs).map(p => ({ issue: p.issue, title: p.title, strip: X.strip(p), windows: X.pr.windows(p), learning: learn.get(p.issue) || null })) });
+        return send(res, 200, { stats: X.pr.stats, proofs: Object.values(X.pr.proofs).map(p => ({ issue: p.issue, title: p.title, strip: X.strip(p), windows: X.pr.windows(p), learning: learn.get(p.issue) || null, untelling: p.untelling || null })) });
       }
       if (u.pathname === '/api/stats') return send(res, 200, X.pr.stats);
       return send(res, 404, { error: 'not found' });

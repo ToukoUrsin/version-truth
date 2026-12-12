@@ -1,6 +1,6 @@
 {
- "commit": "34750ff8481f0cbb73d95918615e0c9b8c86a7a8",
- "measured_at": "2026-12-12T00:44Z",
+ "commit": "2a1bbeec96b668dca96619ef5c6b90a5a326c78a",
+ "measured_at": "2026-12-12T00:59Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -31,14 +31,30 @@
   "note": "first sample, method alone with unknown counted wrong (failed its pre-registered test)",
   "acc": 0.4296
  },
+ "control_rule": {
+  "before": {
+   "n": 501,
+   "correct": 453,
+   "acc": 0.9042
+  },
+  "after": {
+   "n": 443,
+   "correct": 421,
+   "acc": 0.9503
+  },
+  "no_control": {
+   "n": 58,
+   "correct": 32,
+   "acc": 0.5517
+  },
+  "issues_without_control": 42,
+  "note": "post hoc, all labelled pairs in eval/cases.jsonl"
+ },
  "corpus": {
   "issues_run": 278,
-  "untelling_issues": [
-   26671,
-   28222
-  ],
-  "issues_with_proof": 173,
-  "proven_pairs": 690,
+  "issues_without_control": 42,
+  "issues_with_proof": 133,
+  "proven_pairs": 596,
   "runs": 1172,
   "releases_run": 99
  },
@@ -87,9 +103,41 @@
  },
  "post_test": {
   "rule": "after the test: a run that hit the 150 s timeout counts as \"run didn't tell\", and #29831 (a request for a new flag, not a bug) is left out",
-  "proven_n": 53,
-  "proven_correct": 47,
+  "proven_n": 42,
+  "proven_correct": 41,
   "dropped": [
+   [
+    22615,
+    "2.20.5.0"
+   ],
+   [
+    22615,
+    "2.20.6.0"
+   ],
+   [
+    22615,
+    "2024.1.0.0"
+   ],
+   [
+    22615,
+    "2024.1.1.0"
+   ],
+   [
+    22967,
+    "2.20.5.0"
+   ],
+   [
+    22967,
+    "2.20.6.0"
+   ],
+   [
+    22967,
+    "2024.1.0.0"
+   ],
+   [
+    22967,
+    "2024.1.1.0"
+   ],
    [
     24824,
     "2.20.8.1"
@@ -97,6 +145,18 @@
    [
     24824,
     "2.20.9.0"
+   ],
+   [
+    32676,
+    "2026.1.2.0"
+   ],
+   [
+    36130,
+    "2025.2.8.1"
+   ],
+   [
+    36130,
+    "2025.2.9.0"
    ]
   ]
  },
