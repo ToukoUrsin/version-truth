@@ -7,7 +7,7 @@ Theme: **Challenge 2, Never Solve It Twice** (one agent proves a fix once; every
 You give a yugabyte-db issue (number, link, or a pasted bug report) and the release you run. Version Truth answers one of two ways:
 
 - **PROVEN.** An agent ran a script built from the reporter's own SQL (with a self-check where the script has one: {{selfcheck.proven_runs_with_selfcheck}} proven runs print one; where it says the opposite of the judge's reading the card shows both) on that exact YugabyteDB release build (the public release tarball, one node) and a judge read the output. The answer shows the run log, the script, and the release strip of every build that script ran on. It is read back from a Meko Learning, not from a model.
-- **UNPROVEN.** No run covers that release yet. You still get the model's answer, marked as a proposal, and a prover job is queued in Postgres. When the run lands it becomes a private Meko Learning. A curator approves it (memory_promote) and it enters Collective Memory, where a second agent, the team agent, can use it. On the live site anyone can read every Learning and who decided it; deciding needs the curator key, because Meko cannot undo a promotion (an earlier version let any visitor decide; those decisions keep the name that was typed). Each Learning shows who promoted it: {{curation.promoted_by_checker}} of the {{curation.promoted}} promoted now were approved by the build's own checker (rule: at least 3 proven builds, the bug shows on earlier builds and is gone on later builds of the same line, run output read) and say so.
+- **UNPROVEN.** No run covers that release yet. You still get the model's answer, marked as a proposal, and a prover job is queued in Postgres. A worker the app starts on its own (a free Kaggle CPU notebook running [tools/worker/run.sh](tools/worker/run.sh)) boots that exact release, runs the script and posts the raw output back; the app's judge reads it next to the runs on file, the proof grows by one release, and the prover writes a new Learning that replaces the old one. So far the worker has run {{loop.jobs_run_by_worker}} queued questions: {{loop.settled}} came back BUG or OK, {{loop.not_settled}} did not settle it, {{loop.learnings_written}} new Learnings were written and the checker promoted {{loop.promoted_by_checker}} of them; {{loop.could_not_run_n}} jobs could not run (no tarball, no boot, or no script yet), and the page says why ([eval/loop.json](eval/loop.json)). A curator approves it (memory_promote) and it enters Collective Memory, where a second agent, the team agent, can use it. On the live site anyone can read every Learning and who decided it; deciding needs the curator key, because Meko cannot undo a promotion (an earlier version let any visitor decide; those decisions keep the name that was typed). Each Learning shows who promoted it: {{curation.promoted_by_checker}} of the {{curation.promoted}} promoted now were approved by the build's own checker (rule: at least 3 proven builds, the bug shows on earlier builds and is gone on later builds of the same line, run output read) and say so.
 
 ## Does it work?
 
@@ -73,7 +73,7 @@ The full list is in [data/proofs.json](data/proofs.json) and on the Proofs page 
 | Search | a pasted bug report is matched with memory_search plus knowledgebase_search, and a local keyword index over the proven issues |
 | Lessons | prover lessons are memories (memory_add, metadata kind prover_lesson), promoted, and read back with memory_get_all; tested twice, not used by default (see above) |
 
-The loop: UNPROVEN ask → queue row in AMP → [tools/prover/run_queue.sh](tools/prover/run_queue.sh) runs the reporter's SQL on those releases → new private Learning → a curator approves → the same ask is now PROVEN, and the team agent answers from Collective Memory without a model call. Ask the team agent on the Team page of the live site, or from a terminal ([agents/team-agent.mjs](agents/team-agent.mjs)). It has its own Meko conversation, reads only promoted Learnings, and says it will not guess when none covers the question.
+The loop: UNPROVEN ask → queue row in AMP → the app starts a worker ([lib/worker.mjs](lib/worker.mjs), [tools/worker/run.sh](tools/worker/run.sh)) that runs the reporter's SQL on that release → the app judges the output and writes a new Learning that supersedes the old one → the checker promotes it when the bug window is clean, otherwise it waits for the curator → the same ask is now PROVEN, and the team agent answers from Collective Memory without a model call. Ask the team agent on the Team page of the live site, or from a terminal ([agents/team-agent.mjs](agents/team-agent.mjs)). It has its own Meko conversation, reads only promoted Learnings, and says it will not guess when none covers the question.
 
 Meko's self-learning to-do list is built from context_search logs. Our free account's 1,000 context_search calls were used up by an earlier build, so this build uses memory_search and knowledgebase_search, and the self-learning loop is not part of it.
 
@@ -83,7 +83,8 @@ Meko's self-learning to-do list is built from context_search logs. Our free acco
 npm ci
 MEKO_API_KEY=... MEKO_DATAPACK=... AMP_VT_PG_PASSWORD=... AMP_PG_HOST=... AMP_PG_PORT=... LLM_API_KEY=... node server.mjs   # http://localhost:8080
 node agents/team-agent.mjs "is #24819 in 2024.2.2.5?"                                                                        # the second agent
-EVENT_DIR=... tools/prover/run_queue.sh                                                                                       # one prover pass
+VT_URL=... WORKER_KEY=... tools/worker/run.sh   # one worker pass; the live app starts it in a Kaggle notebook by itself
+EVENT_DIR=... tools/prover/run_queue.sh        # batch prover: writes first scripts for new issues
 ```
 
 Layout: `server.mjs` (API and pages), `lib/vt.mjs` (the answerer), `lib/curator.mjs` (writes and promotes Learnings), `lib/collective.mjs` (reads them back), `tools/prover/` (script generation, runs on release builds, judge), `eval/` (test, labels, results), `scripts/numbers.py` (builds numbers.json).
@@ -91,7 +92,7 @@ Layout: `server.mjs` (API and pages), `lib/vt.mjs` (the answerer), `lib/curator.
 ## Limits
 
 - One-node runs: bugs that need several nodes, upgrades or long soaks end UNPROVEN or UNCLEAR.
-- The prover runs in sandboxes, not on the live site; queued jobs are run in batches.
+- The worker only re-runs scripts that exist on a new release. A brand-new issue still needs the batch prover to write its first script; until then its job is marked "no repro script for this issue yet". The app starts a worker at most every 30 minutes, and a pass over 4 releases takes several minutes (median {{loop.claim_to_result_minutes_median}} min from claim to judged result).
 - In the test the unproven fallback was claude-sonnet-4-6; the live site uses a smaller model through a capped relay.
 
 Built by AI agents (Claude) run by Touko Ursin, for ContextCon: Remember Everything.
