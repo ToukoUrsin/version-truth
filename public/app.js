@@ -3,7 +3,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const K = v => v.split('.').map(Number);
 const cmpV = (a, b) => { const x = K(a), y = K(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
 const lineOf = v => v.split('.').slice(0, 2).join('.');
-const api = async (u, o) => { const r = await fetch(u, o && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }); const d = await r.json().catch(() => ({ error: 'The server answered with something that is not JSON (' + r.status + ').' })); if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status)); return d; };
+const api = async (u, o, signal) => { const r = await fetch(u, { ...(o && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) }), signal }); const d = await r.json().catch(() => ({ error: 'The server answered with something that is not JSON (' + r.status + ').' })); if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status)); return d; };
 const fmtMs = ms => ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(1) + ' s';
 const ago = t => { const s = (Date.now() - new Date(t)) / 1000; return s < 90 ? 'just now' : s < 5400 ? Math.round(s / 60) + ' min ago' : s < 129600 ? Math.round(s / 3600) + ' h ago' : new Date(t).toISOString().slice(0, 10); };
 const VWORD = { BUG: 'bug shows', OK: 'bug absent', NA: "can't test", UNCLEAR: "run didn't tell", MISSING: 'no run' };
@@ -36,28 +36,31 @@ const EXAMPLES = [
 ];
 function renderExamples() { $('#examples').innerHTML = '<span class="hint try">Try:</span>' + EXAMPLES.map((x, i) => '<button type="button" data-i="' + i + '">' + (x.ref ? '<b>#' + x.ref + '</b> on ' : 'pasted report on ') + '<b>' + x.release + '</b> <span class="hint">' + x.note + '</span></button>').join(''); }
 renderExamples();
+$('#answer').addEventListener('click', e => { const b = e.target.closest('button[data-ask]'); if (!b) return; $('#ref').value = b.dataset.ask; $('#pasteBox').open = false; run(); });
 $('#examples').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const x = EXAMPLES[+b.dataset.i]; $('#ref').value = x.ref || ''; $('#release').value = x.release; $('#text').value = x.text || ''; $('#pasteBox').open = !!x.text; run(); });
 $('#askForm').addEventListener('submit', e => { e.preventDefault(); run(); });
 // first screen: a real answer recorded from this app, so the result is visible before anyone types
 async function showDefault() {
-  try { const r = await (await fetch('/default.json')).json(); if ($('#answer').innerHTML) return; $('#answer').innerHTML = '<p class="recorded">A real answer, recorded ' + esc(String(r.recorded_at).slice(0, 10)) + '.' + (r.learning_recorded ? ' A newer run has since replaced its Learning (' + esc(r.learning_recorded.slice(0, 8)) + '), so the current one is shown.' : '') + ' <a href="/?issue=' + r.issue.issue + '&release=' + esc(r.release) + '" data-nav>Run it live</a> or ask your own.</p>' + card(r); scrollLogs($('#answer')); } catch {}
+  try { const r = await (await fetch('/default.json')).json(); if ($('#answer').innerHTML) return; $('#answer').innerHTML = shown = '<p class="recorded">A real answer, recorded ' + esc(String(r.recorded_at).slice(0, 10)) + '.' + (r.learning_recorded ? ' A newer run has since replaced its Learning (' + esc(r.learning_recorded.slice(0, 8)) + '), so the current one is shown.' : '') + ' <a href="/?issue=' + r.issue.issue + '&release=' + esc(r.release) + '" data-nav>Run it live</a> or ask your own.</p>' + card(r); scrollLogs($('#answer')); } catch {}
 }
-let busy = false;
+// a new ask supersedes the one still waiting: its request is aborted and its answer never lands
+let pending = null, shown = '';
 async function run() {
-  if (busy) return; $('#err').textContent = '';
+  $('#err').textContent = '';
   const ref = $('#ref').value.trim(), text = $('#pasteBox').open ? $('#text').value.trim() : '', release = $('#release').value.trim();
   // a bad or empty question never wipes the answer on screen: say what is wrong next to the field, in view
-  const prev = $('#answer').innerHTML, keep = prev ? ' The answer above is still the previous one.' : '';
+  const keep = shown ? ' The answer above is still the previous one.' : '';
   const fail = (msg, field) => { $('#err').textContent = msg + keep; field.focus({ preventScroll: true }); $('#err').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
   if (!ref && !text && !release) return fail('Nothing to check: give an issue number (or paste the report) and your release.', $('#ref'));
   if (!release) return fail('Name your release, for example 2024.2.2.5.', $('#release'));
   if (!ref && !text) return fail('Give an issue number, or open "paste the bug report" and paste it.', $('#ref'));
-  busy = true; $('#askBtn').disabled = true;
+  pending?.abort();
+  const ctl = pending = new AbortController(), slow = setTimeout(() => ctl.abort(), 60e3);
   $('#answer').innerHTML = '<div class="card"><div class="spinner"><i></i>Reading Meko memory for ' + (ref ? '#' + esc(ref.replace(/^#/, '')) : 'your report') + ' on ' + esc(release) + '...</div></div>';
-  try { const r = await api('/api/ask', { ref: text ? '' : ref, text, release }); $('#answer').innerHTML = card(r);
+  try { const r = await api('/api/ask', { ref: text ? '' : ref, text, release }, ctl.signal); if (pending !== ctl) return; $('#answer').innerHTML = shown = card(r);
     if (!text && r.issue?.issue) { const u = '/?issue=' + r.issue.issue + '&release=' + encodeURIComponent(r.release); if (location.pathname + location.search !== u) history.pushState(null, '', u); } scrollLogs($('#answer')); $('#answer').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  catch (e) { $('#answer').innerHTML = prev; scrollLogs($('#answer')); fail(e.message, /release/i.test(e.message) ? $('#release') : $('#ref')); }
-  finally { busy = false; $('#askBtn').disabled = false; }
+  catch (e) { if (pending !== ctl) return; const msg = ctl.signal.aborted ? 'No answer within a minute. Try again shortly.' : e.message; $('#answer').innerHTML = shown; scrollLogs($('#answer')); fail(msg, /release/i.test(msg) ? $('#release') : $('#ref')); }
+  finally { clearTimeout(slow); if (pending === ctl) pending = null; }
 }
 
 function stripHtml(strip, ask, small, big) {
@@ -74,8 +77,10 @@ function fixChips(w, labels) { const bug = isBug(labels); return w && w.length ?
 function windowsHtml(w) { return (w || []).map(x => '<div class="window">Fixed on the <b>' + esc(x.line) + '</b> line between <b>' + esc(x.last_bug) + '</b> (bug shows) and <b>' + esc(x.first_ok) + '</b> (bug gone).</div>').join(''); }
 
 function card(r) {
-  if (r.outcome === 'NO_MATCH') return '<article class="card"><div class="card-head"><div class="stamp UNPROVEN">NO MATCH</div><div><div class="verdict unknown">Not a bug we have run</div><div class="sub">' + esc(r.message) +
-    (r.matched?.why ? '<br><span class="hint">' + esc(r.matched.why) + '</span>' : '') + '</div></div><div class="speed"><b>' + fmtMs(r.ms) + '</b>' + (r.tokens ? r.tokens + ' model tokens' : 'no model call') + '</div></div></article>';
+  // no model to pick the match: list what search found, each a one-click ask on the same release; nothing is matched for the user
+  const C = r.outcome === 'NO_MATCH' && r.no_model ? r.matched?.candidates || [] : null;
+  if (r.outcome === 'NO_MATCH') return '<article class="card"><div class="card-head"><div class="stamp UNPROVEN">NO MATCH</div><div><div class="verdict unknown">' + (C ? 'No automatic match' : 'Not a bug we have run') + '</div><div class="sub">' + esc(r.message) +
+    (C ? (C.length ? '<ul class="cands">' + C.map(c => '<li><button type="button" class="linkbtn" data-ask="' + c.n + '">#' + c.n + (c.title ? ' ' + esc(c.title) : '') + '</button> <span class="hint">found by ' + esc(c.from) + '</span></li>').join('') + '</ul>' : '') : r.matched?.why ? '<br><span class="hint">' + esc(r.matched.why) + '</span>' : '') + '</div></div><div class="speed"><b>' + fmtMs(r.ms) + '</b>' + (r.tokens ? r.tokens + ' model tokens' : 'no model call') + '</div></div></article>';
   const iss = r.issue, n = iss?.issue;
   const title = iss?.title ? '<a href="' + esc(iss.url) + '" target="_blank" rel="noopener">#' + n + ' ' + esc(iss.title) + '</a>' : n ? '#' + n : 'your pasted report';
   let verdict, sub;
@@ -100,11 +105,13 @@ function card(r) {
       (r.selfcheck?.disagrees ? '<p class="warnline">The script\'s own self-check printed "' + esc(r.selfcheck.lines[0]) + '", which says the opposite. The verdict rests on the judge\'s reading of the direct output above, not on that line; read both.</p>' : '') + (r.judge_read ? '<p class="hint judge-read"><b>What the judge read in the runs:</b> ' + esc(r.judge_read) + '</p>' : '') + (r.script_note ? '<p class="hint judge-read">' + esc(r.script_note) + '</p>' : '') +
       (r.script ? '<details class="script"><summary>The SQL the prover built from the issue thread</summary><pre class="log">' + esc(r.script) + '</pre></details>' : '') + '</section>');
   } else {
-    left.push('<section class="block"><div class="model-answer">' + (r.nocontrol ? '<span class="warn">RUN ON THIS BUILD, BUT NO CONTROL</span><p><b>No answer.</b> ' + esc(r.why) + '</p><p class="hint">For what it is worth, the model read the thread and guessed ' + esc(r.model_guess.answer) + '.</p>' : r.model_guess ? '<span class="warn">A LEAN FROM NEARBY RUNS, NOT A RUN ON THIS BUILD</span><p><b>Lean: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p><p class="hint">The model read the thread and guessed ' + esc(r.model_guess.answer) + ': ' + esc(r.model_guess.why) + '</p>' : '<span class="warn">A GUESS, NOT A RUN · THE MODEL READ THE THREAD</span><p><b>Model\'s guess: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p>') +
+    left.push('<section class="block"><div class="model-answer">' + (r.no_model ? (r.nocontrol ? '<span class="warn">RUN ON THIS BUILD, BUT NO CONTROL</span><p><b>No answer.</b> ' + esc(r.why) + '</p>'
+        : r.lean ? '<span class="warn">A LEAN FROM NEARBY RUNS, NOT A RUN ON THIS BUILD</span><p><b>Lean: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p>'
+        : '<span class="warn">NO RUN ON THIS BUILD YET</span><p><b>No answer yet.</b></p>') + '<p class="hint">No model guess right now.</p>' : r.nocontrol ? '<span class="warn">RUN ON THIS BUILD, BUT NO CONTROL</span><p><b>No answer.</b> ' + esc(r.why) + '</p><p class="hint">For what it is worth, the model read the thread and guessed ' + esc(r.model_guess.answer) + '.</p>' : r.model_guess ? '<span class="warn">A LEAN FROM NEARBY RUNS, NOT A RUN ON THIS BUILD</span><p><b>Lean: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p><p class="hint">The model read the thread and guessed ' + esc(r.model_guess.answer) + ': ' + esc(r.model_guess.why) + '</p>' : '<span class="warn">A GUESS, NOT A RUN · THE MODEL READ THE THREAD</span><p><b>Model\'s guess: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p>') +
       (r.cached_guess ? '<p class="hint">Cached guess: the model gave this ' + esc(ago(r.cached_guess.at)) + ' (' + r.cached_guess.tokens + ' tokens then); asking again makes no new model call.</p>' : '') +
-      '<p class="hint">' + (N?.unproven ? 'In our test, a plain guess (claude-sonnet-4-6) was right ' + Math.round(N.unproven.acc * 100) + '% of the time; proven answers ' + Math.round(N.proven.acc * 100) + '%. This guess comes from a smaller model' + (r.model ? ' (' + esc(r.model) + ')' : '') + ', told the runs on other builds.' : '') + '</p></div>' +
+      '<p class="hint">' + (N?.unproven && !r.no_model ? 'In our test, a plain guess (claude-sonnet-4-6) was right ' + Math.round(N.unproven.acc * 100) + '% of the time; proven answers ' + Math.round(N.proven.acc * 100) + '%. This guess comes from a smaller model' + (r.model ? ' (' + esc(r.model) + ')' : '') + ', told the runs on other builds.' : '') + '</p></div>' +
       (r.job ? '<div class="queued"><span class="dot"></span>Queued prover job <b class="mono">#' + esc(r.job) + '</b>: run ' + (n ? '#' + n : 'this report') + ' on ' + esc(r.release) + '. <a href="/team" data-nav>See the queue</a></div>' : '') + (r.norun ? '<div class="queued">' + esc(r.norun) + '</div>' : '') +
-      (r.nearest && (r.nearest.below || r.nearest.above) ? '<p class="hint" style="margin-top:12px">Nearest proven runs on the ' + esc(lineOf(r.release)) + ' line: ' + [r.nearest.below && esc(r.nearest.below[0]) + ' ' + VWORD[r.nearest.below[1]], r.nearest.above && esc(r.nearest.above[0]) + ' ' + VWORD[r.nearest.above[1]]].filter(Boolean).join(', ') + '. ' + (r.nearest.ran ? 'The run on ' + esc(r.release) + ' didn\'t tell' : 'No run on ' + esc(r.release) + ' yet' + (r.job ? '; one is queued' : '')) + '. Until then, only the guess above.</p>' : '') +
+      (r.nearest && (r.nearest.below || r.nearest.above) ? '<p class="hint" style="margin-top:12px">Nearest proven runs on the ' + esc(lineOf(r.release)) + ' line: ' + [r.nearest.below && esc(r.nearest.below[0]) + ' ' + VWORD[r.nearest.below[1]], r.nearest.above && esc(r.nearest.above[0]) + ' ' + VWORD[r.nearest.above[1]]].filter(Boolean).join(', ') + '. ' + (r.nearest.ran ? 'The run on ' + esc(r.release) + ' didn\'t tell' : 'No run on ' + esc(r.release) + ' yet' + (r.job ? '; one is queued' : '')) + '. Until then, ' + (r.no_model ? (r.lean ? 'only the lean above' : 'no answer') : 'only the guess above') + '.</p>' : '') +
       (r.nearest?.below && r.nearest?.above && r.nearest.below[1] === r.nearest.above[1] && ((r.nearest.below[1] === 'BUG' && r.verdict === 'absent') || (r.nearest.below[1] === 'OK' && r.verdict === 'present')) ? '<p class="warnline">The guess disagrees with the runs on both sides of ' + esc(r.release) + ' on this line (' + VWORD[r.nearest.below[1]] + ' on ' + esc(r.nearest.below[0]) + ' and ' + esc(r.nearest.above[0]) + '). Trust the runs more than the guess.</p>' : '') + '</section>');
   }
   const right = how;
@@ -235,20 +242,22 @@ async function renderLessons() {
   $('#lessonMore')?.addEventListener('click', e => { $('#lessonList').classList.add('all'); e.target.remove(); });
 }
 
+let teamPending = null;
 $('#teamAsk').addEventListener('submit', async e => {
   e.preventDefault(); $('#tqErr').textContent = '';
   const qv = $('#tq').value.trim(); if (!qv) { $('#tqErr').textContent = 'Ask something, for example: is #24819 in 2024.1.5.0?'; return; }
-  $('#tqBtn').disabled = true; $('#tqOut').innerHTML = '<div class="spinner"><i></i>The team agent is reading Collective Memory...</div>';
+  teamPending?.abort(); const ctl = teamPending = new AbortController(), slow = setTimeout(() => ctl.abort(), 40e3);
+  $('#tqOut').innerHTML = '<div class="spinner"><i></i>The team agent is reading Collective Memory...</div>';
   try {
-    const r = await api('/api/team-ask', { question: qv });
+    const r = await api('/api/team-ask', { question: qv }, ctl.signal); if (teamPending !== ctl) return;
     const cls = r.outcome === 'PROVEN' ? (r.verdict === 'BUG' ? 'BUG' : 'OK') : 'none';
     $('#tqOut').innerHTML = '<div class="tqa ' + cls + '"><span class="stamp ' + (r.outcome === 'PROVEN' ? 'PROVEN' : 'UNPROVEN') + '">' + esc(r.outcome.replace(/_/g, ' ')) + '</span><p class="tqtext">' + esc(r.answer) + '</p>' +
       (r.found?.length ? '<p class="hint">' + r.found.slice(0, 3).map(f => '<a href="/issue/' + f.issue + '" data-nav>#' + f.issue + '</a>' + (f.score != null ? ' (score ' + Number(f.score).toFixed(2) + ')' : '')).join(' · ') + '</p>' : '') +
       (r.learning ? '<p class="hint mono">from Learning ' + esc(r.learning.memory_id.slice(0, 8)) + ' in Collective Memory</p>' : '') +
       '<ol class="trace">' + r.trace.map(t => '<li><span class="who">team-agent</span><span class="what">' + esc(t.action) + (t.count != null ? ' <span class="hint">' + t.count + ' Learnings</span>' : '') + (t.hits != null ? ' <span class="hint">' + t.hits + ' hits</span>' : '') + '</span><span class="ms">' + fmtMs(t.ms) + '</span></li>').join('') + '</ol>' +
       '<p class="hint">' + r.tokens + ' model tokens · ' + fmtMs(r.ms) + ' · Meko conversation ' + esc(String(r.conversation).slice(0, 8)) + '</p></div>';
-  } catch (err) { $('#tqOut').innerHTML = ''; $('#tqErr').textContent = err.message; }
-  finally { $('#tqBtn').disabled = false; }
+  } catch (err) { if (teamPending !== ctl) return; $('#tqOut').innerHTML = ''; $('#tqErr').textContent = ctl.signal.aborted ? 'No answer within 40 s. Try again shortly.' : err.message; }
+  finally { clearTimeout(slow); if (teamPending === ctl) teamPending = null; }
 });
 
 // ---------- numbers ----------
