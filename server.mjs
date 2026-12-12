@@ -68,7 +68,7 @@ http.createServer(async (req, res) => {
         const inCol = new Set(all.filter(m => String(m.text).startsWith('Prover lesson: ')).map(m => m.id));
         return send(res, 200, { lessons: rows.map(r => ({ ...r, text: r.text.replace(/^Prover lesson: /, ''), in_collective: inCol.has(r.memory_id) })) });
       }
-      if (u.pathname === '/api/queue') return send(res, 200, { jobs: (await X.q("select id, at, issue, release, state, done_at, result, case when issue is null then left(text, 140) end as text from vt_queue order by id desc limit 50")).rows });
+      if (u.pathname === '/api/queue') return send(res, 200, { jobs: (await X.q("select j.id, j.at, j.issue, j.release, j.state, j.done_at, j.result, case when j.issue is null then left(j.text, 140) end as text, l.state as learning_state, l.decided_by as learning_decided_by, l.superseded_by as learning_superseded_by from vt_queue j left join vt_learnings l on l.memory_id::text = j.result->>'learning' order by j.id desc limit 60")).rows });
       if (u.pathname === '/api/activity') {
         const [asks, events] = await Promise.all([X.recentAsks(15), X.q("select at, agent, action, issue, memory_id from vt_events order by id desc limit 15").then(r => r.rows)]);
         return send(res, 200, { asks, events });

@@ -1,0 +1,225 @@
+{
+ "at": "2026-12-12T05:51:39.476Z",
+ "worker": "tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs",
+ "worker_starts": 2,
+ "worker_start_failures": 0,
+ "first_worker_start": "2026-12-12T05:17:03.885Z",
+ "jobs_run_by_worker": 22,
+ "verdicts": {
+  "BUG": 13,
+  "UNCLEAR": 2,
+  "OK": 7
+ },
+ "settled": 20,
+ "learnings_written": 18,
+ "promoted_by_checker": 12,
+ "could_not_run": {
+  "failed: release download failed": 1,
+  "failed: release failed to boot": 2,
+  "cannot: no repro script for this issue yet": 3
+ },
+ "still_queued": 0,
+ "running": 0,
+ "claim_to_result_minutes_median": 4.5,
+ "proofs_pulled_back": 17,
+ "runs": [
+  {
+   "job": 39,
+   "issue": 29685,
+   "release": "2025.1.2.1",
+   "verdict": "BUG",
+   "secs": 4,
+   "learning": "dfa7e9ad-bb97-475a-b8d3-d4be15df176f",
+   "approved": true
+  },
+  {
+   "job": 41,
+   "issue": 32132,
+   "release": "2024.2.2.3",
+   "verdict": "BUG",
+   "secs": 2,
+   "learning": "047b908e-2273-49a9-a228-5e01d5bc8d9c",
+   "approved": true
+  },
+  {
+   "job": 42,
+   "issue": 27945,
+   "release": "2024.2.4.1",
+   "verdict": "UNCLEAR",
+   "secs": 10,
+   "learning": null,
+   "approved": false
+  },
+  {
+   "job": 46,
+   "issue": 25862,
+   "release": "2024.1.4.0",
+   "verdict": "BUG",
+   "secs": 2,
+   "learning": "5753479b-5fc7-4823-bbbf-a7358ea42dc1",
+   "approved": true
+  },
+  {
+   "job": 47,
+   "issue": 21892,
+   "release": "2024.1.2.0",
+   "verdict": "BUG",
+   "secs": 8,
+   "learning": "26079938-2542-4eb7-b7c1-c7d9b3410ce1",
+   "approved": false
+  },
+  {
+   "job": 48,
+   "issue": 25078,
+   "release": "2024.1.6.0",
+   "verdict": "OK",
+   "secs": 7,
+   "learning": "30b6be43-47e6-408f-a912-af66a3125721",
+   "approved": true
+  },
+  {
+   "job": 49,
+   "issue": 22615,
+   "release": "2.20.7.0",
+   "verdict": "OK",
+   "secs": 24,
+   "learning": null,
+   "approved": false
+  },
+  {
+   "job": 50,
+   "issue": 36130,
+   "release": "2025.2.5.1",
+   "verdict": "BUG",
+   "secs": 2,
+   "learning": null,
+   "approved": false
+  },
+  {
+   "job": 52,
+   "issue": 32550,
+   "release": "2025.1.3.0",
+   "verdict": "BUG",
+   "secs": 6,
+   "learning": "0115d083-5785-4093-ae1e-d5e233902b5c",
+   "approved": true
+  },
+  {
+   "job": 55,
+   "issue": 35565,
+   "release": "2025.2.8.0",
+   "verdict": "BUG",
+   "secs": 5,
+   "learning": "cbbd370d-1cfa-47d3-b721-1acbb942f970",
+   "approved": true
+  },
+  {
+   "job": 56,
+   "issue": 33699,
+   "release": "2025.2.5.1",
+   "verdict": "BUG",
+   "secs": 1,
+   "learning": "5464cf85-77dd-4b4d-92d7-c2ecfd080903",
+   "approved": true
+  },
+  {
+   "job": 61,
+   "issue": 31441,
+   "release": "2025.2.4.0",
+   "verdict": "BUG",
+   "secs": 21,
+   "learning": "ae49aabd-8c79-47eb-ac29-b9b07138f037",
+   "approved": true
+  },
+  {
+   "job": 62,
+   "issue": 32664,
+   "release": "2026.1.0.0",
+   "verdict": "BUG",
+   "secs": 1,
+   "learning": "294e3eb6-4376-4cb1-b1bc-26c575cd06d2",
+   "approved": true
+  },
+  {
+   "job": 63,
+   "issue": 24496,
+   "release": "2024.2.2.4",
+   "verdict": "UNCLEAR",
+   "secs": 8,
+   "learning": null,
+   "approved": false
+  },
+  {
+   "job": 64,
+   "issue": 26307,
+   "release": "2025.2.2.1",
+   "verdict": "BUG",
+   "secs": 4,
+   "learning": "1cffe087-b8e9-4339-bd42-c24099d2bf96",
+   "approved": true
+  },
+  {
+   "job": 65,
+   "issue": 23461,
+   "release": "2024.2.3.0",
+   "verdict": "OK",
+   "secs": 2,
+   "learning": "56ba20a9-a588-4cdd-baa5-46c408b393a6",
+   "approved": true
+  },
+  {
+   "job": 66,
+   "issue": 35565,
+   "release": "2025.2.7.0",
+   "verdict": "OK",
+   "secs": 10,
+   "learning": "f0aca05e-1f83-40e0-bd10-19b5319ffe5d",
+   "approved": false
+  },
+  {
+   "job": 67,
+   "issue": 24819,
+   "release": "2024.1.1.0",
+   "verdict": "OK",
+   "secs": 4,
+   "learning": "cc126453-71b4-4896-ad76-29073c99e1ba",
+   "approved": false
+  },
+  {
+   "job": 68,
+   "issue": 24819,
+   "release": "2024.1.3.1",
+   "verdict": "BUG",
+   "secs": 3,
+   "learning": "da74dd93-f781-4c2e-bd8b-5a6a3425012b",
+   "approved": false
+  },
+  {
+   "job": 69,
+   "issue": 33699,
+   "release": "2025.1.3.0",
+   "verdict": "BUG",
+   "secs": 1,
+   "learning": "e9a15d40-367d-4290-a501-d54dff74570d",
+   "approved": true
+  },
+  {
+   "job": 71,
+   "issue": 24819,
+   "release": "2024.2.10.0",
+   "verdict": "OK",
+   "secs": 2,
+   "learning": "4e30be70-b01b-45f1-bff7-01f207470802",
+   "approved": false
+  },
+  {
+   "job": 74,
+   "issue": 24819,
+   "release": "2024.1.3.0",
+   "verdict": "OK",
+   "secs": 6,
+   "learning": "b58c1090-6ef0-4fa3-a34b-3624400a63d0",
+   "approved": false
+  }
+ ]
+}

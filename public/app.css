@@ -396,3 +396,4 @@ ol.filled .fl1{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:baseline}
 .fv.BUG{background:var(--bug)} .fv.OK{background:var(--ok)} .fv.NA{background:var(--na)}
 .fwhy{font-size:13.5px;color:var(--ink-2);margin:5px 0 3px;overflow-wrap:anywhere}
 details.qmore{margin-top:12px} details.qmore summary{cursor:pointer;font-size:14px;color:var(--ink-2)}
+ol.filled .meta{font-size:13px;color:var(--ink-3)}

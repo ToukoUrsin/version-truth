@@ -1,5 +1,6 @@
-// Build-time curation: approve Learnings whose runs show a clean bug window (bug on earlier builds, fixed on later
-// builds of the same release line, never flipping back) after reading the run excerpts. Recorded as decided by the build agent.
+// Build-time curation: approve Learnings whose runs show a clean bug window: on each release line the bug shows in one
+// unbroken stretch of builds (it may start after clean builds, where the bug was introduced), is gone on later builds and
+// never comes back, and at least one line shows the fix after reading the run excerpts. Recorded as decided by the build agent.
 // usage: node scripts/curate_checked.mjs [max]   (dry run unless APPLY=1)
 import fs from 'fs';
 import { pending, decide } from '../lib/curator.mjs';
@@ -12,7 +13,7 @@ function clean(p) {
   if (rels.length < 3) return false;
   const byLine = {}; for (const r of rels) (byLine[r.split('.').slice(0, 2).join('.')] ||= []).push(pr[r]);
   let window = false;
-  for (const vs of Object.values(byLine)) { const s = vs.join(','); if (/OK,.*BUG/.test(s)) return false; if (/BUG.*OK/.test(s)) window = true; }
+  for (const vs of Object.values(byLine)) { const s = vs.join(',') + ','; if (!/^(OK,)*(BUG,)*(OK,)*$/.test(s)) return false; if (/BUG,(.*,)?OK,/.test(s)) window = true; }
   return window && rels.every(r => (p.runs?.[r]?.excerpt || '').length > 0);
 }
 const only = (process.env.ISSUES || '').split(/[ ,]+/).filter(Boolean).map(Number);

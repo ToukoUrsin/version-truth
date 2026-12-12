@@ -187,6 +187,11 @@ $('#curatorList').addEventListener('click', async e => {
 function setPending(n) { const p = $('#pendingCount'); p.hidden = !n; p.textContent = n; }
 
 // ---------- team ----------
+function learnState(j) {
+  const by = String(j.learning_decided_by || ''), st = j.learning_state || (j.result?.approved ? 'promoted' : 'private');
+  const s = st === 'promoted' ? (by.startsWith('curator') ? 'promoted by the curator' : 'promoted by the checker (bug window clean)') : st === 'rejected' ? 'rejected by the curator' : 'private, waiting for the curator';
+  return j.learning_superseded_by ? s + ', since replaced by a newer run' : s;
+}
 async function loadTeam() {
   $('#teamList').innerHTML = '<div class="spinner"><i></i>Reading Collective Memory from Meko...</div>';
   const [col, q] = await Promise.all([api('/api/collective').catch(e => ({ error: e.message })), api('/api/queue').catch(e => ({ error: e.message }))]);
@@ -205,7 +210,7 @@ async function loadTeam() {
   $('#queueList').innerHTML = (filled.length ? '<ol class="filled">' + filled.map(j => { const r = j.result;
       return '<li><div class="fl1"><a href="/issue/' + j.issue + '" data-nav class="mono">#' + j.issue + '</a> on <b class="mono">' + esc(j.release) + '</b> <span class="fv ' + esc(r.verdict) + '">' + esc(r.verdict) + '</span> <span class="meta">asked ' + ago(j.at) + ' · ran ' + (r.secs ?? '?') + ' s on a fresh ' + esc(j.release) + ' node · ' + ago(j.done_at) + '</span></div>' +
         (r.why ? '<div class="fwhy">' + esc(r.why) + '</div>' : '') +
-        '<div class="meta">' + (r.learning ? 'new Learning ' + r.learning.slice(0, 8) + (r.supersedes ? ' replaces ' + r.supersedes.slice(0, 8) : '') + ' · ' + (r.approved ? 'promoted by the checker (bug window clean)' : 'private, waiting for the curator') : r.verdict === 'BUG' || r.verdict === 'OK' ? 'no control yet, so no Learning' : 'run did not settle it; stays unproven') + '</div></li>'; }).join('') + '</ol>' : '<p class="empty">No queued question has come back yet.</p>') +
+        '<div class="meta">' + (r.learning ? 'new Learning ' + r.learning.slice(0, 8) + (r.supersedes ? ' replaces ' + r.supersedes.slice(0, 8) : '') + ' · ' + learnState(j) : r.verdict === 'BUG' || r.verdict === 'OK' ? 'no control yet, so no Learning' : 'run did not settle it; stays unproven') + '</div></li>'; }).join('') + '</ol>' : '<p class="empty">No queued question has come back yet.</p>') +
     (rest.length ? '<details class="qmore"><summary>' + rest.length + ' other jobs (waiting, running, or could not run)</summary><div class="qwrap"><table class="q"><thead><tr><th>Job</th><th>Queued</th><th>Issue</th><th>Release</th><th>State</th></tr></thead><tbody>' + rest.map(j => '<tr><td class="mono">#' + j.id + '</td><td>' + ago(j.at) + '</td><td>' + (j.issue ? '<a href="/issue/' + j.issue + '" data-nav>#' + j.issue + '</a>' : esc(j.text || 'pasted report')) + '</td><td class="mono">' + esc(j.release) + '</td><td>' + esc(j.state) + (j.done_at ? ' ' + ago(j.done_at) : '') + (j.result?.why && j.state !== 'done' ? '<div class="meta">' + esc(String(j.result.why).replace(/^HARNESS: /, '')) + '</div>' : j.result?.verdict ? ' <span class="meta">' + esc(j.result.verdict) + '</span>' : '') + '</td></tr>').join('') + '</tbody></table></div></details>' : '');
     '<div class="qwrap"><table class="q"><thead><tr><th>Job</th><th>Queued</th><th>Issue</th><th>Release</th><th>State</th></tr></thead><tbody>' + q.jobs.map(j => '<tr><td class="mono">#' + j.id + '</td><td>' + ago(j.at) + '</td><td>' + (j.issue ? '<a href="/issue/' + j.issue + '" data-nav>#' + j.issue + '</a>' : esc(j.text || 'pasted report')) + '</td><td class="mono">' + esc(j.release) + '</td><td>' + esc(j.state) + (j.done_at ? ' ' + ago(j.done_at) : '') + '</td></tr>').join('') + '</tbody></table></div>';
 }
