@@ -1,6 +1,6 @@
 {
- "commit": "2a1bbeec96b668dca96619ef5c6b90a5a326c78a",
- "measured_at": "2026-12-12T00:59Z",
+ "commit": "c00d7cc2658c772f77045c60465f6e262055db54",
+ "measured_at": "2026-12-12T04:54Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -57,6 +57,17 @@
   "proven_pairs": 596,
   "runs": 1172,
   "releases_run": 99
+ },
+ "selfcheck": {
+  "proven_runs_with_selfcheck": 27,
+  "disagree_with_judge": [
+   "27260@2026.1.0.0",
+   "27260@2026.1.3.2",
+   "35565@2025.2.8.1",
+   "35565@2026.1.3.2",
+   "21758@2026.1.3.2"
+  ],
+  "note": "a self-check line is a NOTICE/output line starting OK/PASS/BUG/FAIL; when every such line says the opposite of the judged verdict, the answer card shows it"
  },
  "meko": {
   "n_pairs": 55,
@@ -238,12 +249,12 @@
   "verdict": "Neither test shows a gain, so provers do not read the lessons by default. What does carry over between agents is the proofs themselves: an approved Learning answers the next agent with no new run (see \"With and without Meko\")."
  },
  "curation": {
-  "at": "2026-12-11T23:54:50.635Z",
+  "at": "2026-12-12T04:54:02.789Z",
   "current_learnings": 175,
-  "promoted": 18,
+  "promoted": 19,
   "promoted_by_checker": 16,
-  "promoted_on_curator_page": 2,
-  "private_waiting": 157,
+  "promoted_on_curator_page": 3,
+  "private_waiting": 156,
   "rejected": 0,
   "lessons": 18,
   "lessons_promoted": 18

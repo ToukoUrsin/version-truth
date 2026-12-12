@@ -39,6 +39,8 @@ http.createServer(async (req, res) => {
         if (!/^[0-9a-f-]{36}$/.test(String(b.memory_id))) return send(res, 400, { error: 'memory_id must be a UUID' });
         const who = String(b.curator || '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 40);
         if (who.length < 2) return send(res, 400, { error: 'Type your name first: every decision is signed.' });
+        // promotion into Collective Memory is one-way in Meko, so only the curator (who holds the key) decides
+        if (process.env.CURATOR_KEY && String(b.key || '') !== process.env.CURATOR_KEY) return send(res, 403, { error: 'Only the curator can decide: promotion into Collective Memory cannot be undone, so it needs the curator key. You can read every Learning and its runs.' });
         if (limited('c' + ipOf(req), 30)) return send(res, 429, { error: 'Too many decisions from you this hour.' });
         return send(res, 200, await X.decide(b.memory_id, b.action, b.note, 'curator: ' + who));
       }

@@ -86,11 +86,11 @@ function card(r) {
   if (r.matched) sub += '<br><span class="hint">' + (r.matched.issue ? '<b>The model matched your report to #' + r.matched.issue + '</b> (a guess, check it): ' + esc(r.matched.why) + ' The run is proven for #' + r.matched.issue + ', not for your text.' : 'Not the same bug as any proven issue: ' + esc(r.matched.why)) + '</span>';
   const left = [];
   if (r.strip) left.push('<section class="block"><p class="eyebrow">Every release we ran it on</p>' + stripHtml(r.strip, r.release, false, true) +
-    '<div class="strip-legend">' + [['BUG','bug shows'],['OK','bug absent'],['NA','can\'t test there'],['UNCLEAR','run didn\'t tell']].filter(([k]) => r.strip.some(s => s.verdict === k)).map(([k, w]) => '<span><i class="c ' + k + '"></i>' + w + '</span>').join('') + (r.outcome === 'UNPROVEN' ? '<span><i class="c" style="border:2px dashed var(--unp)"></i>your release, never run</span>' : '') + '</div>' + fixChips(iss?.windows) + '</section>');
+    '<div class="strip-legend">' + [['BUG','bug shows'],['OK','bug absent'],['NA','can\'t test there'],['UNCLEAR','run didn\'t tell']].filter(([k]) => r.strip.some(s => s.verdict === k)).map(([k, w]) => '<span><i class="c ' + k + '"></i>' + w + '</span>').join('') + (r.outcome === 'UNPROVEN' && !r.strip.some(s => s.release === r.release) ? '<span><i class="c" style="border:2px dashed var(--unp)"></i>your release, never run</span>' : '') + '</div>' + fixChips(iss?.windows) + '</section>');
   const how = [];
   if (r.outcome === 'PROVEN') {
     how.push('<section class="block"><p class="eyebrow">The run on ' + esc(r.release) + (r.run.secs != null ? ' · ' + r.run.secs + ' s' : '') + '</p><pre class="log">' + logHtml(r.run.excerpt, r.verdict) + '</pre>' +
-      (r.judge_read ? '<p class="hint judge-read"><b>What the judge read in the runs:</b> ' + esc(r.judge_read) + '</p>' : '') + (r.script_note ? '<p class="hint judge-read">' + esc(r.script_note) + '</p>' : '') +
+      (r.selfcheck?.disagrees ? '<p class="warnline">The script\'s own self-check printed "' + esc(r.selfcheck.lines[0]) + '", which says the opposite. The verdict rests on the judge\'s reading of the direct output above, not on that line; read both.</p>' : '') + (r.judge_read ? '<p class="hint judge-read"><b>What the judge read in the runs:</b> ' + esc(r.judge_read) + '</p>' : '') + (r.script_note ? '<p class="hint judge-read">' + esc(r.script_note) + '</p>' : '') +
       (r.script ? '<details class="script"><summary>The SQL the prover built from the issue thread</summary><pre class="log">' + esc(r.script) + '</pre></details>' : '') + '</section>');
   } else {
     left.push('<section class="block"><div class="model-answer">' + (r.nocontrol ? '<span class="warn">RUN ON THIS BUILD, BUT NO CONTROL</span><p><b>No answer.</b> ' + esc(r.why) + '</p><p class="hint">For what it is worth, the model read the thread and guessed ' + esc(r.model_guess.answer) + '.</p>' : r.model_guess ? '<span class="warn">A LEAN FROM NEARBY RUNS, NOT A RUN ON THIS BUILD</span><p><b>Lean: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p><p class="hint">The model read the thread and guessed ' + esc(r.model_guess.answer) + ': ' + esc(r.model_guess.why) + '</p>' : '<span class="warn">A GUESS, NOT A RUN · THE MODEL READ THE THREAD</span><p><b>Model\'s guess: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p>') +
@@ -127,7 +127,7 @@ async function loadProofs() {
   const { stats, proofs } = proofsCache;
   $('#proofStats').innerHTML = [['issues run', stats.issues], ['issues with a proof', stats.issues_with_proof], ['release builds run', stats.releases_run], ['script runs', stats.runs], ['proven (issue, release) verdicts', stats.proven_pairs]].map(([k, v]) => '<div><b>' + v + '</b>' + k + '</div>').join('');
   const rows = proofs.filter(p => p.strip.length).sort((a, b) => (b.windows.length - a.windows.length) || (b.strip.filter(s => s.verdict === 'BUG' || s.verdict === 'OK').length - a.strip.filter(s => s.verdict === 'BUG' || s.verdict === 'OK').length));
-  const settled = p => p.strip.some(s => s.verdict === 'BUG' || s.verdict === 'OK');
+  const settled = p => !p.untelling && p.strip.some(s => s.verdict === 'BUG') && p.strip.some(s => s.verdict === 'OK');
   const LN = [...new Set(rows.flatMap(p => p.strip.map(s => s.line)))].sort((a, b) => cmpV(a + '.0.0', b + '.0.0'));
   const MX = Object.fromEntries(LN.map(l => [l, Math.max(1, ...rows.map(p => p.strip.filter(s => s.line === l).length))]));
   const cols = '64px minmax(0,1fr) ' + LN.map(l => Math.max(MX[l] * 19 + 4, 52) + 'px').join(' ');
@@ -135,7 +135,7 @@ async function loadProofs() {
   const rowHtml = p => '<a class="mrow g" style="grid-template-columns:' + cols + '" href="/issue/' + p.issue + '" data-nav><span class="n">#' + p.issue + '</span><span class="t" title="' + esc(p.title) + '">' + esc(p.title) + '</span>' + LN.map(l => '<span class="gc">' + p.strip.filter(s => s.line === l).sort((a, b) => cmpV(a.release, b.release)).map(s => '<i class="cell ' + s.verdict + '" title="' + esc(s.release + ': ' + (VWORD[s.verdict] || s.verdict)) + '"></i>').join('') + '</span>').join('') + '<span class="mob">' + stripHtml(p.strip, null, true) + '</span></a>';
   const rest = rows.filter(p => !settled(p));
   const S_ = rows.filter(settled), shownP = proofsAll ? S_ : S_.slice(0, 20);
-  $('#matrix').innerHTML = head + shownP.map(rowHtml).join('') + (S_.length > shownP.length ? '<button class="ghost more" id="moreProofs">Show all ' + S_.length + ' proven issues</button>' : '') + (rest.length ? '<details class="fold"><summary>' + rest.length + ' more issues where no run could settle it</summary>' + rest.map(rowHtml).join('') + '</details>' : '');
+  $('#matrix').innerHTML = head + shownP.map(rowHtml).join('') + (S_.length > shownP.length ? '<button class="ghost more" id="moreProofs">Show all ' + S_.length + ' proven issues</button>' : '') + (rest.length ? '<details class="fold"><summary>' + rest.length + ' more issues with runs but no proof (no run settled it, or no control)</summary>' + rest.map(rowHtml).join('') + '</details>' : '');
 }
 async function loadIssue(n) {
   $('#issueView').innerHTML = '<div class="spinner"><i></i>Loading #' + n + '...</div>';
@@ -159,7 +159,7 @@ async function loadCurator() {
   const ord = { private: 0, promoted: 1, rejected: 2 }; learnings.sort((a, b) => (ord[a.state] ?? 3) - (ord[b.state] ?? 3));
   const SHOW = 5; const shown = curatorAll ? learnings : learnings.slice(0, SHOW);
   const short = t => String(t || '').replace(/^yugabyte-db #\d+ "[\s\S]*?": (?=verdicts)/, '').replace(/^verdicts proven by running the reporter's SQL on real YugabyteDB release builds\. /, '').replace(/\s*Scope:[^]*$/, '');
-  $('#curatorList').innerHTML = (pend.length ? '<p class="waiting"><b>' + pend.length + '</b> waiting for a curator</p><div class="curname"><label for="curName">Your name</label><input id="curName" maxlength="40" autocomplete="name" value="' + esc(localStorage.getItem('curator') || '') + '" placeholder="signs every decision you make"><span class="err" id="curErr"></span></div>' : '<p class="empty">Nothing waiting. Every Learning has been decided.</p>') + shown.map(l => {
+  $('#curatorList').innerHTML = (pend.length ? '<p class="waiting"><b>' + pend.length + '</b> waiting for a curator</p><div class="curname"><label for="curName">Your name</label><input id="curName" maxlength="40" autocomplete="name" value="' + esc(localStorage.getItem('curator') || '') + '" placeholder="signs every decision you make"><label for="curKey">Curator key</label><input id="curKey" type="password" autocomplete="off" value="' + esc(sessionStorage.getItem('curkey') || '') + '" placeholder="only the curator has it"><span class="err" id="curErr"></span></div><p class="hint">A promotion into Collective Memory cannot be undone in Meko, so only the curator, with the key, approves or rejects. Anyone can read every Learning and its runs.</p>' : '<p class="empty">Nothing waiting. Every Learning has been decided.</p>') + shown.map(l => {
     const p = byIss.get(String(l.issue));
     const zone = l.state === 'promoted' ? '<span class="zone promoted">in Collective Memory</span>' : l.state === 'rejected' ? '<span class="zone rejected">rejected</span>' : '<span class="zone private">private</span>';
     return '<div class="lcard" data-id="' + l.memory_id + '"><div><div class="ltitle">' + zone + ' <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + ' ' + esc(l.title || '') + '</a></div>' + (p ? '<div class="tstrip">' + stripHtml(p.strip, null, true) + fixChips(p.windows) + '</div>' : '<div class="ltext">' + esc(short(l.text)) + '</div>') + '<div class="meta">memory ' + l.memory_id.slice(0, 8) + ' · written by prover ' + ago(l.written_at) + (l.supersedes ? ' · supersedes ' + l.supersedes.slice(0, 8) + (l.prev_proven ? ' (' + Object.keys(l.prev_proven).length + ' release' + (Object.keys(l.prev_proven).length === 1 ? '' : 's') + ' then, ' + Object.keys(l.proven || {}).length + ' now)' : '') : '') + (l.decided_at ? ' · ' + l.state + ' ' + ago(l.decided_at) + ' by ' + esc(l.decided_by) : '') + (l.note ? ' · note: ' + esc(l.note) : '') + '</div></div>' +
@@ -175,10 +175,13 @@ $('#curatorList').addEventListener('click', async e => {
   const who = ($('#curName')?.value || '').trim();
   if (who.length < 2) { $('#curErr').textContent = 'Type your name first: it signs the decision.'; $('#curName').focus(); return; }
   localStorage.setItem('curator', who);
+  const key = ($('#curKey')?.value || '').trim();
+  if (!key) { $('#curErr').textContent = 'Only the curator decides: enter the curator key.'; $('#curKey').focus(); return; }
+  sessionStorage.setItem('curkey', key);
   if (act === 'reject') { note = prompt('Why reject? (kept with the decision)') ?? null; if (note === null) return; }
   else if (!confirm('Promote this Learning into the datapack\'s Collective Memory? Every member\'s agents will read it. Meko cannot undo a promotion.')) return;
   c.querySelectorAll('button').forEach(x => x.disabled = true);
-  try { await api('/api/curator', { memory_id: id, action: act, note, curator: who }); proofsCache = null; loadCurator(); }
+  try { await api('/api/curator', { memory_id: id, action: act, note, curator: who, key }); proofsCache = null; loadCurator(); }
   catch (err) { alert(err.message); c.querySelectorAll('button').forEach(x => x.disabled = false); }
 });
 function setPending(n) { const p = $('#pendingCount'); p.hidden = !n; p.textContent = n; }

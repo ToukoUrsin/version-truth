@@ -2,12 +2,12 @@
 
 **Is this yugabyte-db bug in my release? Proven, or flagged.**
 
-Theme: **Challenge 2, Never Solve It Twice** (one agent proves a fix once; every agent knows it after a curator approves). Live: https://version-truth-yb.fly.dev · Film: https://version-truth-yb.fly.dev/video · Every number below comes from [public/numbers.json](public/numbers.json) (commit 2a1bbee).
+Theme: **Challenge 2, Never Solve It Twice** (one agent proves a fix once; every agent knows it after a curator approves). Live: https://version-truth-yb.fly.dev · Film: https://version-truth-yb.fly.dev/video · Every number below comes from [public/numbers.json](public/numbers.json) (commit c00d7cc).
 
 You give a yugabyte-db issue (number, link, or a pasted bug report) and the release you run. Version Truth answers one of two ways:
 
-- **PROVEN.** An agent ran a script built from the reporter's own SQL (plus a self-check) on that exact YugabyteDB release build (the public release tarball, one node) and a judge read the output. The answer shows the run log, the script, and the release strip of every build that script ran on. It is read back from a Meko Learning, not from a model.
-- **UNPROVEN.** No run covers that release yet. You still get the model's answer, marked as a proposal, and a prover job is queued in Postgres. When the run lands it becomes a private Meko Learning. A curator approves it (memory_promote) and it enters Collective Memory, where a second agent, the team agent, can use it. On the live site you are the curator: you type your name and it signs the decision. Each Learning shows who promoted it: 16 of the 18 promoted now were approved by the build's own checker (rule: at least 3 proven builds, the bug shows on earlier builds and is gone on later builds of the same line, run output read) and say so.
+- **PROVEN.** An agent ran a script built from the reporter's own SQL (with a self-check where the script has one: 27 proven runs print one; where it says the opposite of the judge's reading the card shows both) on that exact YugabyteDB release build (the public release tarball, one node) and a judge read the output. The answer shows the run log, the script, and the release strip of every build that script ran on. It is read back from a Meko Learning, not from a model.
+- **UNPROVEN.** No run covers that release yet. You still get the model's answer, marked as a proposal, and a prover job is queued in Postgres. When the run lands it becomes a private Meko Learning. A curator approves it (memory_promote) and it enters Collective Memory, where a second agent, the team agent, can use it. On the live site anyone can read every Learning and who decided it; deciding needs the curator key, because Meko cannot undo a promotion (an earlier version let any visitor decide; those decisions keep the name that was typed). Each Learning shows who promoted it: 16 of the 19 promoted now were approved by the build's own checker (rule: at least 3 proven builds, the bug shows on earlier builds and is gone on later builds of the same line, run output read) and say so.
 
 ## Does it work?
 
@@ -44,19 +44,18 @@ Each row is a public yugabyte-db issue whose reporter SQL was run on the public 
 
 | issue | what the reporter saw | bug shows on | bug absent on |
 |---|---|---|---|
-| [#24819](https://github.com/yugabyte/yugabyte-db/issues/24819) | "WARNING:  relcache reference leak: relation "t_expr_idx" not closed" from a que | 2024.1.5.0, 2024.2.2.5 | 2024.1.6.0, 2024.2.3.0, 2026.1.3.2 |
+| [#24819](https://github.com/yugabyte/yugabyte-db/issues/24819) | "WARNING:  relcache reference leak: relation "t_expr_idx" not closed" from a que | 2024.1.5.0, 2024.2.1.0, 2024.2.2.5 | 2024.1.6.0, 2024.2.3.0, 2024.2.11.0, 2026.1.3.2 |
 | [#35565](https://github.com/yugabyte/yugabyte-db/issues/35565) | DISTINCT under a batched nested loop join returns duplicate keys | 2025.2.8.1, 2026.1.3.2 | 2025.2.9.0 |
 | [#33845](https://github.com/yugabyte/yugabyte-db/issues/33845) | UPDATE that self-assigns a nullable column (v = v) alongside another assignment  | 2025.2.8.1, 2026.1.3.2 | 2025.2.9.0 |
-| [#26266](https://github.com/yugabyte/yugabyte-db/issues/26266) | Boolean conditions are not considered for index predicates. | 2.20.9.0, 2024.1.5.0, 2024.2.2.5 | 2.20.10.0, 2024.1.6.0, 2024.2.3.0, 2026.1.3.2 |
-| [#32223](https://github.com/yugabyte/yugabyte-db/issues/32223) | YB crashes during IOC on a unique index where the same column appears in both th | 2024.2.10.0, 2025.2.4.1, 2026.1.0.1 | 2024.2.11.0, 2025.2.5.1, 2026.1.1.0, 2026.1.3.2 |
-| [#24824](https://github.com/yugabyte/yugabyte-db/issues/24824) | Key is not tablet tombstone error occurs in tables with rows >= 100000 upon sele | 2.20.8.1, 2.20.9.0, 2024.1.3.1, 2024.2.0.0 | 2024.1.4.0, 2024.2.1.0, 2026.1.3.2 |
+| [#26266](https://github.com/yugabyte/yugabyte-db/issues/26266) | Boolean conditions are not considered for index predicates. | 2.14.10.0, 2.20.9.0, 2024.1.5.0, 2024.2.2.5 | 2.20.10.0, 2024.1.6.0, 2024.1.6.1, 2024.2.3.0, 2026.1.3.2 |
+| [#32223](https://github.com/yugabyte/yugabyte-db/issues/32223) | YB crashes during IOC on a unique index where the same column appears in both th | 2024.2.10.0, 2025.2.2.1, 2025.2.4.1, 2026.1.0.1 | 2024.2.11.0, 2025.2.5.1, 2026.1.1.0, 2026.1.3.2 |
+| [#24824](https://github.com/yugabyte/yugabyte-db/issues/24824) | Key is not tablet tombstone error occurs in tables with rows >= 100000 upon sele | 2024.1.3.1, 2024.2.0.0 | 2024.1.4.0, 2024.2.1.0, 2026.1.3.2 |
 | [#29685](https://github.com/yugabyte/yugabyte-db/issues/29685) | Negative costs in the new CBO lead to poor plan choice | 2024.2.6.1, 2025.1.2.2, 2025.2.0.1 | 2024.2.6.2, 2025.1.3.0, 2025.2.1.0, 2026.1.3.2 |
-| [#32134](https://github.com/yugabyte/yugabyte-db/issues/32134) | partial index under BitmapOr returns rows outside a negated BETWEEN range | 2025.2.4.1, 2026.1.0.1 | 2024.2.10.0, 2024.2.11.0, 2025.2.5.1, 2026.1.1.0, 2026.1.3.2 |
-| [#32550](https://github.com/yugabyte/yugabyte-db/issues/32550) | DISTINCT over join can return duplicate rows | 2025.2.5.2, 2026.1.1.2 | 2025.2.6.0, 2026.1.2.0, 2026.1.3.2 |
-| [#33699](https://github.com/yugabyte/yugabyte-db/issues/33699) | SIGSEGV when running a row comparison query with NULL | 2025.2.6.0, 2026.1.1.2 | 2025.2.7.0, 2026.1.2.0, 2026.1.3.2 |
+| [#32134](https://github.com/yugabyte/yugabyte-db/issues/32134) | partial index under BitmapOr returns rows outside a negated BETWEEN range | 2025.1.0.0, 2025.2.3.1, 2025.2.4.1, 2026.1.0.1 | 2024.2.10.0, 2024.2.11.0, 2025.2.5.1, 2026.1.1.0, 2026.1.3.2 |
+| [#32550](https://github.com/yugabyte/yugabyte-db/issues/32550) | DISTINCT over join can return duplicate rows | 2025.2.4.1, 2025.2.5.1, 2025.2.5.2, 2026.1.1.2 | 2025.2.6.0, 2025.2.8.0, 2026.1.2.0, 2026.1.3.2 |
+| [#33699](https://github.com/yugabyte/yugabyte-db/issues/33699) | SIGSEGV when running a row comparison query with NULL | 2025.2.4.1, 2025.2.6.0, 2026.1.1.2 | 2025.2.7.0, 2026.1.2.0, 2026.1.3.2 |
 | [#27945](https://github.com/yugabyte/yugabyte-db/issues/27945) | Effect of ALTER ROLE .. SET GUC is not visible in sessions on a different db | 2024.2.4.2, 2025.1.0.1 | 2024.2.5.0, 2025.1.1.1, 2026.1.3.2 |
 | [#30917](https://github.com/yugabyte/yugabyte-db/issues/30917) | [Time Travel] ALTER Database set yb_read_time causes subsequent queries to fail | 2026.1.0.1 | 2026.1.1.0, 2026.1.3.2 |
-| [#36130](https://github.com/yugabyte/yugabyte-db/issues/36130) | UPDATE/DELETE by key with a different integer width parameter fails under force_ | 2025.2.8.1, 2025.2.9.0, 2026.1.3.2 | none |
 
 The full list is in [data/proofs.json](data/proofs.json) and on the Proofs page of the live site.
 
@@ -66,7 +65,7 @@ The full list is in [data/proofs.json](data/proofs.json) and on the Proofs page 
 |---|---|
 | Conversations | every ask opens one; the decision trace on the answer card is that conversation |
 | Memory (private) | each proof is written by the prover agent as a release-scoped Learning (memory_add) |
-| Learnings and promotion | the curator page approves (memory_promote) or rejects, signed with the curator's name; rejected Learnings are never answered as proven; an answer from a Learning no curator approved yet says so |
+| Learnings and promotion | the curator page approves (memory_promote) or rejects, signed with the curator's name and gated by the curator key; rejected Learnings are never answered as proven; an answer from a Learning no curator approved yet says so |
 | Collective Memory / knowledge base | promoted Learnings are read back with memory_get_all(promoted) and found by knowledgebase_search; the team agent reads only these |
 | Artifacts | the script and every run log behind a Learning are stored with artifact_put |
 | Token tracking | model answers report their tokens with track_token_usage |

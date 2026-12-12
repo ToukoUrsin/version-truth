@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build public/numbers.json from the eval files in this repo. Every number in the README, the site and the film comes from here."""
-import json, subprocess, datetime, os
+import json, subprocess, datetime, os, re
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 H = json.load(open(R + '/eval/hybrid/results.json'))
 F = json.load(open(R + '/eval/first-run/results.json'))
@@ -42,6 +42,10 @@ out = {
     'proven_pairs': sum(len(p['proven']) for p in P.values()), 'runs': sum(len(p['runs']) for p in P.values()),
     'releases_run': len({r for p in P.values() for r in p['runs']}),
   },
+  'selfcheck': (lambda rows: {'proven_runs_with_selfcheck': len(rows), 'disagree_with_judge': [k for k, d in rows if d],
+    'note': 'a self-check line is a NOTICE/output line starting OK/PASS/BUG/FAIL; when every such line says the opposite of the judged verdict, the answer card shows it'})(
+    [(n + '@' + r, all(s != x['verdict'] for s in sc)) for n, p in P.items() for r, x in p['runs'].items() if r in p['proven'] and x['verdict'] in ('BUG', 'OK')
+     for sc in [['OK' if m.group(1) in ('OK', 'PASS') else 'BUG' for m in re.finditer(r'^(?:ysqlsh:\S*?:\d+:\s*)?(?:(?:NOTICE|INFO|WARNING):\s*)?(OK|PASS|BUG|FAIL)\b[:\s].*$', x.get('excerpt') or '', re.M)]] if sc]),
   'meko': (lambda M: {'n_pairs': M['n_pairs'], 'n_issues': M['n_issues'], 'with_acc': r1(M['with_meko']['accuracy']), 'with_correct': M['with_meko']['correct'],
     'with_model_tokens': M['with_meko']['model_tokens'], 'without_acc': r1(M['without_meko']['accuracy']), 'without_correct': M['without_meko']['correct'],
     'read_ms_median': M['meko_read_ms_median'], 'run_at': M['run_at'], 'source': 'eval/meko-with-without.json'})(json.load(open(R + '/eval/meko-with-without.json'))) if os.path.exists(R + '/eval/meko-with-without.json') else None,
