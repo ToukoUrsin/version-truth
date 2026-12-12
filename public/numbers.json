@@ -1,6 +1,6 @@
 {
- "commit": "bb602415c944f296184dcec02337ec3bfb0e5272",
- "measured_at": "2026-12-11T23:54Z",
+ "commit": "44593f349120ac625e4015f3e810c160613479b9",
+ "measured_at": "2026-12-12T00:02Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -33,8 +33,14 @@
  },
  "corpus": {
   "issues_run": 278,
-  "issues_with_proof": 175,
-  "proven_pairs": 698,
+  "untelling_issues": [
+   26671,
+   28222,
+   35476,
+   36130
+  ],
+  "issues_with_proof": 171,
+  "proven_pairs": 682,
   "runs": 1172,
   "releases_run": 99
  },
@@ -83,8 +89,8 @@
  },
  "post_test": {
   "rule": "after the test: a run that hit the 150 s timeout counts as \"run didn't tell\", and #29831 (a request for a new flag, not a bug) is left out",
-  "proven_n": 53,
-  "proven_correct": 47,
+  "proven_n": 51,
+  "proven_correct": 46,
   "dropped": [
    [
     24824,
@@ -93,6 +99,14 @@
    [
     24824,
     "2.20.9.0"
+   ],
+   [
+    36130,
+    "2025.2.8.1"
+   ],
+   [
+    36130,
+    "2025.2.9.0"
    ]
   ]
  },

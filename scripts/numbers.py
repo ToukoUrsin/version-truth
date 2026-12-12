@@ -5,6 +5,11 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 H = json.load(open(R + '/eval/hybrid/results.json'))
 F = json.load(open(R + '/eval/first-run/results.json'))
 P = json.load(open(R + '/data/proofs.json'))['proofs']
+# same rule as lib/proofs.mjs markUntelling: BUG on every build incl. the newest line of a closed issue is no proof
+_lk = lambda r: tuple(map(int, r.split('.')[:2]))
+_newest = max((_lk(r) for p in P.values() for r in p['runs']), default=None)
+UNTELLING = sorted(int(k) for k, p in P.items() if p.get('closed') and len(p['proven']) >= 2 and all(v == 'BUG' for v in p['proven'].values()) and any(_lk(r) == _newest for r in p['proven']))
+for k in UNTELLING: P[str(k)]['proven'] = {}
 pr, se = H['primary'], H['secondary']
 r1 = lambda x: round(x, 4)
 out = {
@@ -23,7 +28,7 @@ out = {
   'unproven': {'n': se['unproven']['n_pairs'], 'acc': r1(se['unproven']['accuracy'])},
   'first_run_method_only': {'note': 'first sample, method alone with unknown counted wrong (failed its pre-registered test)', 'acc': r1(F['primary']['method']['accuracy']) if 'primary' in F and 'method' in F['primary'] else None},
   'corpus': {
-    'issues_run': len(P), 'issues_with_proof': sum(1 for p in P.values() if p['proven']),
+    'issues_run': len(P), 'untelling_issues': UNTELLING, 'issues_with_proof': sum(1 for p in P.values() if p['proven']),
     'proven_pairs': sum(len(p['proven']) for p in P.values()), 'runs': sum(len(p['runs']) for p in P.values()),
     'releases_run': len({r for p in P.values() for r in p['runs']}),
   },

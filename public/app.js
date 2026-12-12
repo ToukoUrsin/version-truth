@@ -142,7 +142,7 @@ async function loadIssue(n) {
   try {
     const p = await api('/api/proof/' + n);
     $('#issueView').innerHTML = '<div class="issue-head"><span class="n">yugabyte-db #' + n + '</span><h2 style="margin-top:6px">' + esc(p.title) + '</h2><p class="hint"><a href="' + esc(p.url) + '" target="_blank" rel="noopener">GitHub ↗</a> · Filed ' + esc(p.filed.slice(0, 10)) + (p.closed ? ' · closed ' + esc(p.closed.slice(0, 10)) : '') + ' · ' + p.attempts + ' prover attempt' + (p.attempts > 1 ? 's' : '') + '</p></div>' +
-      '<div class="issue-strip">' + stripHtml(p.strip, null, false, true) + fixChips(p.windows) + '</div>' +
+      (p.untelling ? '<p class="err">Not a proof: ' + esc(p.untelling) + '</p>' : '') + '<div class="issue-strip">' + stripHtml(p.strip, null, false, true) + fixChips(p.windows) + '</div>' +
       (p.signature ? '<p class="hint">What means "bug shows" in the output: ' + esc(p.signature) + '</p>' : '') +
       '<h3 class="mt">Every run, newest release first</h3><div class="runs">' + (() => { const seen = new Set(); return p.strip.slice().reverse().map(s => { const open = s.verdict === 'BUG' && !seen.has(s.verdict) && seen.add(s.verdict); return '<details class="run"' + (open ? ' open' : '') + '><summary class="rh"><span class="v ' + s.verdict + '">' + s.verdict + '</span>' + esc(s.release) + '<span class="hint dur">' + (s.secs ? s.secs + ' s' : '') + '</span><a class="askrel" href="/?issue=' + n + '&release=' + esc(s.release) + '" data-nav>Ask about ' + esc(s.release) + '</a></summary><pre class="log">' + logHtml(p.runs[s.release].excerpt, s.verdict) + '</pre></details>'; }).join(''); })() + '</div>';
     scrollLogs($('#issueView'));
