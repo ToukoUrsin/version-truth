@@ -34,7 +34,7 @@ http.createServer(async (req, res) => {
       }
       if (u.pathname === '/api/releases') return send(res, 200, { releases: [...new Set(X.pr.RELEASES.map(r => r.v))], run: [...new Set(Object.values(X.pr.proofs).flatMap(p => Object.keys(p.runs)))] });
       const pm = u.pathname.match(/^\/api\/proof\/(\d+)$/);
-      if (pm) { const p = X.pr.get(+pm[1]); if (!p) return send(res, 404, { error: 'No runs for #' + pm[1] + ' yet.' }); return send(res, 200, { ...p, strip: X.strip(p), windows: X.pr.windows(p), release_notes: undefined }); }
+      if (pm) { const p = X.pr.get(+pm[1]); if (!p) return send(res, 404, { error: 'No runs for #' + pm[1] + ' yet.' }); return send(res, 200, { ...p, strip: X.strip(p), windows: X.pr.windows(p), settings: X.pr.settingsOf(p.script), release_notes: undefined }); }
       if (u.pathname === '/api/curator' && req.method === 'GET') return send(res, 200, { learnings: await X.pending() });
       if (u.pathname === '/api/curator' && req.method === 'POST') {
         const b = await body(req);
@@ -57,7 +57,9 @@ http.createServer(async (req, res) => {
       if (u.pathname === '/api/filled') { const W = await import('./lib/worker.mjs'); return send(res, 200, { filled: await W.filled(30) }); }
       if (u.pathname === '/api/collective') {
         const all = await X.col.collective(X.DP, '');
-        return send(res, 200, { learnings: all.filter(m => /^yugabyte-db #/.test(m.text) && !X.team.NOT_BUGS.has(X.col.parseLearning(m.text).issue)).map(m => ({ id: m.id, text: m.text, agent: m.agent, created_at: m.created_at, promoted_at: m.promoted_at, ...X.col.parseLearning(m.text) })) });
+        // every promoted bug Learning, and how many of them are current (the newest per bug); the same counts the team agent logs
+        const c = X.team.currentOf(all.filter(m => /^yugabyte-db #/.test(m.text)));
+        return send(res, 200, { counts: { promoted: c.promoted, current: c.current, superseded: c.superseded, not_bugs: c.not_bugs }, note: X.team.countsNote(c), learnings: c.learnings.map(m => ({ id: m.id, text: m.text, agent: m.agent, created_at: m.created_at, promoted_at: m.promoted_at, ...X.col.parseLearning(m.text) })) });
       }
       if (u.pathname === '/api/team-ask' && req.method === 'POST') {
         const b = await body(req);
@@ -106,6 +108,8 @@ http.createServer(async (req, res) => {
           d.learning = { memory_id: L.memory_id, state: L.state, written_at: L.written_at, decided_at: L.decided_at, decided_by: L.decided_by, text: L.text, from: 'the Learning ledger (AMP), read now' };
           if (pf) { d.issue = X.pr.summary(pf); d.strip = X.strip(pf); }
         }
+        // the session settings the recorded run's script used (from the proof), shown as "Ran with"
+        if (pf && d.outcome === 'PROVEN' && !d.script_note && !d.settings) d.settings = X.pr.settingsOf(pf.script);
       } catch (e) { console.error('default.json', e.message); }
       return send(res, 200, d);
     }
