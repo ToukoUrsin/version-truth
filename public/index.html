@@ -72,7 +72,7 @@
 <section class="view" id="v-curator" hidden>
   <div class="wrap">
     <h2>Curator: what becomes team truth</h2>
-    <p class="lede">Each proof starts as a private Meko memory. <b>Approve</b> promotes it to the whole team (one-way); <b>Reject</b> keeps it private. Here, you are the curator: your name signs each decision.</p>
+    <p class="lede">Each proof starts as a private Meko memory. <b>Approve</b> promotes it to the whole team (one-way); <b>Reject</b> keeps it private. Only the curator, who holds the key, decides; their name signs each decision. Anyone can read every Learning and its runs.</p>
     <div id="curatorList"></div>
   </div>
 </section>
@@ -92,8 +92,8 @@
     <div id="teamList"></div>
     <h3 class="mt">What the provers learned</h3>
     <div id="lessonList"></div>
-    <h3 class="mt">Prover queue</h3>
-    <p class="hint">Every unproven answer queues a run for that issue on that release. Queued runs are executed in batches on real release builds; a proven result is written as a new private Learning for the curator.</p>
+    <h3 class="mt">Questions that came back as proofs</h3>
+    <p class="hint">An answer marked UNPROVEN queues a run of that issue's script on the release you asked about. A worker (a free Kaggle CPU notebook the app starts on its own) boots that exact release, runs the script and sends back the raw output. A judge reads it next to the runs already on file, the proof grows by one release, the prover writes a new Learning that replaces the old one, and the checker promotes it when the bug window is clean. The next person who asks gets PROVEN.</p>
     <div id="queueList"></div>
   </div>
 </section>

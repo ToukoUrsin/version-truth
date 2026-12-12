@@ -7,7 +7,7 @@
 # (lib/worker.mjs maybeKick); it runs anywhere with bash, curl and python3. Needs VT_URL and WORKER_KEY.
 set -eu
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); WD=$(mktemp -d); cd "$WD"
-api(){ curl -fsS --retry 3 -X POST -H "x-worker-key: $WORKER_KEY" -H 'content-type: application/json' --data-binary @- "$VT_URL/api/worker/$1"; }
+api(){ curl -fsS --retry 4 --retry-connrefused --retry-delay 15 -X POST -H "x-worker-key: $WORKER_KEY" -H 'content-type: application/json' --data-binary @- "$VT_URL/api/worker/$1"; }
 echo "{\"max\": ${MAX_JOBS:-4}}" | api claim > claim.json
 python3 -I "$ROOT/tools/worker/prep.py" claim.json
 if [ ! -s jobs.tsv ]; then echo "queue empty"; exit 0; fi

@@ -388,3 +388,11 @@ button.more{margin-top:12px}
 .lres{margin:10px 0 0;padding:10px 14px;border-left:3px solid #9aa0a8;background:var(--paper);font-size:14.5px;line-height:1.5}
 .lres p{margin:0 0 6px}.lres ul{margin:0 0 6px;padding-left:18px}.lres li{margin:4px 0}
 .linkbtn{background:none;border:0;padding:6px 0;color:var(--link, #1d4ed8);cursor:pointer;font:inherit;font-size:14px}
+
+ol.filled{list-style:none;margin:10px 0 0;padding:0}
+ol.filled li{padding:11px 0;border-bottom:1px solid var(--rule)}
+ol.filled .fl1{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:baseline}
+.fv{font-family:var(--mono);font-weight:700;font-size:12.5px;padding:1px 7px;border-radius:4px;color:#fff;background:var(--unc)}
+.fv.BUG{background:var(--bug)} .fv.OK{background:var(--ok)} .fv.NA{background:var(--na)}
+.fwhy{font-size:13.5px;color:var(--ink-2);margin:5px 0 3px;overflow-wrap:anywhere}
+details.qmore{margin-top:12px} details.qmore summary{cursor:pointer;font-size:14px;color:var(--ink-2)}
