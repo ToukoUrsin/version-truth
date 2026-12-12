@@ -75,7 +75,7 @@ http.createServer(async (req, res) => {
       }
       if (u.pathname === '/api/proofs') {
         const learn = new Map((await X.q('select issue, state from vt_learnings where superseded_by is null')).rows.map(r => [r.issue, r.state]));
-        return send(res, 200, { stats: X.pr.stats, proofs: Object.values(X.pr.proofs).map(p => ({ issue: p.issue, title: p.title, strip: X.strip(p), windows: X.pr.windows(p), learning: learn.get(p.issue) || null, untelling: p.untelling || null })) });
+        return send(res, 200, { stats: X.pr.stats, proofs: Object.values(X.pr.proofs).map(p => ({ issue: p.issue, title: p.title, labels: p.labels || null, strip: X.strip(p), windows: X.pr.windows(p), learning: learn.get(p.issue) || null, untelling: p.untelling || null })) });
       }
       if (u.pathname === '/api/stats') return send(res, 200, X.pr.stats);
       return send(res, 404, { error: 'not found' });
@@ -91,6 +91,21 @@ http.createServer(async (req, res) => {
         return fs.createReadStream(f, { start, end }).pipe(res);
       }
       res.writeHead(200, { ...head, 'content-length': size }); return fs.createReadStream(f).pipe(res);
+    }
+    // the recorded first-screen answer: its Learning is re-read from the ledger, so a newer run's Learning replaces a superseded one
+    if (u.pathname === '/default.json') {
+      const d = JSON.parse(fs.readFileSync(path.join(PUB, 'default.json'), 'utf8'));
+      try {
+        const X = await lib(); await X.pr.sync(X.q);
+        const L = (await X.q('select memory_id, state, written_at, decided_at, decided_by, text from vt_learnings where issue = $1 and superseded_by is null order by written_at desc limit 1', [d.issue.issue])).rows[0];
+        const pf = X.pr.get(d.issue.issue);
+        if (L && L.memory_id !== d.learning?.memory_id && (!pf || pf.proven[d.release] === d.verdict)) {
+          d.learning_recorded = d.learning?.memory_id || null;
+          d.learning = { memory_id: L.memory_id, state: L.state, written_at: L.written_at, decided_at: L.decided_at, decided_by: L.decided_by, text: L.text, from: 'the Learning ledger (AMP), read now' };
+          if (pf) { d.issue = X.pr.summary(pf); d.strip = X.strip(pf); }
+        }
+      } catch (e) { console.error('default.json', e.message); }
+      return send(res, 200, d);
     }
     let p = decodeURIComponent(u.pathname);
     if (p === '/' || p === '/curator' || p === '/team' || p === '/proofs' || p === '/numbers' || /^\/issue\/\d+$/.test(p)) p = '/index.html';

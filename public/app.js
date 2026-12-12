@@ -40,19 +40,23 @@ $('#examples').addEventListener('click', e => { const b = e.target.closest('butt
 $('#askForm').addEventListener('submit', e => { e.preventDefault(); run(); });
 // first screen: a real answer recorded from this app, so the result is visible before anyone types
 async function showDefault() {
-  try { const r = await (await fetch('/default.json')).json(); if ($('#answer').innerHTML) return; $('#answer').innerHTML = '<p class="recorded">A real answer, recorded ' + esc(String(r.recorded_at).slice(0, 10)) + '. <a href="/?issue=' + r.issue.issue + '&release=' + esc(r.release) + '" data-nav>Run it live</a> or ask your own.</p>' + card(r); scrollLogs($('#answer')); } catch {}
+  try { const r = await (await fetch('/default.json')).json(); if ($('#answer').innerHTML) return; $('#answer').innerHTML = '<p class="recorded">A real answer, recorded ' + esc(String(r.recorded_at).slice(0, 10)) + '.' + (r.learning_recorded ? ' A newer run has since replaced its Learning (' + esc(r.learning_recorded.slice(0, 8)) + '), so the current one is shown.' : '') + ' <a href="/?issue=' + r.issue.issue + '&release=' + esc(r.release) + '" data-nav>Run it live</a> or ask your own.</p>' + card(r); scrollLogs($('#answer')); } catch {}
 }
 let busy = false;
 async function run() {
   if (busy) return; $('#err').textContent = '';
   const ref = $('#ref').value.trim(), text = $('#pasteBox').open ? $('#text').value.trim() : '', release = $('#release').value.trim();
-  if (!release) { $('#err').textContent = 'Name your release, for example 2024.2.2.5.'; $('#release').focus(); return; }
-  if (!ref && !text) { $('#err').textContent = 'Give an issue number, or open "paste the bug report" and paste it.'; $('#ref').focus(); return; }
+  // a bad or empty question never wipes the answer on screen: say what is wrong next to the field, in view
+  const prev = $('#answer').innerHTML, keep = prev ? ' The answer above is still the previous one.' : '';
+  const fail = (msg, field) => { $('#err').textContent = msg + keep; field.focus({ preventScroll: true }); $('#err').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+  if (!ref && !text && !release) return fail('Nothing to check: give an issue number (or paste the report) and your release.', $('#ref'));
+  if (!release) return fail('Name your release, for example 2024.2.2.5.', $('#release'));
+  if (!ref && !text) return fail('Give an issue number, or open "paste the bug report" and paste it.', $('#ref'));
   busy = true; $('#askBtn').disabled = true;
   $('#answer').innerHTML = '<div class="card"><div class="spinner"><i></i>Reading Meko memory for ' + (ref ? '#' + esc(ref.replace(/^#/, '')) : 'your report') + ' on ' + esc(release) + '...</div></div>';
   try { const r = await api('/api/ask', { ref: text ? '' : ref, text, release }); $('#answer').innerHTML = card(r);
     if (!text && r.issue?.issue) { const u = '/?issue=' + r.issue.issue + '&release=' + encodeURIComponent(r.release); if (location.pathname + location.search !== u) history.pushState(null, '', u); } scrollLogs($('#answer')); $('#answer').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  catch (e) { $('#answer').innerHTML = ''; $('#err').textContent = e.message; }
+  catch (e) { $('#answer').innerHTML = prev; scrollLogs($('#answer')); fail(e.message, /release/i.test(e.message) ? $('#release') : $('#ref')); }
   finally { busy = false; $('#askBtn').disabled = false; }
 }
 
@@ -65,7 +69,8 @@ function stripHtml(strip, ask, small, big) {
   return '<div class="strip' + (big ? ' big' : '') + '">' + lines.map(([l, a]) => '<div class="line">' + '<span class="lname">' + esc(l) + '</span>' + '<div class="cells">' + a.map(s =>
     '<span class="cell ' + (s.verdict === 'GAP' ? 'gap' : s.verdict) + (s.release === ask ? ' ask' : '') + '" style="--i:' + (k++) + '" title="' + esc(s.release + ': ' + (s.verdict === 'GAP' ? 'never run, your release' : VWORD[s.verdict] || s.verdict) + (s.secs != null ? ' (' + s.secs + ' s run)' : '')) + '">' + (small ? '' : esc(s.release.slice(s.line.length + 1))) + '</span>').join('') + '</div></div>').join('') + '</div>';
 }
-function fixChips(w) { return w && w.length ? '<div class="fixes"><span class="fl">Bug gone in</span>' + w.map(x => '<span class="fix" title="first fixed release on the ' + esc(x.line) + ' line"><b>' + esc(x.first_ok) + '</b></span>').join('') + '</div>' : ''; }
+const isBug = labels => !Array.isArray(labels) || labels.includes('kind/bug');
+function fixChips(w, labels) { const bug = isBug(labels); return w && w.length ? '<div class="fixes"><span class="fl">' + (bug ? 'Bug gone in' : 'Changed in') + '</span>' + w.map(x => '<span class="fix" title="first ' + (bug ? 'fixed' : 'changed') + ' release on the ' + esc(x.line) + ' line"><b>' + esc(x.first_ok) + '</b></span>').join('') + '</div>' : ''; }
 function windowsHtml(w) { return (w || []).map(x => '<div class="window">Fixed on the <b>' + esc(x.line) + '</b> line between <b>' + esc(x.last_bug) + '</b> (bug shows) and <b>' + esc(x.first_ok) + '</b> (bug gone).</div>').join(''); }
 
 function card(r) {
@@ -83,10 +88,12 @@ function card(r) {
     verdict = 'Unproven: ' + w + ' <span class="rel">' + esc(r.release) + '</span>';
     sub = (r.nearest?.ran ? 'The script ran on ' + esc(r.release) + ' but the run didn\'t tell (' + esc(VWORD[r.nearest.ran] || r.nearest.ran) + '), so it proves nothing there' : 'No run on ' + esc(r.release) + ' yet') + (r.rejected ? ' (a curator rejected the last proof)' : '') + '.';
   }
-  if (r.matched) sub += '<br><span class="hint">' + (r.matched.issue ? '<b>The model matched your report to #' + r.matched.issue + '</b> (a guess, check it): ' + esc(r.matched.why) + ' The run is proven for #' + r.matched.issue + ', not for your text.' : 'Not the same bug as any proven issue: ' + esc(r.matched.why)) + '</span>';
+  if (r.matched && !r.matched.issue) sub += '<br><span class="hint">Not the same bug as any proven issue: ' + esc(r.matched.why) + '</span>';
+  const M = r.matched?.issue;
+  const matchbar = M ? '<p class="matchbar">Your report was matched to <b>#' + M + '</b> by ' + esc(r.matched.found_by || 'search') + ' + a model pick: a guess, so check it. The ' + esc(r.outcome) + ' verdict below is for #' + M + ', not proof about your own report.' + (r.matched.why ? ' <span class="hint">Why the model picked it: ' + esc(r.matched.why) + '</span>' : '') + '</p>' : '';
   const left = [];
   if (r.strip) left.push('<section class="block"><p class="eyebrow">Every release we ran it on</p>' + stripHtml(r.strip, r.release, false, true) +
-    '<div class="strip-legend">' + [['BUG','bug shows'],['OK','bug absent'],['NA','can\'t test there'],['UNCLEAR','run didn\'t tell']].filter(([k]) => r.strip.some(s => s.verdict === k)).map(([k, w]) => '<span><i class="c ' + k + '"></i>' + w + '</span>').join('') + (r.outcome === 'UNPROVEN' && !r.strip.some(s => s.release === r.release) ? '<span><i class="c" style="border:2px dashed var(--unp)"></i>your release, never run</span>' : '') + '</div>' + fixChips(iss?.windows) + '</section>');
+    '<div class="strip-legend">' + [['BUG','bug shows'],['OK','bug absent'],['NA','can\'t test there'],['UNCLEAR','run didn\'t tell']].filter(([k]) => r.strip.some(s => s.verdict === k)).map(([k, w]) => '<span><i class="c ' + k + '"></i>' + w + '</span>').join('') + (r.outcome === 'UNPROVEN' && !r.strip.some(s => s.release === r.release) ? '<span><i class="c" style="border:2px dashed var(--unp)"></i>your release, never run</span>' : '') + '</div>' + fixChips(iss?.windows, iss?.labels) + '</section>');
   const how = [];
   if (r.outcome === 'PROVEN') {
     how.push('<section class="block"><p class="eyebrow">The run on ' + esc(r.release) + (r.run.secs != null ? ' · ' + r.run.secs + ' s' : '') + '</p><pre class="log">' + logHtml(r.run.excerpt, r.verdict) + '</pre>' +
@@ -94,6 +101,7 @@ function card(r) {
       (r.script ? '<details class="script"><summary>The SQL the prover built from the issue thread</summary><pre class="log">' + esc(r.script) + '</pre></details>' : '') + '</section>');
   } else {
     left.push('<section class="block"><div class="model-answer">' + (r.nocontrol ? '<span class="warn">RUN ON THIS BUILD, BUT NO CONTROL</span><p><b>No answer.</b> ' + esc(r.why) + '</p><p class="hint">For what it is worth, the model read the thread and guessed ' + esc(r.model_guess.answer) + '.</p>' : r.model_guess ? '<span class="warn">A LEAN FROM NEARBY RUNS, NOT A RUN ON THIS BUILD</span><p><b>Lean: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p><p class="hint">The model read the thread and guessed ' + esc(r.model_guess.answer) + ': ' + esc(r.model_guess.why) + '</p>' : '<span class="warn">A GUESS, NOT A RUN · THE MODEL READ THE THREAD</span><p><b>Model\'s guess: ' + esc(r.verdict) + '</b>. ' + esc(r.why) + '</p>') +
+      (r.cached_guess ? '<p class="hint">Cached guess: the model gave this ' + esc(ago(r.cached_guess.at)) + ' (' + r.cached_guess.tokens + ' tokens then); asking again makes no new model call.</p>' : '') +
       '<p class="hint">' + (N?.unproven ? 'In our test, a plain guess (claude-sonnet-4-6) was right ' + Math.round(N.unproven.acc * 100) + '% of the time; proven answers ' + Math.round(N.proven.acc * 100) + '%. This guess comes from a smaller model' + (r.model ? ' (' + esc(r.model) + ')' : '') + ', told the runs on other builds.' : '') + '</p></div>' +
       (r.job ? '<div class="queued"><span class="dot"></span>Queued prover job <b class="mono">#' + esc(r.job) + '</b>: run ' + (n ? '#' + n : 'this report') + ' on ' + esc(r.release) + '. <a href="/team" data-nav>See the queue</a></div>' : '') + (r.norun ? '<div class="queued">' + esc(r.norun) + '</div>' : '') +
       (r.nearest && (r.nearest.below || r.nearest.above) ? '<p class="hint" style="margin-top:12px">Nearest proven runs on the ' + esc(lineOf(r.release)) + ' line: ' + [r.nearest.below && esc(r.nearest.below[0]) + ' ' + VWORD[r.nearest.below[1]], r.nearest.above && esc(r.nearest.above[0]) + ' ' + VWORD[r.nearest.above[1]]].filter(Boolean).join(', ') + '. ' + (r.nearest.ran ? 'The run on ' + esc(r.release) + ' didn\'t tell' : 'No run on ' + esc(r.release) + ' yet' + (r.job ? '; one is queued' : '')) + '. Until then, only the guess above.</p>' : '') +
@@ -109,7 +117,7 @@ function card(r) {
   right.push('<section class="block"><p class="eyebrow">Decision trace · Meko conversation ' + esc((r.conversation || 'none').slice(0, 8)) + '</p><ol class="trace">' + r.trace.map(t => '<li class="' + (t.error ? 'err' : '') + '"><span class="who">' + esc(t.agent) + '</span><span class="what">' + esc(t.action) + (t.note ? ' <span class="hint">' + esc(t.note) + '</span>' : '') + (t.error ? ' <span class="hint">' + esc(t.error) + '</span>' : '') + '</span><span class="ms">' + (t.ms != null ? fmtMs(t.ms) : '') + '</span></li>').join('') + '</ol></section>');
   const L_ = r.learning;
   const prov = L_ ? '<p class="prov"><span class="zone ' + (L_.state === 'promoted' ? 'promoted' : L_.state === 'rejected' ? 'rejected' : 'private') + '">' + (L_.state === 'promoted' ? 'Collective Memory' : L_.state === 'rejected' ? 'rejected' : 'private memory') + '</span> ' + (r.outcome === 'PROVEN' ? 'Answer read from Meko Learning' : 'Meko remembers this issue:') + ' <span class="mono">' + esc(L_.memory_id.slice(0, 8)) + '</span> · ' + (r.tokens ? r.tokens + ' model tokens' : '0 model tokens') + '</p>' : '';
-  return '<article class="card"><div class="card-head"><div class="stamp ' + r.outcome + '">' + r.outcome + '</div><div><div class="verdict ' + esc(r.verdict) + '">' + verdict + '</div><div class="sub">' + sub + '</div></div>' +
+  return '<article class="card">' + matchbar + '<div class="card-head"><div class="stamp ' + r.outcome + '">' + r.outcome + (M ? '<small>for #' + M + '</small>' : '') + '</div><div><div class="verdict ' + esc(r.verdict) + '">' + (M ? '#' + M + ': ' : '') + verdict + '</div><div class="sub">' + sub + '</div></div>' +
     '<div class="speed"><b>' + fmtMs(r.ms) + '</b>' + (r.tokens ? r.tokens + ' model tokens' : 'no model call') + '</div></div><div class="card-main">' + left.join('') + '<p class="issue-line">' + title + '</p>' + prov +
     '<details class="how"><summary>How we know: ' + (r.outcome === 'PROVEN' ? 'the run, ' : '') + 'the Meko Learning, the decision trace</summary><div class="how-body">' + how.join('') + '</div></details></div></article>';
 }
@@ -142,7 +150,7 @@ async function loadIssue(n) {
   try {
     const p = await api('/api/proof/' + n);
     $('#issueView').innerHTML = '<div class="issue-head"><span class="n">yugabyte-db #' + n + '</span><h2 style="margin-top:6px">' + esc(p.title) + '</h2><p class="hint"><a href="' + esc(p.url) + '" target="_blank" rel="noopener">GitHub ↗</a> · Filed ' + esc(p.filed.slice(0, 10)) + (p.closed ? ' · closed ' + esc(p.closed.slice(0, 10)) : '') + ' · ' + p.attempts + ' prover attempt' + (p.attempts > 1 ? 's' : '') + '</p></div>' +
-      (p.untelling ? '<p class="err">Not a proof: ' + esc(p.untelling) + '</p>' : '') + '<div class="issue-strip">' + stripHtml(p.strip, null, false, true) + fixChips(p.windows) + '</div>' +
+      (p.untelling ? '<p class="err">Not a proof: ' + esc(p.untelling) + '</p>' : '') + '<div class="issue-strip">' + stripHtml(p.strip, null, false, true) + fixChips(p.windows, p.labels) + '</div>' +
       (p.signature ? '<p class="hint">What means "bug shows" in the output: ' + esc(p.signature) + '</p>' : '') +
       '<h3 class="mt">Every run, newest release first</h3><div class="runs">' + (() => { const seen = new Set(); return p.strip.slice().reverse().map(s => { const open = s.verdict === 'BUG' && !seen.has(s.verdict) && seen.add(s.verdict); return '<details class="run"' + (open ? ' open' : '') + '><summary class="rh"><span class="v ' + s.verdict + '">' + s.verdict + '</span>' + esc(s.release) + '<span class="hint dur">' + (s.secs ? s.secs + ' s' : '') + '</span><a class="askrel" href="/?issue=' + n + '&release=' + esc(s.release) + '" data-nav>Ask about ' + esc(s.release) + '</a></summary><pre class="log">' + logHtml(p.runs[s.release].excerpt, s.verdict) + '</pre></details>'; }).join(''); })() + '</div>';
     scrollLogs($('#issueView'));
@@ -162,7 +170,7 @@ async function loadCurator() {
   $('#curatorList').innerHTML = (pend.length ? '<p class="waiting"><b>' + pend.length + '</b> waiting for a curator</p><div class="curname"><label for="curName">Your name</label><input id="curName" maxlength="40" autocomplete="name" value="' + esc(localStorage.getItem('curator') || '') + '" placeholder="signs every decision you make"><label for="curKey">Curator key</label><input id="curKey" type="password" autocomplete="off" value="' + esc(sessionStorage.getItem('curkey') || '') + '" placeholder="only the curator has it"><span class="err" id="curErr"></span></div><p class="hint">A promotion into Collective Memory cannot be undone in Meko, so only the curator, with the key, approves or rejects. Anyone can read every Learning and its runs.</p>' : '<p class="empty">Nothing waiting. Every Learning has been decided.</p>') + shown.map(l => {
     const p = byIss.get(String(l.issue));
     const zone = l.state === 'promoted' ? '<span class="zone promoted">in Collective Memory</span>' : l.state === 'rejected' ? '<span class="zone rejected">rejected</span>' : '<span class="zone private">private</span>';
-    return '<div class="lcard" data-id="' + l.memory_id + '"><div><div class="ltitle">' + zone + ' <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + ' ' + esc(l.title || '') + '</a></div>' + (p ? '<div class="tstrip">' + stripHtml(p.strip, null, true) + fixChips(p.windows) + '</div>' : '<div class="ltext">' + esc(short(l.text)) + '</div>') + '<div class="meta">memory ' + l.memory_id.slice(0, 8) + ' · written by prover ' + ago(l.written_at) + (l.supersedes ? ' · supersedes ' + l.supersedes.slice(0, 8) + (l.prev_proven ? ' (' + Object.keys(l.prev_proven).length + ' release' + (Object.keys(l.prev_proven).length === 1 ? '' : 's') + ' then, ' + Object.keys(l.proven || {}).length + ' now)' : '') : '') + (l.decided_at ? ' · ' + l.state + ' ' + ago(l.decided_at) + ' by ' + esc(l.decided_by) : '') + (l.note ? ' · note: ' + esc(l.note) : '') + '</div></div>' +
+    return '<div class="lcard" data-id="' + l.memory_id + '"><div><div class="ltitle">' + zone + ' <a href="/issue/' + l.issue + '" data-nav>#' + l.issue + ' ' + esc(l.title || '') + '</a></div>' + (p ? '<div class="tstrip">' + stripHtml(p.strip, null, true) + fixChips(p.windows, p.labels) + '</div>' : '<div class="ltext">' + esc(short(l.text)) + '</div>') + '<div class="meta">memory ' + l.memory_id.slice(0, 8) + ' · written by prover ' + ago(l.written_at) + (l.supersedes ? ' · supersedes ' + l.supersedes.slice(0, 8) + (l.prev_proven ? ' (' + Object.keys(l.prev_proven).length + ' release' + (Object.keys(l.prev_proven).length === 1 ? '' : 's') + ' then, ' + Object.keys(l.proven || {}).length + ' now)' : '') : '') + (l.decided_at ? ' · ' + l.state + ' ' + ago(l.decided_at) + ' by ' + esc(l.decided_by) : '') + (l.note ? ' · note: ' + esc(l.note) : '') + '</div></div>' +
       (p?.untelling && l.state === 'private' ? '<p class="warnline">No control yet: ' + esc(p.untelling) + ' Approving is off until a run shows both.</p>' : '') + (l.state === 'private' ? '<div class="acts"><a class="hint" href="/issue/' + l.issue + '" data-nav>read the runs</a><button class="approve' + (l === shown.find(x => x.state === 'private') ? ' first' : '') + '" data-act="approve"' + (p?.untelling ? ' disabled' : '') + '>Approve for the team</button><button class="reject" data-act="reject">Reject</button></div>' : '<div></div>') + '</div>';
   }).join('') + (learnings.length > shown.length ? '<button class="ghost more" id="moreLearnings">Show all ' + learnings.length + ' Learnings</button>' : '');
 }
@@ -202,7 +210,7 @@ async function loadTeam() {
     '<p class="waiting"><b>' + col.learnings.length + '</b> proven bugs every agent can read</p><div class="trows">' +
     col.learnings.map(l => { const p = byIss.get(String(l.issue));
       return '<div class="trow"><a class="ttl" href="/issue/' + l.issue + '" data-nav><span class="mono">#' + l.issue + '</span> ' + esc(p?.title || '') + '</a>' +
-        (p ? '<div class="tstrip">' + stripHtml(p.strip, null, true) + fixChips(p.windows) + '</div>' : '<div class="ltext">' + esc(l.text) + '</div>') +
+        (p ? '<div class="tstrip">' + stripHtml(p.strip, null, true) + fixChips(p.windows, p.labels) + '</div>' : '<div class="ltext">' + esc(l.text) + '</div>') +
         '<div class="meta">memory ' + l.id.slice(0, 8) + ' · written by ' + esc(l.agent) + ' · promoted ' + ago(l.promoted_at) + '</div></div>'; }).join('') + '</div>';
   renderLessons();
   if (q.error) { $('#queueList').innerHTML = '<p class="err">' + esc(q.error) + '</p>'; return; }
