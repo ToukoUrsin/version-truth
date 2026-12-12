@@ -44,6 +44,14 @@ http.createServer(async (req, res) => {
         if (limited('c' + ipOf(req), 30)) return send(res, 429, { error: 'Too many decisions from you this hour.' });
         return send(res, 200, await X.decide(b.memory_id, b.action, b.note, 'curator: ' + who));
       }
+      // the prover loop: a worker outside the app (GitHub Actions) claims queued questions, runs them, posts raw output
+      if (u.pathname.startsWith('/api/worker/') && req.method === 'POST') {
+        if (!process.env.WORKER_KEY || req.headers['x-worker-key'] !== process.env.WORKER_KEY) return send(res, 403, { error: 'worker key required' });
+        const W = await import('./lib/worker.mjs'); const b = await body(req);
+        if (u.pathname === '/api/worker/claim') return send(res, 200, await W.claim(Math.min(8, +b.max || 4)));
+        if (u.pathname === '/api/worker/result') return send(res, 200, await W.result(+b.id, b.output));
+      }
+      if (u.pathname === '/api/filled') { const W = await import('./lib/worker.mjs'); return send(res, 200, { filled: await W.filled(30) }); }
       if (u.pathname === '/api/collective') {
         const all = await X.col.collective(X.DP, '');
         return send(res, 200, { learnings: all.filter(m => /^yugabyte-db #/.test(m.text) && !X.team.NOT_BUGS.has(X.col.parseLearning(m.text).issue)).map(m => ({ id: m.id, text: m.text, agent: m.agent, created_at: m.created_at, promoted_at: m.promoted_at, ...X.col.parseLearning(m.text) })) });
