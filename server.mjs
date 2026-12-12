@@ -12,6 +12,8 @@ const hits = new Map();
 function limited(key, max) { const now = Date.now(); const a = (hits.get(key) || []).filter(t => now - t < 3600e3); a.push(now); hits.set(key, a); return a.length > max; }
 const ipOf = req => req.headers['fly-client-ip'] || req.socket.remoteAddress;
 const inflight = new Map();
+// a hard stop for a whole request; the ask itself gives up on the model after 25 s and answers without it
+const within = (ms, p, msg) => { let t; return Promise.race([p, new Promise((_, bad) => { t = setTimeout(() => bad(Object.assign(new Error(msg), { user: true, code: 503 })), ms); })]).finally(() => clearTimeout(t)); };
 
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -26,7 +28,7 @@ http.createServer(async (req, res) => {
         const key = JSON.stringify([b.ref || '', b.text || '', b.release || '']);
         if (!inflight.has(key)) {
           if (limited('a' + ipOf(req), 40)) return send(res, 429, { error: 'Forty questions an hour per visitor. Try again later.' });
-          inflight.set(key, X.ask({ ref: b.ref, text: b.text, release: b.release }).finally(() => setTimeout(() => inflight.delete(key), 1000)));
+          inflight.set(key, within(55e3, X.ask({ ref: b.ref, text: b.text, release: b.release }), 'That took too long on our side. Try again in a minute.').finally(() => setTimeout(() => inflight.delete(key), 1000)));
         }
         return send(res, 200, await inflight.get(key));
       }
@@ -61,7 +63,7 @@ http.createServer(async (req, res) => {
         const b = await body(req);
         if (!String(b.question || '').trim()) return send(res, 400, { error: 'Ask a question, for example: is #24819 in 2024.1.5.0?' });
         if (limited('t' + ipOf(req), 40)) return send(res, 429, { error: 'Forty questions an hour per visitor. Try again later.' });
-        return send(res, 200, await X.team.teamAsk(b.question));
+        return send(res, 200, await within(30e3, X.team.teamAsk(b.question).catch(e => { console.error('team-ask', e); throw Object.assign(new Error('The team agent could not read Collective Memory right now. Try again in a minute.'), { user: true, code: 503 }); }), 'The team agent could not read Collective Memory in time. Try again in a minute.'));
       }
       if (u.pathname === '/api/lessons') {
         const [rows, all] = await Promise.all([X.q("select memory_id, text, from_n, state, decided_by, written_at, decided_at from vt_lessons order by from_n desc nulls last").then(r => r.rows).catch(() => []), X.col.collective(X.DP, '').catch(() => [])]);
@@ -115,7 +117,8 @@ http.createServer(async (req, res) => {
     fs.createReadStream(f).pipe(res);
   } catch (e) {
     if (e.user) return send(res, e.code || 400, { error: e.message });
-    console.error(e);
-    send(res, 500, { error: 'Something broke on our side: ' + String(e.message).slice(0, 300) });
+    // the details (upstream bodies, URLs) go to the log only
+    console.error(req.method, u.pathname, e);
+    send(res, e.llm ? 503 : 500, { error: e.llm ? 'The model is not available right now. Try again later.' : 'Something broke on our side. Try again in a minute.' });
   }
 }).listen(PORT, () => console.log('listening on', PORT));
