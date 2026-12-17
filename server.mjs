@@ -19,6 +19,8 @@ http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   try {
     if (u.pathname === '/healthz') return send(res, 200, { ok: true });
+    // can the model be used? (no model call: the LLM_PAUSED switch, or a spend-cap answer seen in the last 30 minutes)
+    if (u.pathname === '/api/status') { const { modelDown } = await import('./lib/llm.mjs'); const p = modelDown(); return send(res, 200, { model: p ? 'paused' : 'live', line: p ? 'Live model checks are paused (budget used up). PROVEN answers come from real runs and Meko Learnings and need no model, so they still work; anything that needs the model says so.' : null }); }
     if (u.pathname.startsWith('/api/')) {
       const X = await lib();
       X.pr.sync(X.q);
@@ -79,7 +81,7 @@ http.createServer(async (req, res) => {
       }
       if (u.pathname === '/api/proofs') {
         const learn = new Map((await X.q('select issue, state from vt_learnings where superseded_by is null')).rows.map(r => [r.issue, r.state]));
-        return send(res, 200, { stats: X.pr.stats, proofs: Object.values(X.pr.proofs).map(p => ({ issue: p.issue, title: p.title, labels: p.labels || null, strip: X.strip(p), windows: X.pr.windows(p), learning: learn.get(p.issue) || null, untelling: p.untelling || null })) });
+        return send(res, 200, { stats: X.pr.stats, proofs: Object.values(X.pr.proofs).map(p => ({ issue: p.issue, title: p.title, labels: p.labels || null, strip: X.strip(p), windows: X.pr.windows(p), learning: learn.get(p.issue) || null, untelling: p.untelling || null, not_bug: p.not_bug || null })) });
       }
       if (u.pathname === '/api/stats') return send(res, 200, X.pr.stats);
       return send(res, 404, { error: 'not found' });

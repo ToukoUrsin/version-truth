@@ -430,3 +430,5 @@ ol.filled .meta{font-size:13px;color:var(--ink-3)}
 .lcard form.decide .err{margin-top:8px}
 @media (min-width:601px){.lcard > .warnline{grid-column:1/-1;grid-row:2;margin:0}.lcard > .acts{grid-column:2;grid-row:1}}
 @media (max-width:600px){.lcard > .warnline{margin:0}}
+.paused-note{margin:12px 0 0;padding:9px 13px;border-left:4px solid #B7791F;background:#F8ECD3;color:#1B1A17;font-size:14px;border-radius:6px}
+.mekobest{margin:10px 0 2px;padding:9px 12px;border:1px solid var(--rule-2, #C9C0AC);border-radius:8px}.mekobest .linkbtn{font-weight:650}

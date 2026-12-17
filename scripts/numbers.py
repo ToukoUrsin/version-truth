@@ -19,6 +19,15 @@ def _acc(keep):
     return {'n': n, 'correct': c, 'acc': round(c / n, 4) if n else None}
 CONTROL = {'before': _acc(lambda pv: True), 'after': _acc(lambda pv: set(pv.values()) == {'BUG', 'OK'}), 'no_control': _acc(lambda pv: set(pv.values()) != {'BUG', 'OK'}), 'issues_without_control': len(UNTELLING), 'note': 'post hoc, all labelled pairs in eval/cases.jsonl'}
 for k in UNTELLING: P[str(k)]['proven'] = {}
+# same rule as lib/scope.mjs: a feature request (kind/enhancement or kind/new-feature, without kind/bug or kind/failing-test) or #29831 is not a bug, so nothing is proven
+def _not_bug(k, p):
+    ls = p.get('labels') or []
+    if int(k) == 29831: return True
+    if 'kind/bug' in ls or 'kind/failing-test' in ls: return False
+    return any(l in ('kind/enhancement', 'kind/new-feature') for l in ls)
+NOT_BUG = sorted(int(k) for k, p in P.items() if _not_bug(k, p))
+NOT_BUG_PROVEN_BEFORE = sorted(int(k) for k in map(str, NOT_BUG) if P[k]['proven'])
+for k in NOT_BUG: P[str(k)]['proven'] = {}
 pr, se = H['primary'], H['secondary']
 r1 = lambda x: round(x, 4)
 out = {
@@ -38,7 +47,7 @@ out = {
   'first_run_method_only': {'note': 'first sample, method alone with unknown counted wrong (failed its pre-registered test)', 'acc': r1(F['primary']['method']['accuracy']) if 'primary' in F and 'method' in F['primary'] else None},
   'control_rule': CONTROL,
   'corpus': {
-    'issues_run': len(P), 'issues_without_control': len(UNTELLING), 'issues_with_proof': sum(1 for p in P.values() if p['proven']),
+    'issues_run': len(P), 'issues_without_control': len(UNTELLING), 'not_bugs': len(NOT_BUG), 'not_bug_issues': NOT_BUG, 'not_bugs_were_proven': NOT_BUG_PROVEN_BEFORE, 'not_bugs_were_proven_text': ' and '.join('#%d ("%s")' % (n, P[str(n)]['title']) for n in NOT_BUG_PROVEN_BEFORE) or 'none', 'issues_with_proof': sum(1 for p in P.values() if p['proven']),
     'proven_pairs': sum(len(p['proven']) for p in P.values()), 'runs': sum(len(p['runs']) for p in P.values()),
     'releases_run': len({r for p in P.values() for r in p['runs']}),
   },
@@ -52,11 +61,12 @@ out = {
   'flagship': (lambda rows: {'issue': 24819, 'source': 'eval/first-run/results.json (rows)', 'baseline_model': 'claude-sonnet-4-6, no runs',
     'pairs': [{'release': x['release'], 'label': x['label'], 'run': x['verdicts'].get(x['release']), 'model_alone': x['baseline']} for x in rows]})(
     [x for x in F['rows'] if x.get('issue') == 24819]),
-  'post_test': (lambda M: (lambda keep: {'rule': 'after the test: a run that hit the 150 s timeout counts as "run didn\'t tell", and #29831 (a request for a new flag, not a bug) is left out',
+  'post_test': (lambda M: (lambda keep: {'rule': 'after the test: a run that hit the 150 s timeout counts as "run didn\'t tell", #29831 (a request for a new flag, not a bug) is left out, and so is any issue GitHub labels a feature request (kind/enhancement or kind/new-feature without kind/bug or kind/failing-test)',
     'proven_n': len(keep), 'proven_correct': sum(1 for x in keep if x['with_meko'] == x['label']), 'dropped': [[x['issue'], x['release']] for x in M['rows'] if x not in keep]})(
     [x for x in M['rows'] if str(x['issue']) in P and x['release'] in P[str(x['issue'])]['proven']]))(json.load(open(R + '/eval/meko-with-without.json'))),
   'first_vs_repeat': (lambda X: {k: X[k] for k in ('n_issues', 'n_pairs', 'first_time', 'repeat')} | {'source': 'eval/first-vs-repeat.json'})(json.load(open(R + '/eval/first-vs-repeat.json'))),
   'match': (lambda M: {k: v for k, v in M.items() if k != 'dropped_why'} | {'hit5_meko_acc': round(M['hit5_meko'] / M['n'], 4), 'hit5_keyword_acc': round(M['hit5_keyword'] / M['n'], 4), 'hit1_meko_acc': round(M['hit1_meko'] / M['n'], 4), 'hit1_keyword_acc': round(M['hit1_keyword'] / M['n'], 4), 'hit10_product_acc': round(M['hit10_product'] / M['n'], 4), 'hit1_diff_pts': round((M['hit1_meko'] - M['hit1_keyword']) / M['n'] * 100, 1), 'source': 'eval/match/result.json', 'prereg': 'eval/prereg-match.md'})(json.load(open(R + '/eval/match/result.json'))),
+  'meko_best': (lambda M: M | {'not_offered': M['rows'] - M['offered']})(json.load(open(R + '/eval/meko-agree/result.json'))) | {'source': 'eval/meko-agree/result.json', 'prereg': 'eval/prereg-meko-agree.md'},
   'blind': json.load(open(R + '/eval/blind/result.json')) | {'source': 'eval/blind/rows.jsonl', 'prereg': 'eval/prereg-blind.md'},
   'asked_again': {k: v for k, v in json.load(open(R + '/eval/asked-again.json')).items() if k != 'rows'} | {'source': 'eval/asked-again.json'},
   'outmatch': json.load(open(R + '/eval/outmatch.json')) | {'source': 'eval/outmatch.json'},
