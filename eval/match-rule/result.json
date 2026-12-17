@@ -1,0 +1,373 @@
+{
+ "what": "eval/prereg-match-rule.md",
+ "rows": 153,
+ "live_index_issues": 131,
+ "rules": {
+  "R0": {
+   "offered": 12,
+   "right": 10,
+   "wrong": [
+    {
+     "issue": 30040,
+     "offered": 34985
+    },
+    {
+     "issue": 32134,
+     "offered": 22075
+    }
+   ],
+   "precision": 0.8333,
+   "precision_ci95": [
+    0.552,
+    0.953
+   ],
+   "right_share": 0.0654
+  },
+  "R1": {
+   "offered": 84,
+   "right": 64,
+   "wrong": [
+    {
+     "issue": 20707,
+     "offered": 24560
+    },
+    {
+     "issue": 20709,
+     "offered": 27642
+    },
+    {
+     "issue": 21004,
+     "offered": 26266
+    },
+    {
+     "issue": 21758,
+     "offered": 26266
+    },
+    {
+     "issue": 22028,
+     "offered": 23592
+    },
+    {
+     "issue": 22087,
+     "offered": 25862
+    },
+    {
+     "issue": 22911,
+     "offered": 32223
+    },
+    {
+     "issue": 24149,
+     "offered": 32132
+    },
+    {
+     "issue": 26717,
+     "offered": 21892
+    },
+    {
+     "issue": 29041,
+     "offered": 29198
+    },
+    {
+     "issue": 29109,
+     "offered": 30104
+    },
+    {
+     "issue": 29685,
+     "offered": 26463
+    },
+    {
+     "issue": 30040,
+     "offered": 34985
+    },
+    {
+     "issue": 30287,
+     "offered": 32524
+    },
+    {
+     "issue": 30607,
+     "offered": 27642
+    },
+    {
+     "issue": 32134,
+     "offered": 22075
+    },
+    {
+     "issue": 32472,
+     "offered": 32473
+    },
+    {
+     "issue": 33788,
+     "offered": 34069
+    },
+    {
+     "issue": 34009,
+     "offered": 35565
+    },
+    {
+     "issue": 34575,
+     "offered": 32664
+    }
+   ],
+   "precision": 0.7619,
+   "precision_ci95": [
+    0.6606,
+    0.8403
+   ],
+   "right_share": 0.4183
+  },
+  "R2": {
+   "offered": 33,
+   "right": 20,
+   "wrong": [
+    {
+     "issue": 20707,
+     "offered": 24560
+    },
+    {
+     "issue": 20709,
+     "offered": 27642
+    },
+    {
+     "issue": 21004,
+     "offered": 26266
+    },
+    {
+     "issue": 21758,
+     "offered": 26266
+    },
+    {
+     "issue": 22087,
+     "offered": 25862
+    },
+    {
+     "issue": 22911,
+     "offered": 32223
+    },
+    {
+     "issue": 24149,
+     "offered": 32132
+    },
+    {
+     "issue": 29109,
+     "offered": 30104
+    },
+    {
+     "issue": 30040,
+     "offered": 34985
+    },
+    {
+     "issue": 30607,
+     "offered": 27642
+    },
+    {
+     "issue": 32472,
+     "offered": 32473
+    },
+    {
+     "issue": 34009,
+     "offered": 35565
+    },
+    {
+     "issue": 34575,
+     "offered": 32664
+    }
+   ],
+   "precision": 0.6061,
+   "precision_ci95": [
+    0.4368,
+    0.7532
+   ],
+   "right_share": 0.1307
+  },
+  "R3": {
+   "offered": 60,
+   "right": 22,
+   "wrong": [
+    {
+     "issue": 17271,
+     "offered": 29001
+    },
+    {
+     "issue": 20827,
+     "offered": 32550
+    },
+    {
+     "issue": 21266,
+     "offered": 24819
+    },
+    {
+     "issue": 21451,
+     "offered": 26266
+    },
+    {
+     "issue": 21828,
+     "offered": 25862
+    },
+    {
+     "issue": 22615,
+     "offered": 27642
+    },
+    {
+     "issue": 22911,
+     "offered": 32223
+    },
+    {
+     "issue": 22967,
+     "offered": 33558
+    },
+    {
+     "issue": 24149,
+     "offered": 32132
+    },
+    {
+     "issue": 25711,
+     "offered": 20030
+    },
+    {
+     "issue": 26454,
+     "offered": 20113
+    },
+    {
+     "issue": 26463,
+     "offered": 25862
+    },
+    {
+     "issue": 26671,
+     "offered": 20914
+    },
+    {
+     "issue": 27149,
+     "offered": 27339
+    },
+    {
+     "issue": 28303,
+     "offered": 27260
+    },
+    {
+     "issue": 29424,
+     "offered": 34610
+    },
+    {
+     "issue": 29685,
+     "offered": 25862
+    },
+    {
+     "issue": 30040,
+     "offered": 34985
+    },
+    {
+     "issue": 30287,
+     "offered": 32524
+    },
+    {
+     "issue": 30617,
+     "offered": 30373
+    },
+    {
+     "issue": 30793,
+     "offered": 30373
+    },
+    {
+     "issue": 30939,
+     "offered": 30373
+    },
+    {
+     "issue": 31214,
+     "offered": 32472
+    },
+    {
+     "issue": 31971,
+     "offered": 22075
+    },
+    {
+     "issue": 31997,
+     "offered": 26307
+    },
+    {
+     "issue": 32134,
+     "offered": 22075
+    },
+    {
+     "issue": 32153,
+     "offered": 22075
+    },
+    {
+     "issue": 32168,
+     "offered": 32403
+    },
+    {
+     "issue": 32403,
+     "offered": 32220
+    },
+    {
+     "issue": 32472,
+     "offered": 32716
+    },
+    {
+     "issue": 32582,
+     "offered": 36753
+    },
+    {
+     "issue": 32859,
+     "offered": 24916
+    },
+    {
+     "issue": 32987,
+     "offered": 26307
+    },
+    {
+     "issue": 34575,
+     "offered": 32664
+    },
+    {
+     "issue": 35015,
+     "offered": 32473
+    },
+    {
+     "issue": 35113,
+     "offered": 32823
+    },
+    {
+     "issue": 35744,
+     "offered": 36753
+    },
+    {
+     "issue": 37734,
+     "offered": 32472
+    }
+   ],
+   "precision": 0.3667,
+   "precision_ci95": [
+    0.2562,
+    0.4932
+   ],
+   "right_share": 0.1438
+  }
+ },
+ "sensitivity_recorded_keyword_column": {
+  "R0": {
+   "offered": 12,
+   "right": 10,
+   "precision": 0.8333
+  },
+  "R1": {
+   "offered": 71,
+   "right": 56,
+   "precision": 0.7887
+  },
+  "R2": {
+   "offered": 21,
+   "right": 13,
+   "precision": 0.619
+  },
+  "R3": {
+   "offered": 46,
+   "right": 22,
+   "precision": 0.4783
+  }
+ },
+ "r0_reproduces_12_10": true,
+ "eligible": [],
+ "picked": "R0",
+ "note": "picked by the pre-registered decision; choosing the best of three rules on the same rows favours the winner a little"
+}
