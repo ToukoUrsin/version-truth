@@ -1,6 +1,6 @@
 {
- "commit": "3a592e08c64b9a0055320e9093e4c93bb3ca8805",
- "measured_at": "2026-12-12T19:00Z",
+ "commit": "ff6efa8ca4a7d1cadc16da71e103b8d6bdec8a9f",
+ "measured_at": "2026-12-17T21:22Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -53,9 +53,24 @@
  "corpus": {
   "issues_run": 278,
   "issues_without_control": 42,
-  "issues_with_proof": 133,
-  "proven_pairs": 635,
-  "runs": 1221,
+  "not_bugs": 7,
+  "not_bug_issues": [
+   1002,
+   20000,
+   29500,
+   30601,
+   30939,
+   32548,
+   34277
+  ],
+  "not_bugs_were_proven": [
+   1002,
+   34277
+  ],
+  "not_bugs_were_proven_text": "#1002 (\"[YSQL] Add support for ALTER SEQUENCE\") and #34277 (\"[YSQL] Skip the read for an integer equality whose value the column type cannot hold\")",
+  "issues_with_proof": 131,
+  "proven_pairs": 631,
+  "runs": 1224,
   "releases_run": 107
  },
  "selfcheck": {
@@ -116,9 +131,9 @@
   ]
  },
  "post_test": {
-  "rule": "after the test: a run that hit the 150 s timeout counts as \"run didn't tell\", and #29831 (a request for a new flag, not a bug) is left out",
-  "proven_n": 42,
-  "proven_correct": 41,
+  "rule": "after the test: a run that hit the 150 s timeout counts as \"run didn't tell\", #29831 (a request for a new flag, not a bug) is left out, and so is any issue GitHub labels a feature request (kind/enhancement or kind/new-feature without kind/bug or kind/failing-test)",
+  "proven_n": 40,
+  "proven_correct": 39,
   "dropped": [
    [
     22615,
@@ -163,6 +178,14 @@
    [
     32676,
     "2026.1.2.0"
+   ],
+   [
+    34277,
+    "2025.2.7.0"
+   ],
+   [
+    34277,
+    "2025.2.8.0"
    ],
    [
     36130,
@@ -222,6 +245,32 @@
   "source": "eval/match/result.json",
   "prereg": "eval/prereg-match.md"
  },
+ "meko_best": {
+  "what": "eval/prereg-meko-agree.md",
+  "rows": 153,
+  "offered": 12,
+  "offered_share": 0.0784,
+  "right": 10,
+  "precision": 0.8333,
+  "precision_ci95": [
+   0.552,
+   0.953
+  ],
+  "meko_hit1_all_rows": 87,
+  "wrong": [
+   {
+    "issue": 30040,
+    "offered": 34985
+   },
+   {
+    "issue": 32134,
+    "offered": 22075
+   }
+  ],
+  "not_offered": 141,
+  "source": "eval/meko-agree/result.json",
+  "prereg": "eval/prereg-meko-agree.md"
+ },
  "blind": {
   "what": "eval/prereg-blind.md",
   "calls": 303,
@@ -235,13 +284,14 @@
   "prereg": "eval/prereg-blind.md"
  },
  "asked_again": {
-  "what": "live asks (vt_asks in AMP) for the same issue and release more than once; askers are mostly our own testers and reviewers",
-  "at": "2026-12-12T19:00:20.841Z",
-  "asks": 391,
-  "pairs": 248,
-  "asked_again": 58,
-  "first_unproven": 31,
-  "unproven_then_proven": 11,
+  "what": "live asks (vt_asks in AMP) for the same issue and release more than once, feature requests left out; askers are mostly our own testers and reviewers",
+  "feature_request_asks_left_out": 10,
+  "at": "2026-12-17T21:22:14.154Z",
+  "asks": 417,
+  "pairs": 251,
+  "asked_again": 64,
+  "first_unproven": 36,
+  "unproven_then_proven": 13,
   "source": "eval/asked-again.json"
  },
  "outmatch": {
@@ -249,9 +299,9 @@
   "batch_runs": 698,
   "batch_decided": 427,
   "batch_agree": 427,
-  "loop_runs": 41,
-  "loop_decided": 26,
-  "loop_agree": 26,
+  "loop_runs": 42,
+  "loop_decided": 27,
+  "loop_agree": 27,
   "disagreements_now": 0,
   "rejudged": [
    {
@@ -321,45 +371,46 @@
   "verdict": "Neither test shows a gain, so provers do not read the lessons by default. What does carry over between agents is the proofs themselves: an approved Learning answers the next agent with no new run (see \"With and without Meko\")."
  },
  "curation": {
-  "at": "2026-12-12T19:00:19.575Z",
-  "current_learnings": 175,
+  "at": "2026-12-17T21:22:04.169Z",
+  "current_learnings": 172,
+  "not_bug_learnings_left_out": 4,
   "promoted": 37,
   "promoted_by_checker": 35,
   "promoted_on_curator_page": 2,
-  "private_waiting": 138,
+  "private_waiting": 135,
   "rejected": 0,
   "lessons": 18,
   "lessons_promoted": 18
  },
  "loop": {
-  "at": "2026-12-12T19:00:18.349Z",
-  "at_text": "2026-12-12 19:00 UTC",
+  "at": "2026-12-17T21:22:02.864Z",
+  "at_text": "2026-12-17 21:22 UTC",
   "worker": "tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs",
-  "worker_starts": 11,
+  "worker_starts": 12,
   "worker_start_failures": 4,
   "first_worker_start": "2026-12-12T05:17:03.885Z",
-  "jobs_run_by_worker": 49,
+  "jobs_run_by_worker": 52,
   "verdicts": {
-   "BUG": 32,
-   "UNCLEAR": 7,
+   "BUG": 33,
+   "UNCLEAR": 9,
    "OK": 9,
    "NA": 1
   },
-  "settled": 41,
-  "learnings_written": 39,
-  "promoted_by_checker": 33,
-  "learnings_promoted_now": 35,
+  "settled": 42,
+  "learnings_written": 40,
+  "promoted_by_checker": 34,
+  "learnings_promoted_now": 36,
   "could_not_run": {
    "failed: release download failed": 1,
-   "failed: release failed to boot": 3,
+   "failed: release failed to boot": 4,
    "cannot: no repro script for this issue yet": 5
   },
-  "still_queued": 0,
+  "still_queued": 2,
   "running": 0,
   "claim_to_result_minutes_median": 4.4,
-  "proofs_pulled_back": 34,
-  "not_settled": 8,
-  "could_not_run_n": 9,
+  "proofs_pulled_back": 35,
+  "not_settled": 10,
+  "could_not_run_n": 10,
   "source": "eval/loop.json"
  },
  "fine": "Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a relay with a hard spend cap; when the cap is reached, an UNPROVEN answer says there is no model guess (runs on the same release line can still decide it) and the job is still queued. Worker-loop runs whose output is identical to judged builds take their verdict with no model."

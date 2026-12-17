@@ -1,10 +1,11 @@
 {
- "at": "2026-12-12T19:00:19.575Z",
- "current_learnings": 175,
+ "at": "2026-12-17T21:22:04.169Z",
+ "current_learnings": 172,
+ "not_bug_learnings_left_out": 4,
  "promoted": 37,
  "promoted_by_checker": 35,
  "promoted_on_curator_page": 2,
- "private_waiting": 138,
+ "private_waiting": 135,
  "rejected": 0,
  "lessons": 18,
  "lessons_promoted": 18
