@@ -146,6 +146,8 @@ function card(r) {
     '<details class="how"><summary>How we know: ' + (r.outcome === 'PROVEN' ? 'the run, ' : '') + 'the Meko Learning, the decision trace</summary><div class="how-body">' + how.join('') + '</div></details></div></article>';
 }
 
+// what happened to trace writing, said the same way on the card, the Team page and the Numbers page
+const TRACE_NOTE = 'Traces were written to the ask\'s Meko conversation until Meko\'s free-tier message quota ran out on 2026-12-17; since then the card shows the AMP copy and says why; older asks still read their trace from Meko.';
 // the decision trace on its own (cards with no run or Learning to show), read back from Meko like the others
 const traceDetails = r => r.trace?.length ? '<div class="card-main"><details class="how"><summary>How we know: the decision trace</summary><div class="how-body">' + traceBox(r) + '</div></details></div>' : '';
 const traceBox = r => '<section class="block tracebox"' + (r.conversation ? ' data-conv="' + esc(r.conversation) + '"' : '') + '><p class="eyebrow">Decision trace</p><p class="hint tracesrc">' + (r.conversation ? 'AMP copy (vt_asks) for now; reading the trace back from Meko conversation <span class="mono">' + esc(r.conversation) + '</span>...' : 'AMP copy (vt_asks): this ask has no Meko conversation (Meko did not open one; the conversation_create step says why).') + '</p>' + traceList(r.trace) + '</section>';
@@ -158,9 +160,9 @@ function loadTraces(root) {
       if (!box.isConnected) return;
       let t = null; try { t = await api('/api/trace/' + conv); } catch (e) { t = { from: 'amp', why: e.message }; }
       if (!box.isConnected) return;
-      if (t.from === 'meko') { box.dataset.state = 'meko'; box.querySelector('.tracesrc').innerHTML = 'Trace read from Meko conversation <span class="mono">' + esc(conv) + '</span> (conversation_get: ' + t.steps.length + ' steps and the answer, ' + (t.via === 'conversation_add_message' ? 'one message each' : 'written into the conversation\'s metadata with conversation_update') + (t.answer ? '; the answer entry says: ' + esc(t.answer.output) : '') + ').'; box.querySelector('ol.trace').outerHTML = traceList(t.steps); return; }
-      if (++tries < 8 && !/failed|No ask|AMP only|refused|not in Meko|did not land|no trace in this Meko conversation \(/.test(t.why || '')) { box.querySelector('.tracesrc').innerHTML = 'AMP copy (vt_asks) for now: ' + esc(t.why || 'waiting for Meko') + '. Reading Meko conversation <span class="mono">' + esc(conv) + '</span> again...'; return setTimeout(once, 3000); }
-      box.dataset.state = 'amp'; box.querySelector('.tracesrc').innerHTML = 'AMP copy (vt_asks): ' + esc(t.why || 'Meko did not return this trace') + '. Meko conversation <span class="mono">' + esc(conv) + '</span>.';
+      if (t.from === 'meko') { box.dataset.state = 'meko'; box.querySelector('.tracesrc').innerHTML = 'Trace read from Meko conversation <span class="mono">' + esc(conv) + '</span> (conversation_get: ' + t.steps.length + ' steps and the answer, one message each' + (t.answer ? '; the answer message says: ' + esc(t.answer.output) : '') + ').'; box.querySelector('ol.trace').outerHTML = traceList(t.steps); return; }
+      if (++tries < 8 && !/failed|No ask|AMP only|refused|not in Meko|not read from there|did not land|no trace in this Meko conversation \(/.test(t.why || '')) { box.querySelector('.tracesrc').innerHTML = 'AMP copy (vt_asks) for now: ' + esc(t.why || 'waiting for Meko') + '. Reading Meko conversation <span class="mono">' + esc(conv) + '</span> again...'; return setTimeout(once, 3000); }
+      box.dataset.state = 'amp'; box.querySelector('.tracesrc').innerHTML = 'AMP copy (vt_asks): ' + esc(t.why || 'Meko did not return this trace') + '. Meko conversation <span class="mono">' + esc(conv) + '</span>. ' + TRACE_NOTE;
     };
     setTimeout(once, 2500);
   });
@@ -309,7 +311,7 @@ $('#teamAsk').addEventListener('submit', async e => {
       (r.found?.length ? '<ol class="cands">' + r.found.slice(0, 3).map(f => '<li><button type="button" class="linkbtn" data-tq="' + esc('is #' + f.issue + ' in ' + (r.release || '') + (r.release ? '?' : '')) + '">#' + f.issue + (f.title ? ' ' + esc(f.title) : '') + '</button></li>').join('') + '</ol>' : '') +
       (r.learning ? '<p class="hint mono">from Learning ' + esc(r.learning.memory_id.slice(0, 8)) + ' in Collective Memory</p>' : '') +
       '<ol class="trace">' + r.trace.map(t => '<li><span class="who">team-agent</span><span class="what">' + esc(t.action) + (t.current != null ? ' <span class="hint">' + t.count + ' promoted Learnings, ' + t.current + ' current</span>' + (t.note ? '<span class="hint tnote">' + esc(t.note) + '</span>' : '') : t.count != null ? ' <span class="hint">' + t.count + ' Learnings</span>' : '') + (t.hits != null ? ' <span class="hint">' + t.hits + ' hits</span>' : '') + '</span><span class="ms">' + fmtMs(t.ms) + '</span></li>').join('') + '</ol>' +
-      '<p class="hint">' + r.tokens + ' model tokens · ' + fmtMs(r.ms) + ' · Meko conversation ' + esc(String(r.conversation).slice(0, 8)) + ' (this answer\'s trace is written there after the answer)</p></div>';
+      '<p class="hint">' + r.tokens + ' model tokens · ' + fmtMs(r.ms) + ' · Meko conversation ' + (r.conversation ? esc(String(r.conversation).slice(0, 8)) : 'none') + '</p><p class="hint">' + TRACE_NOTE + ' The trace above is this answer\'s own copy.</p></div>';
   } catch (err) { if (teamPending !== ctl) return; $('#tqOut').innerHTML = ''; $('#tqErr').textContent = ctl.signal.aborted ? 'No answer within 40 s. Try again shortly.' : err.message; }
   finally { clearTimeout(slow); if (teamPending === ctl) teamPending = null; }
 });
@@ -328,7 +330,7 @@ async function loadNumbers() {
       '<div class="bar ours"><span>Answer read back from the Meko Learning, ' + N.meko.with_model_tokens + ' model tokens</span><div class="track"><div class="fill" style="width:' + N.meko.with_acc * 100 + '%"></div></div><span class="v">' + pct(N.meko.with_acc) + '</span></div>' +
       '<div class="bar"><span>Same model, same thread, no Learning</span><div class="track"><div class="fill" style="width:' + N.meko.without_acc * 100 + '%"></div></div><span class="v">' + pct(N.meko.without_acc) + '</span></div></div>' : '') +
     (N.first_vs_repeat ? (F => '<h3 class="mh">First time vs asked again, on the ' + F.n_issues + ' issues the test proved</h3><div class="fvr"><div><b>' + F.first_time.median_steps + '</b> steps<br><b>' + F.first_time.median_model_tokens.toLocaleString('en') + '</b> model tokens<br><b>' + F.first_time.median_seconds + ' s</b> + installing builds<span>first time: write a script, run it on ' + F.first_time.median_release_runs + ' builds, read the output (medians)</span></div><div class="ours"><b>' + F.repeat.steps + '</b> steps<br><b>' + F.repeat.model_tokens + '</b> model tokens<br><b>' + F.repeat.median_seconds + ' s</b><span>asked again: the Learning read back from Meko (median in the test; live, the Collective Memory list is re-read from Meko at most every 60 s)</span></div></div>')(N.first_vs_repeat) : '') +
-    '<p class="hint unp-line">Questions not proven yet are answered by the model and flagged as a guess: ' + pct(N.unproven.acc) + ' right on ' + N.unproven.n + '.</p>' + '<p class="fine">' + esc(N.fine || '') + ' Every number on this page comes from <a href="/numbers.json">numbers.json</a> (commit ' + esc((N.commit || '').slice(0, 7)) + ').</p>';
+    '<p class="hint unp-line">Questions not proven yet are answered by the model and flagged as a guess: ' + pct(N.unproven.acc) + ' right on ' + N.unproven.n + '.</p>' + '<p class="hint">' + TRACE_NOTE + '</p>' + '<p class="fine">' + esc(N.fine || '') + ' Every number on this page comes from <a href="/numbers.json">numbers.json</a> (commit ' + esc((N.commit || '').slice(0, 7)) + ').</p>';
   if (location.hash === '#numbers') $('#numbers').scrollIntoView();
 }
 
