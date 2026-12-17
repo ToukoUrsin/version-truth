@@ -1,6 +1,6 @@
 {
- "commit": "ff6efa8ca4a7d1cadc16da71e103b8d6bdec8a9f",
- "measured_at": "2026-12-17T21:22Z",
+ "commit": "7731cbcc3cb74535ebf0a72de45a293caa5cf0e2",
+ "measured_at": "2026-12-17T22:18Z",
  "headline": {
   "n_pairs": 102,
   "n_issues": 30,
@@ -69,12 +69,12 @@
   ],
   "not_bugs_were_proven_text": "#1002 (\"[YSQL] Add support for ALTER SEQUENCE\") and #34277 (\"[YSQL] Skip the read for an integer equality whose value the column type cannot hold\")",
   "issues_with_proof": 131,
-  "proven_pairs": 631,
-  "runs": 1224,
+  "proven_pairs": 634,
+  "runs": 1230,
   "releases_run": 107
  },
  "selfcheck": {
-  "proven_runs_with_selfcheck": 31,
+  "proven_runs_with_selfcheck": 45,
   "disagree_with_judge": [
    "21758@2026.1.3.2",
    "27260@2026.1.0.0",
@@ -85,7 +85,87 @@
    "35565@2025.2.8.1",
    "35565@2026.1.3.2"
   ],
-  "note": "a self-check line is a NOTICE/output line starting OK/PASS/BUG/FAIL; when every such line says the opposite of the judged verdict, the answer card shows it"
+  "proven_runs_selfcheck_errored": 55,
+  "proven_runs_selfcheck_errored_no_line": 46,
+  "errored_issues": [
+   20030,
+   25078,
+   26235,
+   26266,
+   27031,
+   28324,
+   29942,
+   30815,
+   32132,
+   32582,
+   32664,
+   32692,
+   32733,
+   33236,
+   34733,
+   34985
+  ],
+  "note": "same rule as lib/proofs.mjs selfcheckOf: a self-check line is a NOTICE/output line starting OK/PASS/BUG/FAIL (optionally after \"...RESULT:\"); when every such line says the opposite of the judged verdict, the answer card shows it. A self-check statement that failed with an ERROR (one that prints such a line, or one under a comment naming a self-check) is shown as \"self-check failed to run; verdict from the judge's reading of the output\""
+ },
+ "switched_settings": {
+  "proven_issues": 9,
+  "issues": [
+   24512,
+   25078,
+   25862,
+   26385,
+   26463,
+   31971,
+   32134,
+   34069,
+   35048
+  ],
+  "note": "proven issues whose script sets one setting to more than one value (a control run, or setting it back); since 2026-12-17 such a setting is not listed as a condition"
+ },
+ "match_rule": {
+  "rows": 153,
+  "picked": "R0",
+  "eligible": [],
+  "rules": {
+   "R0": {
+    "offered": 12,
+    "right": 10,
+    "precision": 0.8333,
+    "precision_ci95": [
+     0.552,
+     0.953
+    ]
+   },
+   "R1": {
+    "offered": 84,
+    "right": 64,
+    "precision": 0.7619,
+    "precision_ci95": [
+     0.6606,
+     0.8403
+    ]
+   },
+   "R2": {
+    "offered": 33,
+    "right": 20,
+    "precision": 0.6061,
+    "precision_ci95": [
+     0.4368,
+     0.7532
+    ]
+   },
+   "R3": {
+    "offered": 60,
+    "right": 22,
+    "precision": 0.3667,
+    "precision_ci95": [
+     0.2562,
+     0.4932
+    ]
+   }
+  },
+  "source": "eval/match-rule/result.json",
+  "prereg": "eval/prereg-match-rule.md"
  },
  "meko": {
   "n_pairs": 55,
@@ -285,13 +365,13 @@
  },
  "asked_again": {
   "what": "live asks (vt_asks in AMP) for the same issue and release more than once, feature requests left out; askers are mostly our own testers and reviewers",
-  "feature_request_asks_left_out": 10,
-  "at": "2026-12-17T21:22:14.154Z",
-  "asks": 417,
-  "pairs": 251,
-  "asked_again": 64,
-  "first_unproven": 36,
-  "unproven_then_proven": 13,
+  "feature_request_asks_left_out": 11,
+  "at": "2026-12-17T22:08:42.816Z",
+  "asks": 437,
+  "pairs": 257,
+  "asked_again": 67,
+  "first_unproven": 37,
+  "unproven_then_proven": 14,
   "source": "eval/asked-again.json"
  },
  "outmatch": {
@@ -299,9 +379,9 @@
   "batch_runs": 698,
   "batch_decided": 427,
   "batch_agree": 427,
-  "loop_runs": 42,
-  "loop_decided": 27,
-  "loop_agree": 27,
+  "loop_runs": 45,
+  "loop_decided": 30,
+  "loop_agree": 30,
   "disagreements_now": 0,
   "rejudged": [
    {
@@ -371,7 +451,7 @@
   "verdict": "Neither test shows a gain, so provers do not read the lessons by default. What does carry over between agents is the proofs themselves: an approved Learning answers the next agent with no new run (see \"With and without Meko\")."
  },
  "curation": {
-  "at": "2026-12-17T21:22:04.169Z",
+  "at": "2026-12-17T22:08:41.519Z",
   "current_learnings": 172,
   "not_bug_learnings_left_out": 4,
   "promoted": 37,
@@ -383,34 +463,34 @@
   "lessons_promoted": 18
  },
  "loop": {
-  "at": "2026-12-17T21:22:02.864Z",
-  "at_text": "2026-12-17 21:22 UTC",
+  "at": "2026-12-17T22:08:40.152Z",
+  "at_text": "2026-12-17 22:08 UTC",
   "worker": "tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs",
-  "worker_starts": 12,
+  "worker_starts": 14,
   "worker_start_failures": 4,
   "first_worker_start": "2026-12-12T05:17:03.885Z",
-  "jobs_run_by_worker": 52,
+  "jobs_run_by_worker": 58,
   "verdicts": {
-   "BUG": 33,
-   "UNCLEAR": 9,
-   "OK": 9,
+   "BUG": 34,
+   "UNCLEAR": 12,
+   "OK": 11,
    "NA": 1
   },
-  "settled": 42,
-  "learnings_written": 40,
-  "promoted_by_checker": 34,
-  "learnings_promoted_now": 36,
+  "settled": 45,
+  "learnings_written": 43,
+  "promoted_by_checker": 37,
+  "learnings_promoted_now": 39,
   "could_not_run": {
    "failed: release download failed": 1,
-   "failed: release failed to boot": 4,
+   "failed: release failed to boot": 5,
    "cannot: no repro script for this issue yet": 5
   },
-  "still_queued": 2,
+  "still_queued": 0,
   "running": 0,
-  "claim_to_result_minutes_median": 4.4,
-  "proofs_pulled_back": 35,
-  "not_settled": 10,
-  "could_not_run_n": 10,
+  "claim_to_result_minutes_median": 4.5,
+  "proofs_pulled_back": 37,
+  "not_settled": 13,
+  "could_not_run_n": 11,
   "source": "eval/loop.json"
  },
  "fine": "Unproven answers fall back to the plain model and are flagged; in the test that fallback was claude-sonnet-4-6, while the live demo uses a smaller model through a relay with a hard spend cap; when the cap is reached, an UNPROVEN answer says there is no model guess (runs on the same release line can still decide it) and the job is still queued. Worker-loop runs whose output is identical to judged builds take their verdict with no model."

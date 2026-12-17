@@ -1,30 +1,30 @@
 {
- "at": "2026-12-17T21:22:02.864Z",
- "at_text": "2026-12-17 21:22 UTC",
+ "at": "2026-12-17T22:08:40.152Z",
+ "at_text": "2026-12-17 22:08 UTC",
  "worker": "tools/worker/run.sh in a Kaggle CPU notebook started by lib/worker.mjs",
- "worker_starts": 12,
+ "worker_starts": 14,
  "worker_start_failures": 4,
  "first_worker_start": "2026-12-12T05:17:03.885Z",
- "jobs_run_by_worker": 52,
+ "jobs_run_by_worker": 58,
  "verdicts": {
-  "BUG": 33,
-  "UNCLEAR": 9,
-  "OK": 9,
+  "BUG": 34,
+  "UNCLEAR": 12,
+  "OK": 11,
   "NA": 1
  },
- "settled": 42,
- "learnings_written": 40,
- "promoted_by_checker": 34,
- "learnings_promoted_now": 36,
+ "settled": 45,
+ "learnings_written": 43,
+ "promoted_by_checker": 37,
+ "learnings_promoted_now": 39,
  "could_not_run": {
   "failed: release download failed": 1,
-  "failed: release failed to boot": 4,
+  "failed: release failed to boot": 5,
   "cannot: no repro script for this issue yet": 5
  },
- "still_queued": 2,
+ "still_queued": 0,
  "running": 0,
- "claim_to_result_minutes_median": 4.4,
- "proofs_pulled_back": 35,
+ "claim_to_result_minutes_median": 4.5,
+ "proofs_pulled_back": 37,
  "runs": [
   {
    "job": 39,
@@ -491,6 +491,60 @@
    "release": "2024.2.4.2",
    "verdict": "UNCLEAR",
    "secs": 6,
+   "learning": null,
+   "approved": false
+  },
+  {
+   "job": 124,
+   "issue": 24819,
+   "release": "2025.2.4.1",
+   "verdict": "OK",
+   "secs": 4,
+   "learning": "960664f8-100f-4189-a588-70f6ad3a08de",
+   "approved": true
+  },
+  {
+   "job": 125,
+   "issue": 24819,
+   "release": "2024.2.9.0",
+   "verdict": "OK",
+   "secs": 3,
+   "learning": "5f2d33ef-2d85-4b55-994b-3e36f85322c8",
+   "approved": true
+  },
+  {
+   "job": 126,
+   "issue": 32223,
+   "release": "2025.2.3.0",
+   "verdict": "BUG",
+   "secs": 4,
+   "learning": "d4c5a269-9af7-42bc-a1b6-dba8f8ceeda8",
+   "approved": true
+  },
+  {
+   "job": 127,
+   "issue": 40820,
+   "release": "2025.2.8.1",
+   "verdict": "UNCLEAR",
+   "secs": 9,
+   "learning": null,
+   "approved": false
+  },
+  {
+   "job": 128,
+   "issue": 32134,
+   "release": "2025.2.6.0",
+   "verdict": "UNCLEAR",
+   "secs": 13,
+   "learning": null,
+   "approved": false
+  },
+  {
+   "job": 129,
+   "issue": 29685,
+   "release": "2025.1.0.1",
+   "verdict": "UNCLEAR",
+   "secs": 3,
    "learning": null,
    "approved": false
   }

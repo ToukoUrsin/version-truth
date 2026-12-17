@@ -3,9 +3,9 @@
  "batch_runs": 698,
  "batch_decided": 427,
  "batch_agree": 427,
- "loop_runs": 42,
- "loop_decided": 27,
- "loop_agree": 27,
+ "loop_runs": 45,
+ "loop_decided": 30,
+ "loop_agree": 30,
  "disagreements_now": 0,
  "rejudged": [
   {
