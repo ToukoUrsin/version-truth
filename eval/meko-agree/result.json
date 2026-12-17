@@ -1,0 +1,23 @@
+{
+ "what": "eval/prereg-meko-agree.md",
+ "rows": 153,
+ "offered": 12,
+ "offered_share": 0.0784,
+ "right": 10,
+ "precision": 0.8333,
+ "precision_ci95": [
+  0.552,
+  0.953
+ ],
+ "meko_hit1_all_rows": 87,
+ "wrong": [
+  {
+   "issue": 30040,
+   "offered": 34985
+  },
+  {
+   "issue": 32134,
+   "offered": 22075
+  }
+ ]
+}
