@@ -34,6 +34,9 @@ http.createServer(async (req, res) => {
         }
         return send(res, 200, await inflight.get(key));
       }
+      // an ask's decision trace, read back from its Meko conversation (conversation_get); AMP copy when Meko has not got it all
+      const tm = u.pathname.match(/^\/api\/trace\/([0-9a-f-]{32,36})$/);
+      if (tm) return send(res, 200, await X.askTrace(tm[1]));
       if (u.pathname === '/api/releases') return send(res, 200, { releases: [...new Set(X.pr.RELEASES.map(r => r.v))], run: [...new Set(Object.values(X.pr.proofs).flatMap(p => Object.keys(p.runs)))] });
       const pm = u.pathname.match(/^\/api\/proof\/(\d+)$/);
       if (pm) { const p = X.pr.get(+pm[1]); if (!p) return send(res, 404, { error: 'No runs for #' + pm[1] + ' yet.' }); return send(res, 200, { ...p, strip: X.strip(p), windows: X.pr.windows(p), settings: X.pr.settingsOf(p.script), release_notes: undefined }); }

@@ -42,7 +42,7 @@ $('#examples').addEventListener('click', e => { const b = e.target.closest('butt
 $('#askForm').addEventListener('submit', e => { e.preventDefault(); run(); });
 // first screen: a real answer recorded from this app, so the result is visible before anyone types
 async function showDefault() {
-  try { const r = await (await fetch('/default.json')).json(); if ($('#answer').innerHTML) return; shownExample = true; $('#answer').innerHTML = shown = '<div class="example"><p class="recorded"><b>Example:</b> a real answer recorded ' + esc(String(r.recorded_at).slice(0, 10)) + ', not your question.' + (r.learning_recorded ? ' A newer run has since replaced its Learning (' + esc(r.learning_recorded.slice(0, 8)) + '), so the current one is shown.' : '') + ' <a href="/?issue=' + r.issue.issue + '&release=' + esc(r.release) + '" data-nav>Run it live</a> or ask your own.</p>' + card(r) + '</div>'; scrollLogs($('#answer')); } catch {}
+  try { const r = await (await fetch('/default.json')).json(); if ($('#answer').innerHTML) return; shownExample = true; $('#answer').innerHTML = shown = '<div class="example"><p class="recorded"><b>Example:</b> a real answer recorded ' + esc(String(r.recorded_at).slice(0, 10)) + ', not your question.' + (r.learning_recorded ? ' A newer run has since replaced its Learning (' + esc(r.learning_recorded.slice(0, 8)) + '), so the current one is shown.' : '') + ' <a href="/?issue=' + r.issue.issue + '&release=' + esc(r.release) + '" data-nav>Run it live</a> or ask your own.</p>' + card(r) + '</div>'; scrollLogs($('#answer')); loadTraces($('#answer')); } catch {}
 }
 // a new ask supersedes the one still waiting: its request is aborted and its answer never lands
 let pending = null, shown = '', shownExample = false;
@@ -59,8 +59,8 @@ async function run() {
   const ctl = pending = new AbortController(), slow = setTimeout(() => ctl.abort(), 60e3);
   $('#answer').innerHTML = '<div class="card"><div class="spinner"><i></i>Reading Meko memory for ' + (ref ? '#' + esc(ref.replace(/^#/, '')) : 'your report') + ' on ' + esc(release) + '...</div></div>';
   try { const r = await api('/api/ask', { ref: text ? '' : ref, text, release }, ctl.signal); if (pending !== ctl) return; shownExample = false; $('#answer').innerHTML = shown = card(r);
-    if (!text && r.issue?.issue) { const u = '/?issue=' + r.issue.issue + '&release=' + encodeURIComponent(r.release); if (location.pathname + location.search !== u) history.pushState(null, '', u); } scrollLogs($('#answer')); $('#answer').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  catch (e) { if (pending !== ctl) return; const msg = ctl.signal.aborted ? 'No answer within a minute. Try again shortly.' : e.message; $('#answer').innerHTML = shown; scrollLogs($('#answer')); fail(msg, /release/i.test(msg) ? $('#release') : $('#ref')); }
+    if (!text && r.issue?.issue) { const u = '/?issue=' + r.issue.issue + '&release=' + encodeURIComponent(r.release); if (location.pathname + location.search !== u) history.pushState(null, '', u); } scrollLogs($('#answer')); loadTraces($('#answer')); $('#answer').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  catch (e) { if (pending !== ctl) return; const msg = ctl.signal.aborted ? 'No answer within a minute. Try again shortly.' : e.message; $('#answer').innerHTML = shown; scrollLogs($('#answer')); loadTraces($('#answer')); fail(msg, /release/i.test(msg) ? $('#release') : $('#ref')); }
   finally { clearTimeout(slow); if (pending === ctl) pending = null; }
 }
 
@@ -87,17 +87,22 @@ function card(r) {
   const iss = r.issue, n = iss?.issue;
   if (r.outcome === 'NOT_A_BUG') return '<article class="card"><div class="card-head"><div class="stamp UNPROVEN">NOT A BUG</div><div><div class="verdict unknown">Feature request, not a bug: nothing to prove on <span class="rel">' + esc(r.release) + '</span></div><div class="sub">' + esc(r.why) + '<br><span class="hint">' + (iss?.title ? '<a href="' + esc(iss.url) + '" target="_blank" rel="noopener">#' + n + ' ' + esc(iss.title) + '</a>' : '#' + n) + '</span></div></div><div class="speed"><b>' + fmtMs(r.ms) + '</b>no model call</div></div></article>';
   const title = iss?.title ? '<a href="' + esc(iss.url) + '" target="_blank" rel="noopener">#' + n + ' ' + esc(iss.title) + '</a>' : n ? '#' + n : 'your pasted report';
-  let verdict, sub;
+  let verdict, sub, stampNote = '';
   if (r.outcome === 'PROVEN') {
     // a run with non-default settings proves the verdict only with them, so the headline names them
     const cs = r.conditions || [], withC = cs.length === 1 ? ' <span class="cond">with <code>' + esc(cs[0]) + '</code></span>' : cs.length > 1 ? ' <span class="cond">with ' + cs.length + ' non-default settings</span>' : '';
+    if (r.learning?.state === 'private') stampNote = 'not yet approved';
     verdict = r.verdict === 'BUG' ? 'Bug present in <span class="rel">' + esc(r.release) + '</span>' + withC : 'Not in <span class="rel">' + esc(r.release) + '</span>' + withC + ': the bug is gone there';
     sub = (cs.length > 1 ? '<ul class="conds">' + cs.map(c => '<li><code>' + esc(c) + '</code></li>').join('') + '</ul>' : '') + 'A script built from the reporter\'s SQL ran on the real ' + esc(r.release) + ' build and the bug ' + (r.verdict === 'BUG' ? 'showed' : 'did not show') + '.';
-    if (r.learning?.state === 'private') sub += '<br><span class="tag private">not yet approved</span> <span class="hint">The run is real, but no curator has approved this Learning, so the team agent will not use it yet.</span>';
+    if (r.switched_line) sub += '<br><span class="hint">' + esc(r.switched_line) + '</span>';
+    // proven by the runs, but its Learning is still private: say plainly who can read it
+    if (r.learning?.state === 'private') sub += '<p class="notapproved"><span class="tag private">not yet approved</span> <b>PROVEN by runs; not yet approved for the team.</b> Only this answering agent reads its Learning (private memory). The team agent and other agents read only approved Learnings in Collective Memory, so they will not use it until the checker or the curator approves it.</p>';
   } else {
     const w = r.verdict === 'present' ? 'probably present in' : r.verdict === 'absent' ? 'probably not in' : 'no answer for';
     verdict = 'Unproven: ' + w + ' <span class="rel">' + esc(r.release) + '</span>';
-    sub = (r.nearest?.ran ? 'The script ran on ' + esc(r.release) + ' but the run didn\'t tell (' + esc(VWORD[r.nearest.ran] || r.nearest.ran) + '), so it proves nothing there' : 'No run on ' + esc(r.release) + ' yet') + (r.rejected ? ' (a curator rejected the last proof)' : '') + '.';
+    // what the run on this release showed, said once (UNCLEAR is "the run didn't tell"; NA is "can't test there")
+    const ranWhy = { UNCLEAR: 'the run didn\'t tell', NA: 'the bug can\'t be tested there' }[r.nearest?.ran] || (r.nearest?.ran ? 'the run didn\'t tell (' + (VWORD[r.nearest.ran] || r.nearest.ran) + ')' : '');
+    sub = (r.nearest?.ran ? 'The script ran on ' + esc(r.release) + ' but ' + esc(ranWhy) + ', so it proves nothing there' : 'No run on ' + esc(r.release) + ' yet') + (r.rejected ? ' (a curator rejected the last proof)' : '') + '.';
   }
   if (r.matched && !r.matched.issue) sub += '<br><span class="hint">Not the same bug as any proven issue: ' + esc(r.matched.why) + '</span>';
   const M = r.matched?.issue;
@@ -109,7 +114,9 @@ function card(r) {
   const how = [];
   if (r.outcome === 'PROVEN') {
     how.push('<section class="block"><p class="eyebrow">The run on ' + esc(r.release) + (r.run.secs != null ? ' · ' + r.run.secs + ' s' : '') + '</p><pre class="log">' + logHtml(r.run.excerpt, r.verdict) + '</pre>' +
-      (r.selfcheck?.disagrees ? '<p class="warnline">The script\'s own self-check printed "' + esc(r.selfcheck.lines[0]) + '", which says the opposite. The verdict rests on the judge\'s reading of the direct output above, not on that line; read both.</p>' : '') + (r.judge_read ? '<p class="hint judge-read"><b>What the judge read in the runs:</b> ' + esc(r.judge_read) + '</p>' : '') + (r.script_note ? '<p class="hint judge-read">' + esc(r.script_note) + '</p>' : '') +
+      (r.selfcheck?.disagrees ? '<p class="warnline">The script\'s own self-check printed "' + esc(r.selfcheck.lines[0]) + '", which says the opposite. The verdict rests on the judge\'s reading of the direct output above, not on that line; read both.</p>' : '') +
+      (r.selfcheck?.errored?.length ? '<p class="warnline">' + (r.selfcheck.lines?.length ? 'One self-check statement failed to run' : 'Self-check failed to run') + ' (script line ' + r.selfcheck.errored[0].line + ': ERROR: ' + esc(r.selfcheck.errored[0].error) + ')' + (r.selfcheck.lines?.length && !r.selfcheck.disagrees ? '; another self-check printed "' + esc(r.selfcheck.lines[0]) + '"' : '') + '. Verdict from the judge\'s reading of the output.</p>'
+        : r.selfcheck?.lines?.length && !r.selfcheck.disagrees ? '<p class="hint">The script\'s own self-check printed "' + esc(r.selfcheck.lines[0]) + '", which agrees with the verdict.</p>' : '') + (r.judge_read ? '<p class="hint judge-read"><b>What the judge read in the runs:</b> ' + esc(r.judge_read) + '</p>' : '') + (r.script_note ? '<p class="hint judge-read">' + esc(r.script_note) + '</p>' : '') +
       (r.script ? '<details class="script"><summary>The SQL the prover built from the issue thread</summary><pre class="log">' + esc(r.script) + '</pre></details>' : '') + '</section>');
   } else {
     left.push('<section class="block"><div class="model-answer">' + (r.no_model ? (r.nocontrol ? '<span class="warn">RUN ON THIS BUILD, BUT NO CONTROL</span><p><b>No answer.</b> ' + esc(r.why) + '</p>'
@@ -126,16 +133,33 @@ function card(r) {
     const L = r.learning, zone = L.state === 'promoted' ? '<span class="zone promoted">Collective Memory</span>' : L.state === 'rejected' ? '<span class="zone rejected">rejected</span>' : '<span class="zone private">private · awaiting curator</span>';
     right.push('<section class="block mem"><p class="eyebrow">' + (r.outcome === 'PROVEN' ? 'Meko Learning the answer came from' : 'What Meko remembers about this issue') + '</p>' + zone + '<div class="memtext ' + (L.state === 'promoted' ? '' : 'private') + '">' + esc(L.text) + '</div>' +
       '<div class="hint mono">memory ' + esc(L.memory_id.slice(0, 8)) + ' · written ' + esc(ago(L.written_at)) + (L.decided_at ? ' · ' + esc(L.state) + ' ' + esc(ago(L.decided_at)) + ' by ' + esc(L.decided_by) : '') + ' · read from ' + esc(L.from) + '</div>' +
-      (L.state === 'private' ? '<p class="hint">Only this datapack owner\'s agents see it until a curator promotes it. <a href="/curator" data-nav>Review it</a></p>' : '') + '</section>');
+      (L.state === 'private' ? '<p class="hint">Private memory: the answering agent reads it; the team agent reads only Collective Memory, so it will not use this Learning until the checker or the curator approves it. <a href="/curator" data-nav>See it on the Curator page</a></p>' : '') + '</section>');
   } else right.push('<section class="block mem"><p class="eyebrow">Meko memory</p><p class="hint">No Learning for ' + (n ? '#' + n : 'this report') + ' yet: nothing has been proven, so nothing is remembered as true.</p></section>');
-  right.push('<section class="block"><p class="eyebrow">Decision trace · Meko conversation ' + esc((r.conversation || 'none').slice(0, 8)) + '</p><ol class="trace">' + r.trace.map(t => '<li class="' + (t.error ? 'err' : '') + '"><span class="who">' + esc(t.agent) + '</span><span class="what">' + esc(t.action) + (t.note ? ' <span class="hint">' + esc(t.note) + '</span>' : '') + (t.error ? ' <span class="hint">' + esc(t.error) + '</span>' : '') + '</span><span class="ms">' + (t.ms != null ? fmtMs(t.ms) : '') + '</span></li>').join('') + '</ol></section>');
+  // the trace is written into this ask's Meko conversation after the answer; the card reads it back (conversation_get)
+  right.push('<section class="block tracebox"' + (r.conversation ? ' data-conv="' + esc(r.conversation) + '"' : '') + '><p class="eyebrow">Decision trace</p><p class="hint tracesrc">' + (r.conversation ? 'AMP copy (vt_asks) for now; reading the trace back from Meko conversation <span class="mono">' + esc(r.conversation) + '</span>...' : 'AMP copy (vt_asks): this ask has no Meko conversation (Meko did not answer in time).') + '</p>' + traceList(r.trace) + '</section>');
   const L_ = r.learning;
-  const prov = L_ ? '<p class="prov"><span class="zone ' + (L_.state === 'promoted' ? 'promoted' : L_.state === 'rejected' ? 'rejected' : 'private') + '">' + (L_.state === 'promoted' ? 'Collective Memory' : L_.state === 'rejected' ? 'rejected' : 'private memory') + '</span> ' + (r.outcome === 'PROVEN' ? 'Answer read from Meko Learning' : 'Meko remembers this issue:') + ' <span class="mono">' + esc(L_.memory_id.slice(0, 8)) + '</span> · ' + (r.tokens ? r.tokens + ' model tokens' : '0 model tokens') + '</p>' : '';
-  return '<article class="card">' + matchbar + '<div class="card-head"><div class="stamp ' + r.outcome + '">' + r.outcome + (M ? '<small>for #' + M + '</small>' : '') + '</div><div><div class="verdict ' + esc(r.verdict) + '">' + (M ? '#' + M + ': ' : '') + verdict + '</div><div class="sub">' + sub + '</div></div>' +
+  const prov = L_ ? '<p class="prov"><span class="zone ' + (L_.state === 'promoted' ? 'promoted' : L_.state === 'rejected' ? 'rejected' : 'private') + '">' + (L_.state === 'promoted' ? 'Collective Memory' : L_.state === 'rejected' ? 'rejected' : 'private memory') + '</span> ' + (r.outcome === 'PROVEN' ? (L_.state === 'private' ? 'Answer read from this agent\'s private Meko Learning (not yet approved for the team)' : 'Answer read from Meko Learning') : 'Meko remembers this issue:') + ' <span class="mono">' + esc(L_.memory_id.slice(0, 8)) + '</span> · ' + (r.tokens ? r.tokens + ' model tokens' : '0 model tokens') + '</p>' : '';
+  return '<article class="card">' + matchbar + '<div class="card-head"><div class="stamp ' + r.outcome + '">' + r.outcome + (M ? '<small>for #' + M + '</small>' : '') + (stampNote ? '<small>' + stampNote + '</small>' : '') + '</div><div><div class="verdict ' + esc(r.verdict) + '">' + (M ? '#' + M + ': ' : '') + verdict + '</div><div class="sub">' + sub + '</div></div>' +
     '<div class="speed"><b>' + fmtMs(r.ms) + '</b>' + (r.tokens ? r.tokens + ' model tokens' : 'no model call') + '</div></div><div class="card-main">' + left.join('') + '<p class="issue-line">' + title + '</p>' + prov +
     '<details class="how"><summary>How we know: ' + (r.outcome === 'PROVEN' ? 'the run, ' : '') + 'the Meko Learning, the decision trace</summary><div class="how-body">' + how.join('') + '</div></details></div></article>';
 }
 
+const traceList = steps => '<ol class="trace">' + (steps || []).map(t => '<li class="' + (t.error ? 'err' : '') + '"><span class="who">' + esc(t.agent) + '</span><span class="what">' + esc(t.action) + (t.note ? ' <span class="hint">' + esc(t.note) + '</span>' : '') + (t.skipped ? ' <span class="hint">' + esc(t.skipped) + '</span>' : '') + (t.error ? ' <span class="hint">' + esc(t.error) + '</span>' : '') + '</span><span class="ms">' + (t.ms != null ? fmtMs(t.ms) : '') + '</span></li>').join('') + '</ol>';
+// read each card's trace back from its Meko conversation; Meko queues writes (seconds), so poll a few times, else keep the AMP copy
+function loadTraces(root) {
+  root.querySelectorAll('.tracebox[data-conv]:not([data-state])').forEach(box => {
+    box.dataset.state = 'reading'; const conv = box.dataset.conv; let tries = 0;
+    const once = async () => {
+      if (!box.isConnected) return;
+      let t = null; try { t = await api('/api/trace/' + conv); } catch (e) { t = { from: 'amp', why: e.message }; }
+      if (!box.isConnected) return;
+      if (t.from === 'meko') { box.dataset.state = 'meko'; box.querySelector('.tracesrc').innerHTML = 'Trace read from Meko conversation <span class="mono">' + esc(conv) + '</span> (conversation_get: ' + t.steps.length + ' steps and the answer, one message each' + (t.answer ? '; the answer message says: ' + esc(t.answer.output) : '') + ').'; box.querySelector('ol.trace').outerHTML = traceList(t.steps); return; }
+      if (++tries < 8 && !/failed|No ask|AMP only/.test(t.why || '')) { box.querySelector('.tracesrc').innerHTML = 'AMP copy (vt_asks) for now: ' + esc(t.why || 'waiting for Meko') + '. Reading Meko conversation <span class="mono">' + esc(conv) + '</span> again...'; return setTimeout(once, 3000); }
+      box.dataset.state = 'amp'; box.querySelector('.tracesrc').innerHTML = 'AMP copy (vt_asks): ' + esc(t.why || 'Meko did not return this trace') + '. Meko conversation <span class="mono">' + esc(conv) + '</span>.';
+    };
+    setTimeout(once, 2500);
+  });
+}
 // the session settings the script ran with (SET, SET LOCAL, set_config), from the proof: a verdict is known only under them
 function settingsHtml(s, proven) { const MAX = 8; return '<p class="ranwith"><code>Ran with: ' + s.slice(0, MAX).map(esc).join('; ') + (s.length > MAX ? '; and ' + (s.length - MAX) + ' more in the script' : '') + '</code> <span class="hint">' + (proven ? 'The verdict holds with these settings.' : 'The runs on file used these settings.') + '</span></p>'; }
 const HIT = /(WARNING|ERROR|FATAL|PANIC|server closed|terminated abnormally|\bBUG\b|wrong result|TRAP)/i;
@@ -280,7 +304,7 @@ $('#teamAsk').addEventListener('submit', async e => {
       (r.found?.length ? '<ol class="cands">' + r.found.slice(0, 3).map(f => '<li><button type="button" class="linkbtn" data-tq="' + esc('is #' + f.issue + ' in ' + (r.release || '') + (r.release ? '?' : '')) + '">#' + f.issue + (f.title ? ' ' + esc(f.title) : '') + '</button></li>').join('') + '</ol>' : '') +
       (r.learning ? '<p class="hint mono">from Learning ' + esc(r.learning.memory_id.slice(0, 8)) + ' in Collective Memory</p>' : '') +
       '<ol class="trace">' + r.trace.map(t => '<li><span class="who">team-agent</span><span class="what">' + esc(t.action) + (t.current != null ? ' <span class="hint">' + t.count + ' promoted Learnings, ' + t.current + ' current</span>' + (t.note ? '<span class="hint tnote">' + esc(t.note) + '</span>' : '') : t.count != null ? ' <span class="hint">' + t.count + ' Learnings</span>' : '') + (t.hits != null ? ' <span class="hint">' + t.hits + ' hits</span>' : '') + '</span><span class="ms">' + fmtMs(t.ms) + '</span></li>').join('') + '</ol>' +
-      '<p class="hint">' + r.tokens + ' model tokens · ' + fmtMs(r.ms) + ' · Meko conversation ' + esc(String(r.conversation).slice(0, 8)) + '</p></div>';
+      '<p class="hint">' + r.tokens + ' model tokens · ' + fmtMs(r.ms) + ' · Meko conversation ' + esc(String(r.conversation).slice(0, 8)) + ' (this answer\'s trace is written there after the answer)</p></div>';
   } catch (err) { if (teamPending !== ctl) return; $('#tqOut').innerHTML = ''; $('#tqErr').textContent = ctl.signal.aborted ? 'No answer within 40 s. Try again shortly.' : err.message; }
   finally { clearTimeout(slow); if (teamPending === ctl) teamPending = null; }
 });
